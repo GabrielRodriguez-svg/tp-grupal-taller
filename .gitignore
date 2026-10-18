@@ -1,2 +1,98 @@
+# ---------- C / C++ ----------
+*.o
+*.obj
+*.a
+*.so
+*.so.*
+*.d
+*.gch
+*.pch
+*.out
+*.exe
+*.elf
+*.lst
+*.map
+
+# Build dirs
 build/
-tags.*
+bin/
+obj/
+out/
+cmake-build-*/
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+compile_commands.json
+
+# Debug / profiling
+core
+core.*
+vgcore.*
+*.dSYM/
+*.gcno
+*.gcda
+*.gcov
+callgrind.out.*
+perf.data*
+.cache/
+
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# pre-commit (se ignora la cache, NO el .pre-commit-config.yaml)
+.pre-commit-cache/
+
+# ---------- Java / JavaFX ----------
+*.class
+*.jar
+*.war
+target/
+.gradle/
+.mvn/wrapper/maven-wrapper.jar
+hs_err_pid*
+
+# ---------- Clojure ----------
+.lein-*
+.nrepl-port
+.cpcache/
+classes/
+checkouts/
+pom.xml.asc
+
+# ---------- Editores / IDEs ----------
+.vscode/
+.idea/
+*.iml
+*.swp
+*.swo
+*~
+.#*
+\#*#
+*.sublime-workspace
+
+# ---------- Sistema operativo ----------
+.DS_Store
+Thumbs.db
+.directory
+.Trash-*
+.fuse_hidden*
+
+# ---------- Varios ----------
+*.log
+*.tmp
+*.bak
+.env
+.env.*
+*.zip
+*.tar
+*.tar.gz

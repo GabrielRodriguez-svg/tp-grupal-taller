@@ -1,0 +1,52 @@
+#include "protocol.h"
+
+void SVYProtocol::send_uint8_t(const uint8_t value) {
+    auto res = skt.sendall(&value, sizeof(value));
+    throw_if_is_necesary(res);
+}
+
+void SVYProtocol::send_uint16_t(const uint16_t value) {
+    auto network_value = htons(value);
+    auto res = skt.sendall(&network_value, sizeof(network_value));
+    throw_if_is_necesary(res);
+}
+
+uint8_t SVYProtocol::recv_uint8_t() {
+    uint8_t value;  // no importa el valor del network, pues es solo 1 byte
+    auto res = skt.recvall(&value, sizeof(value));
+    throw_if_is_necesary(res);
+    return value;
+}
+
+uint16_t SVYProtocol::recv_uint16_t() {
+    uint16_t network_value;
+    auto res = skt.recvall(&network_value, sizeof(network_value));
+    throw_if_is_necesary(res);
+    return ntohs(network_value);
+}
+
+void SVYProtocol::send_string(const std::string& string) {
+    auto size = string.size();
+    send_uint16_t(size);
+    auto res = skt.sendall(string.data(), string.size());
+    throw_if_is_necesary(res);
+}
+
+void SVYProtocol::recv_string(std::string& string) {
+    auto size = recv_uint16_t();
+    string.resize(size);
+    auto res = skt.recvall(string.data(), size);
+    throw_if_is_necesary(res);
+}
+
+void SVYProtocol::close() {
+    skt.shutdown(SHUT_RDWR);
+    skt.close();
+}
+
+void SVYProtocol::throw_if_is_necesary(const int& sz_received) const {
+    if (sz_received == 0) {
+        throw SocketClosedError(
+                "No se pudo enviar/recibir bytes. Probablemente el socket destino fue cerrado...");
+    }
+}
