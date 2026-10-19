@@ -6,7 +6,7 @@
 #include "../common/snapshot.h"
 #include "../common/thread.h"
 
-#include "clientProtocol.h"
+#include "client_protocol.h"
 
 class Receiver: public Thread {
 private:
@@ -14,7 +14,7 @@ private:
     Queue<Snapshot>& queue;
 
 public:
-    Receiver();
+    Receiver(ClientProtocol& protocol, Queue<Snapshot>& queue);
 
     void run() override;
 

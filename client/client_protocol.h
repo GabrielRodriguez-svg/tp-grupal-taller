@@ -10,13 +10,13 @@
 class ClientProtocol: public SVYProtocol {
 private:
 public:
-    explicit ClientProtocol(Socket&& skt): SVYProtocol(std::move(skt)) {}
+    explicit ClientProtocol(Socket&& skt);
 
     void send_request(const Request& rqst);
 
     Snapshot recv_snapshot();
 
-    ~ClientProtocol();
+    ~ClientProtocol() = default;
 };
 
 #endif  // __CLIENT_PROTOCOL_H__

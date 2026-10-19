@@ -5,14 +5,16 @@
 #include "../common/request.h"
 #include "../common/thread.h"
 
-#include "clientProtocol.h"
+#include "client_protocol.h"
 
 class Sender: public Thread {
 private:
-    ClientProtocol protocol;  // por referencia
-    Queue<Request> queue;     // por referencia
+    ClientProtocol& protocol;
+    Queue<Request>& queue;
 
 public:
+    Sender(ClientProtocol& protocol, Queue<Request>& queue);
+
     void run() override;
 
     ~Sender() override;

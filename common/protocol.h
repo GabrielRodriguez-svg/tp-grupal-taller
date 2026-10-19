@@ -42,7 +42,7 @@ public:
     SVYProtocol& operator=(const SVYProtocol&) = delete;
 
     SVYProtocol(SVYProtocol&&) = default;
-    SVYProtocol& operator=(SVYProtocol&&) = delete;
+    SVYProtocol& operator=(SVYProtocol&&) = default;
 };
 
 #endif  // __PROTOCOL_H__
