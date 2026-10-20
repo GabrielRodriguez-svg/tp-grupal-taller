@@ -9,6 +9,8 @@
 #include "../common/queue.h"
 
 #include "acceptor.h"
+#include "command_factory.h"
+#include "games_monitor.h"
 #include "server_protocol.h"
 
 
@@ -16,10 +18,8 @@ class Server {
 private:
     Input input;
     Printer printer;
-    ServerProtocol protocol;
-    Queue<Request> receiver;  // queue compartida por todos los clientes, es la que recibe todos los
-                              // mensajes
-
+    GamesMonitor monitor;
+    CommandFactory factory;
     Acceptor acceptor;
 
 

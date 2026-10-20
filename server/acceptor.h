@@ -2,6 +2,7 @@
 #define __ACCEPTOR_H__
 
 #include <list>
+#include <memory>
 
 #include "../common/queue.h"
 #include "../common/request.h"
@@ -9,18 +10,28 @@
 #include "../common/thread.h"
 
 #include "client_handler.h"
+#include "command_factory.h"
+#include "games_monitor.h"
 #include "server_protocol.h"
 
 class Acceptor: public Thread {
 private:
-    std::list<ClientHandler*> clients;
+    std::list<std::unique_ptr<ClientHandler>> clients;
     Socket skt;
-    Queue<Request>& receiver;
+    GamesMonitor& monitor;
+    CommandFactory& factory;
 
+    // borra los handlers de los clientes que estén vivos.
     void reap();
 
+    // cierra el socket del acceptor
+    void close();
+
+    // borra todos los handlers de los clientes, estén vivos o muertos
+    void clear();
+
 public:
-    Acceptor(Socket&& skt, Queue<Request>& receiver);
+    Acceptor(Socket&& skt, GamesMonitor& monitor, CommandFactory& factory);
 
     void run() override;
 
