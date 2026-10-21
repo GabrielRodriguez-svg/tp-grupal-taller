@@ -3,10 +3,10 @@
 
 #include <cstdint>
 
-struct PlayerId {
+struct PlayerID {
     const uint8_t id;
 
-    explicit PlayerId(const uint8_t id): id(id) {}
+    explicit PlayerID(const uint8_t id): id(id) {}
 };
 
 #endif  // __PLAYER_ID_H__

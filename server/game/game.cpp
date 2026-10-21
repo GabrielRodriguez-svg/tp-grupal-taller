@@ -1,20 +1,43 @@
 #include "game.h"
 
+#include <cstdint>
 #include <memory>
+#include <mutex>
 #include <utility>
 
 bool Game::is_empty() const { return players.empty(); }
 
 
-uint8_t Game::actual_players() {
+const std::string& Game::get_name() const { return name; }
+
+uint8_t Game::get_max() const { return max_size; }
+
+uint8_t Game::get_active() const { return players.size(); }
+
+bool Game::have_code() const { return code.has_value(); }
+
+void Game::add_player(const PlayerID& id, ClientQueue client_queue) {
     std::lock_guard<std::mutex> lock(mutex);
-    return players.size();
+
+    auto player = all_players.find(id);
+    if (player != all_players.end()) {  // ya estuvo en el juego, le cargamos la info guardada
+        players.insert({id, std::make_pair(client_queue, player->second)});
+    } else {  // es jugador nuevo
+        players.insert({id, std::make_pair(client_queue, Player())});
+    }
 }
 
-void Game::add_player(const PlayerId& id, ClientQueue client_queue) {
+uint8_t Game::remove_player(const PlayerID& id) {
     std::lock_guard<std::mutex> lock(mutex);
 
-    players.insert({id, std::pair(client_queue, Player())});
+    auto player = players.find(id);
+    if (player != players.end()) {
+        player->second.first.reset();  // se borra el puntero de la cola
+        update_player(id, player->second.second);
+        players.erase(id);
+    }
+
+    return players.size();
 }
 
 GameQueue Game::get_game_queue() const {

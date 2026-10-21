@@ -5,9 +5,11 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <utility>
 
+#include "../../common/code.h"
 #include "../../common/player_id.h"
 #include "../../common/queue.h"
 #include "../../common/request.h"
@@ -21,7 +23,8 @@ constexpr uint8_t MAX_ZONES = 4;
 
 using ClientQueue = std::shared_ptr<Queue<Snapshot>>;
 using Client = std::pair<ClientQueue, Player>;
-using Players = std::map<PlayerId, Client>;
+using Players = std::map<PlayerID, Client>;
+using AllPlayers = std::map<PlayerID, Player>;
 
 // shared ya que muchos clientes pueden apuntar a la misma queue
 using GameQueue = std::shared_ptr<Queue<std::unique_ptr<Command>>>;
@@ -32,22 +35,36 @@ class Game: public Thread {
 private:
     std::mutex mutex;
 
-    const std::string name;
-
     GameQueue receiver;
-    Players players;
 
+    Players players;         // jugadores activos
+    AllPlayers all_players;  // todos los jugadores estén o no activos
+
+
+    const std::string name;
     const uint8_t max_size = MAX_SIZE_GAME;  // esto puede cambiarse igualmente
+    std::optional<Code> code;
 
+    // se actualiza el estado de un jugador
+    void update_player(const PlayerID& id, const Player& player);
 
-    // verifica, si no hay ningun jugador en la partida
-    // durante el loop, deberia cerrar y guardar el ultimo estado
     bool is_empty() const;
 
 public:
-    uint8_t actual_players();
+    Game(const std::string& name, const uint8_t size);
 
-    void add_player(const PlayerId& id, ClientQueue client_queue);
+    const std::string& get_name() const;
+
+    uint8_t get_active() const;
+
+    uint8_t get_max() const;
+
+    bool have_code() const;
+
+    void add_player(const PlayerID& id, ClientQueue client_queue);
+
+    // retorna la cantidad de jugadores actuales luego de remover el jugador
+    uint8_t remove_player(const PlayerID& id);
 
     GameQueue get_game_queue() const;
 

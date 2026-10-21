@@ -1,21 +1,42 @@
 #ifndef __GAMES_MONITOR_H__
 #define __GAMES_MONITOR_H__
 
+#include <map>
 #include <memory>
+#include <mutex>
+#include <utility>
+#include <vector>
 
+#include "../common/game_id.h"
+#include "../common/game_requirements.h"
 #include "../common/queue.h"
+#include "game/game.h"
+#include "game/game_info.h"
 
 #include "command.h"
 
 using GameQueue = std::shared_ptr<Queue<std::unique_ptr<Command>>>;
+using Games = std::map<GameID, std::unique_ptr<Game>>;
+using ClientQueue = std::shared_ptr<Queue<Snapshot>>;
+using InfoGames = std::vector<GameInfo>;
 
 class GamesMonitor {
 private:
-public:
-    // Aca también se les pasa el puntero de la Queue del lado del cliente
-    GameQueue& create_and_join();
+    mutable std::mutex mutex;
+    Games games;
 
-    GameQueue& join();
+public:
+    explicit GamesMonitor(Games&& games);
+
+    GamesMonitor();
+
+    std::optional<GameQueue> create_and_join(const PlayerID& id, ClientQueue client_queue,
+                                             const GameRequirements& req);
+
+    std::optional<GameQueue> join(const PlayerID& p_id, ClientQueue client_queue,
+                                  const GameID& g_id);
+
+    InfoGames list() const;
 };
 
 #endif  // __GAMES_MONITOR_H__
