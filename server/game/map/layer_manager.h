@@ -1,0 +1,23 @@
+#ifndef __LAYER_MANAGER_H__
+#define __LAYER_MANAGER_H__
+
+#include <map>
+#include <utility>
+#include <vector>
+
+#include "layer.h"
+#include "layer_type.h"
+
+class LayerManager {
+private:
+    std::map<LayerType, Layer> layers;
+
+public:
+    explicit LayerManager(std::map<LayerType, Layer>&& layers);
+
+    const Layer& get_layer(const LayerType type) const;
+
+    const std::map<LayerType, Layer>& get_layers() const;
+};
+
+#endif  // __LAYER_MANAGER_H__

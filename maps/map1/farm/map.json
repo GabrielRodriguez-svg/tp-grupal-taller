@@ -1,0 +1,33 @@
+{
+    "format_version": 1,
+    "id" : "granja",
+    "name" : "La granja",
+    "width" : 20,
+    "height" : 15,
+    "tiles_file" : "tiles.json",
+
+    "layers" : [
+        {
+            "id" : "ground",
+            "file" : "ground.json",
+            "required" : true
+        },
+        {
+            "id" : "structures",
+            "file" : "structures.json",
+            "required" : true
+        },
+        {
+            "id" : "objects",
+            "file" : "objects.json",
+            "required" : true
+        }
+    ],
+
+    "entities_file" :
+    {
+        "file" : "entities.json",
+        "required" : false
+    }
+
+}

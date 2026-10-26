@@ -1,0 +1,11 @@
+{
+    "size" : 16,
+
+    "types" :
+    {
+        "grass" : { "solid" : false},
+        "path" : { "solid" : false},
+        "water" : { "solid" : true}
+    }
+
+}
