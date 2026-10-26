@@ -3,20 +3,24 @@
 
 #include <list>
 #include <memory>
+#include <utility>
 
-#include "../common/queue.h"
-#include "../common/request.h"
-#include "../common/socket.h"
-#include "../common/thread.h"
+#include "../../common/liberror.h"
+#include "../../common/queue.h"
+#include "../../common/request.h"
+#include "../../common/socket.h"
+#include "../../common/thread.h"
+#include "../command_factory.h"
+#include "../games_monitor.h"
 
 #include "client_handler.h"
-#include "command_factory.h"
-#include "games_monitor.h"
 #include "server_protocol.h"
+
+using Handlers = std::list<std::unique_ptr<ClientHandler>>;
 
 class Acceptor: public Thread {
 private:
-    std::list<std::unique_ptr<ClientHandler>> clients;
+    Handlers clients;
     Socket skt;
     GamesMonitor& monitor;
     CommandFactory& factory;
