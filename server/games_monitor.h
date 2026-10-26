@@ -15,7 +15,7 @@
 
 #include "command.h"
 
-using GameQueue = std::shared_ptr<Queue<std::unique_ptr<Command>>>;
+using GameQueue = std::shared_ptr<Queue<std::shared_ptr<Command>>>;
 using Games = std::map<GameID, std::unique_ptr<Game>>;
 using ClientQueue = std::shared_ptr<Queue<Snapshot>>;
 using InfoGames = std::vector<GameInfo>;

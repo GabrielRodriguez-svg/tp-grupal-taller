@@ -12,7 +12,7 @@
 #include "games_monitor.h"
 #include "server_protocol.h"
 
-using GameQueue = std::shared_ptr<Queue<std::unique_ptr<Command>>>;
+using GameQueue = std::shared_ptr<Queue<std::shared_ptr<Command>>>;
 using ClientQueue = std::shared_ptr<Queue<Snapshot>>;
 
 class Receiver: public Thread {
