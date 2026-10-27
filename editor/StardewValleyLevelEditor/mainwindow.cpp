@@ -1,17 +1,30 @@
 #include "mainwindow.h"
 
-#include "ui_mainwindow.h"
+#include <QDirIterator>
+#include <QGraphicsPixmapItem>
 
 #include "mapscene.h"
+#include "palettescene.h"
+#include "ui_mainwindow.h"
 
 MainWindow::MainWindow(QWidget* parent): QMainWindow(parent), ui(new Ui::MainWindow) {
     ui->setupUi(this);
 
-    MapScene* scene = new MapScene(this);
-
-    ui->mapView->setScene(scene);
-
+    // MapView
+    MapScene* mapScene = new MapScene(this);
+    ui->mapView->setScene(mapScene);
     ui->mapView->setAlignment(Qt::AlignLeft | Qt::AlignTop);
+
+    // TilePalette
+    PaletteScene* paletteScene = new PaletteScene(this);
+    QPixmap spritesheet(":/ground_01_16x16.png");
+
+    paletteScene->setSpritesheet(spritesheet);
+
+    ui->paletteView->setScene(paletteScene);
+    ui->paletteView->setAlignment(Qt::AlignLeft | Qt::AlignTop);
+
+    connect(paletteScene, &PaletteScene::tileSelected, mapScene, &MapScene::setCurrentBrush);
 }
 
 MainWindow::~MainWindow() { delete ui; }

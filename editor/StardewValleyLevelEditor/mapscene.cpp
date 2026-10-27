@@ -1,8 +1,55 @@
 #include "mapscene.h"
 
 
-MapScene::MapScene(QObject* parent): QGraphicsScene{parent}, tileSize{50} {
+MapScene::MapScene(QObject* parent): QGraphicsScene{parent}, tileSize{16} {
     setSceneRect(0, 0, 50 * tileSize, 50 * tileSize);
+
+    // Empty null tile initialization
+    for (int x = 0; x < 50; x++) {
+        for (int y = 0; y < 50; y++) {
+            m_tiles[x][y] = nullptr;
+        }
+    }
+}
+
+void MapScene::setCurrentBrush(QPixmap brush) { currentBrush = brush; }
+
+void MapScene::paintTile(QPointF scenePos) {
+    if (currentBrush.isNull())
+        return;
+
+    int gridX = static_cast<int>(scenePos.x()) / tileSize;
+    int gridY = static_cast<int>(scenePos.y()) / tileSize;
+
+    if (gridX < 0 || gridX >= 50 || gridY < 0 || gridY >= 50)
+        return;
+
+    // Replace existing tile if present
+    if (m_tiles[gridX][gridY] != nullptr) {
+        removeItem(m_tiles[gridX][gridY]);
+        delete m_tiles[gridX][gridY];
+    }
+
+    // Create a new tile at the grid position
+    QGraphicsPixmapItem* newTile = new QGraphicsPixmapItem(currentBrush);
+    newTile->setPos(gridX * tileSize, gridY * tileSize);
+    addItem(newTile);
+
+    m_tiles[gridX][gridY] = newTile;
+}
+
+void MapScene::mousePressEvent(QGraphicsSceneMouseEvent* event) {
+    if (event->button() == Qt::LeftButton) {
+        paintTile(event->scenePos());
+    }
+    QGraphicsScene::mousePressEvent(event);
+}
+
+void MapScene::mouseMoveEvent(QGraphicsSceneMouseEvent* event) {
+    if (event->buttons() & Qt::LeftButton) {
+        paintTile(event->scenePos());
+    }
+    QGraphicsScene::mouseMoveEvent(event);
 }
 
 void MapScene::drawForeground(QPainter* painter, const QRectF& rect) {

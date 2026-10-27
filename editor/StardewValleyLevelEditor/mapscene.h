@@ -1,19 +1,33 @@
 #ifndef MAPSCENE_H
 #define MAPSCENE_H
 
+#include <QGraphicsPixmapItem>
 #include <QGraphicsScene>
+#include <QGraphicsSceneMouseEvent>
 #include <QPainter>
+#include <QPixmap>
 
 class MapScene: public QGraphicsScene {
 public:
     explicit MapScene(QObject* parent = nullptr);
+public slots:
+    void setCurrentBrush(QPixmap brush);
 
 protected:
     void drawForeground(QPainter* painter, const QRectF& rect) override;
     void drawBackground(QPainter* painter, const QRectF& rect) override;
 
+    void mousePressEvent(QGraphicsSceneMouseEvent* event) override;
+    void mouseMoveEvent(QGraphicsSceneMouseEvent* event) override;
+
 private:
     int tileSize;
+    QPixmap currentBrush;
+
+    // Drawn tiles matrix
+    QGraphicsPixmapItem* m_tiles[50][50];
+
+    void paintTile(QPointF scenePos);
 };
 
 #endif  // MAPSCENE_H

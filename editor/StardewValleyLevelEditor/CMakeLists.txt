@@ -4,6 +4,7 @@ project(StardewValleyLevelEditor LANGUAGES CXX)
 find_package(Qt6 6.5 REQUIRED COMPONENTS Core Widgets)
 
 qt_standard_project_setup()
+set(CMAKE_AUTORCC ON)
 
 qt_add_executable(StardewValleyLevelEditor
     WIN32 MACOSX_BUNDLE
@@ -12,6 +13,10 @@ qt_add_executable(StardewValleyLevelEditor
     mainwindow.h
     mainwindow.ui
     mapscene.h mapscene.cpp
+    resources.qrc
+    palettescene.h palettescene.cpp
+
+
 
 )
 
