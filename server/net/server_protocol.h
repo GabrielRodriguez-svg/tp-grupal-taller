@@ -1,11 +1,12 @@
 #ifndef __SERVER_PROTOCOL_H__
 #define __SERVER_PROTOCOL_H__
 
+#include <optional>
 #include <utility>
 
-#include "../common/protocol.h"
-#include "../common/request.h"
-#include "../common/snapshot.h"
+#include "../../common/protocol.h"
+#include "../../common/request.h"
+#include "../../common/snapshot.h"
 
 class ServerProtocol: public SVYProtocol {
 private:
@@ -14,7 +15,7 @@ public:
 
     void send_snapshot(const Snapshot& snpt);
 
-    Request recv_request();
+    std::optional<Request> recv_request();
 };
 
 #endif  // __SERVER_PROTOCOL_H__

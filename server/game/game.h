@@ -15,7 +15,7 @@
 #include "../../common/request.h"
 #include "../../common/snapshot.h"
 #include "../../common/thread.h"
-#include "../command.h"
+#include "../commands/command.h"
 #include "../player.h"
 
 constexpr uint8_t MAX_SIZE_GAME = 4;
