@@ -1,20 +1,23 @@
 #include "game.h"
 #include "../../common/constants.h"
 
+#include <chrono>
 #include <cstdint>
 #include <memory>
 #include <mutex>
+#include <thread>
 #include <utility>
 
 Game::Game(const std::string& name, const uint8_t size): receiver(std::make_shared<Queue<std::shared_ptr<Command>>>()), name(name), max_size(size) {}
 
 Game::~Game() {}
 
-bool Game::is_empty() const { return players.empty(); }
+bool Game::is_empty() const { 
+    
+    std::lock_guard<std::mutex> lock(mutex);
+    return players.empty(); 
 
-
-
-
+}
 
 void Game::advance_clock() {
     
@@ -41,17 +44,25 @@ void Game::process_commands() {
 }
 
 void Game::send_snapshots() {
+
     for (auto& pair: players) {
         auto& queue = pair.second.first;
-        queue->push(Snapshot());
-    }
+        try {
+            queue->push(Snapshot());
+        } catch (const ClosedQueue&) {
+            // si se ejecuta push en la cola de un cliente cerrado que todavia no fue removido, este lanza closed queue
+        }
+    }    
 }
 
 const std::string& Game::get_name() const { return name; }
 
 uint8_t Game::get_max() const { return max_size; }
 
-uint8_t Game::get_active() const { return players.size(); }
+uint8_t Game::get_active() const { 
+    std::lock_guard<std::mutex> lock(mutex);
+    return players.size(); 
+}
 
 bool Game::have_code() const { return code.has_value(); }
 
@@ -65,15 +76,22 @@ void Game::update_player(const PlayerID& id, const Player& player) {
     all_players.insert_or_assign(id, player);
 }
 
-void Game::add_player(const PlayerID& id, ClientQueue client_queue) {
+bool Game::add_player(const PlayerID& id, ClientQueue client_queue) {
     std::lock_guard<std::mutex> lock(mutex);
 
-    auto player = all_players.find(id);
-    if (player != all_players.end()) {  // ya estuvo en el juego, le cargamos la info guardada
-        players.insert({id, std::make_pair(client_queue, player->second)});
-    } else {  // es jugador nuevo
-        players.insert({id, std::make_pair(client_queue, Player())});
+    bool should_continue = should_keep_running();
+
+    if (should_continue) {
+        auto player = all_players.find(id);
+        if (player != all_players.end()) {  // ya estuvo en el juego, le cargamos la info guardada
+            players.insert({id, std::make_pair(client_queue, player->second)});
+            return true;
+        } else {  // es jugador nuevo
+            players.insert({id, std::make_pair(client_queue, Player())});
+            return true;
+        }
     }
+    return false;
 }
 
 uint8_t Game::remove_player(const PlayerID& id) {
@@ -94,38 +112,37 @@ GameQueue Game::get_game_queue() const {
 }
 
 void Game::tick() {
+
+    std::lock_guard<std::mutex> lock(mutex);
+
     process_commands();
     advance_clock();
-    send_snapshots();
+    send_snapshots(); 
 }
 
 void Game::run() {
+    // el instante en el que tiene que empezar el próximo tick
+    // inicializado con el valor del instante actual
+    std::chrono::steady_clock::time_point next = std::chrono::steady_clock::now();
+
     while (should_keep_running()) {
-        if (is_empty()) {
-            stop();
-        } else {
-
-            tick();
-
-            // este bloque se pasa a process_commands
-
-            // procesar los command de cada jugador
-            // auto cmnd = std::shared_ptr<Command>();
-            // auto are_command = receiver->try_pop(cmnd);
-            // if (are_command) {
-            //     cmnd->execute();
-            // }
-
-
-            //este bloque se pasa a send_snapshots
-
-            // mandar los estados y la snapshot
-            // for (auto& pair: players) {
-            //     auto& queue = pair.second.first;
-            //     queue->push(Snapshot());
-            // }
-
-            // planificar el delay
+        bool empty = false;
+        {
+            std::lock_guard<std::mutex> lock(mutex);
+            empty = players.empty();
+            if (empty) {
+                stop(); 
+            }
         }
+
+        if (empty) {
+            continue;  
+        }
+
+        tick();
+        next += TICK_PERIOD;
+        
+        std::this_thread::sleep_until(next);
     }
+    receiver->close();
 }

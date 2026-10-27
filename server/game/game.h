@@ -34,7 +34,7 @@ using GameQueue = std::shared_ptr<Queue<std::shared_ptr<Command>>>;
 // game loop
 class Game: public Thread {
 private:
-    std::mutex mutex;
+    mutable std::mutex mutex;
 
     GameQueue receiver;
 
@@ -78,7 +78,7 @@ public:
 
     bool have_code() const;
 
-    void add_player(const PlayerID& id, ClientQueue client_queue);
+    bool add_player(const PlayerID& id, ClientQueue client_queue);
 
     // retorna la cantidad de jugadores actuales luego de remover el jugador
     uint8_t remove_player(const PlayerID& id);
