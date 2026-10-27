@@ -22,6 +22,20 @@ void MapScene::setCurrentLayer(int layer) {
     }
 }
 
+bool MapScene::checkGridBounds(int& gridX, int& gridY) {
+    if (gridX < 0 || gridX >= 50 || gridY < 0 || gridY >= 50)
+        return false;
+    return true;
+}
+
+void MapScene::replaceTileIfExists(int gridX, int gridY) {
+    if (m_tiles[currentLayer][gridX][gridY] != nullptr) {
+        removeItem(m_tiles[currentLayer][gridX][gridY]);
+        delete m_tiles[currentLayer][gridX][gridY];
+        m_tiles[currentLayer][gridX][gridY] = nullptr;
+    }
+}
+
 void MapScene::paintTile(QPointF scenePos) {
     if (currentBrush.isNull())
         return;
@@ -29,14 +43,11 @@ void MapScene::paintTile(QPointF scenePos) {
     int gridX = static_cast<int>(scenePos.x()) / tileSize;
     int gridY = static_cast<int>(scenePos.y()) / tileSize;
 
-    if (gridX < 0 || gridX >= 50 || gridY < 0 || gridY >= 50)
+    if (!checkGridBounds(gridX, gridY))
         return;
 
     // Replace existing tile if present
-    if (m_tiles[currentLayer][gridX][gridY] != nullptr) {
-        removeItem(m_tiles[currentLayer][gridX][gridY]);
-        delete m_tiles[currentLayer][gridX][gridY];
-    }
+    replaceTileIfExists(gridX, gridY);
 
     // Create a new tile at the grid position
     QGraphicsPixmapItem* newTile = new QGraphicsPixmapItem(currentBrush);
@@ -48,9 +59,21 @@ void MapScene::paintTile(QPointF scenePos) {
     m_tiles[currentLayer][gridX][gridY] = newTile;
 }
 
+void MapScene::eraseTile(QPointF scenePos) {
+    int gridX = static_cast<int>(scenePos.x()) / tileSize;
+    int gridY = static_cast<int>(scenePos.y()) / tileSize;
+
+    if (!checkGridBounds(gridX, gridY))
+        return;
+
+    replaceTileIfExists(gridX, gridY);
+}
+
 void MapScene::mousePressEvent(QGraphicsSceneMouseEvent* event) {
     if (event->button() == Qt::LeftButton) {
         paintTile(event->scenePos());
+    } else if (event->button() == Qt::RightButton) {
+        eraseTile(event->scenePos());
     }
     QGraphicsScene::mousePressEvent(event);
 }
@@ -58,6 +81,8 @@ void MapScene::mousePressEvent(QGraphicsSceneMouseEvent* event) {
 void MapScene::mouseMoveEvent(QGraphicsSceneMouseEvent* event) {
     if (event->buttons() & Qt::LeftButton) {
         paintTile(event->scenePos());
+    } else if (event->buttons() & Qt::RightButton) {
+        eraseTile(event->scenePos());
     }
     QGraphicsScene::mouseMoveEvent(event);
 }

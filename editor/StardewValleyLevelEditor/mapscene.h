@@ -29,7 +29,12 @@ private:
     // Drawn tiles matrix
     QGraphicsPixmapItem* m_tiles[3][50][50];
 
+    bool checkGridBounds(int& gridX, int& gridY);
+
+    void replaceTileIfExists(int gridX, int gridY);
+
     void paintTile(QPointF scenePos);
+    void eraseTile(QPointF scenePos);
 };
 
 #endif  // MAPSCENE_H
