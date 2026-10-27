@@ -11,6 +11,8 @@ qt_add_executable(StardewValleyLevelEditor
     mainwindow.cpp
     mainwindow.h
     mainwindow.ui
+    mapscene.h mapscene.cpp
+
 )
 
 target_link_libraries(StardewValleyLevelEditor
