@@ -7,7 +7,7 @@ MapScene::MapScene(QObject* parent): QGraphicsScene{parent}, tileSize{50} {
 
 void MapScene::drawForeground(QPainter* painter, const QRectF& rect) {
     // Pencil for grid lines
-    QPen pen(QColor(255,255,255,60));
+    QPen pen(QColor(255, 255, 255, 60));
     pen.setWidth(0);
     painter->setPen(pen);
 
