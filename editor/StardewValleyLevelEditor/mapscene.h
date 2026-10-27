@@ -12,6 +12,7 @@ public:
     explicit MapScene(QObject* parent = nullptr);
 public slots:
     void setCurrentBrush(QPixmap brush);
+    void setCurrentLayer(int layer);
 
 protected:
     void drawForeground(QPainter* painter, const QRectF& rect) override;
@@ -23,9 +24,10 @@ protected:
 private:
     int tileSize;
     QPixmap currentBrush;
+    int currentLayer;
 
     // Drawn tiles matrix
-    QGraphicsPixmapItem* m_tiles[50][50];
+    QGraphicsPixmapItem* m_tiles[3][50][50];
 
     void paintTile(QPointF scenePos);
 };

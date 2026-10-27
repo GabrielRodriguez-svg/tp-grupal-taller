@@ -15,8 +15,27 @@
   </property>
   <widget class="QWidget" name="centralwidget">
    <layout class="QGridLayout" name="gridLayout">
-    <item row="0" column="0">
+    <item row="1" column="0">
      <widget class="QGraphicsView" name="mapView"/>
+    </item>
+    <item row="0" column="0">
+     <widget class="QComboBox" name="layerComboBox">
+      <item>
+       <property name="text">
+        <string>Capa 0: Suelo Base</string>
+       </property>
+      </item>
+      <item>
+       <property name="text">
+        <string>Capa 1: Estructuras</string>
+       </property>
+      </item>
+      <item>
+       <property name="text">
+        <string>Capa 2: Decoración</string>
+       </property>
+      </item>
+     </widget>
     </item>
    </layout>
   </widget>

@@ -1,18 +1,26 @@
 #include "mapscene.h"
 
 
-MapScene::MapScene(QObject* parent): QGraphicsScene{parent}, tileSize{16} {
+MapScene::MapScene(QObject* parent): QGraphicsScene{parent}, tileSize{16}, currentLayer{0} {
     setSceneRect(0, 0, 50 * tileSize, 50 * tileSize);
 
     // Empty null tile initialization
-    for (int x = 0; x < 50; x++) {
-        for (int y = 0; y < 50; y++) {
-            m_tiles[x][y] = nullptr;
+    for (int layer = 0; layer < 3; layer++) {
+        for (int x = 0; x < 50; x++) {
+            for (int y = 0; y < 50; y++) {
+                m_tiles[layer][x][y] = nullptr;
+            }
         }
     }
 }
 
 void MapScene::setCurrentBrush(QPixmap brush) { currentBrush = brush; }
+
+void MapScene::setCurrentLayer(int layer) {
+    if (layer >= 0 && layer < 3) {
+        currentLayer = layer;
+    }
+}
 
 void MapScene::paintTile(QPointF scenePos) {
     if (currentBrush.isNull())
@@ -25,17 +33,19 @@ void MapScene::paintTile(QPointF scenePos) {
         return;
 
     // Replace existing tile if present
-    if (m_tiles[gridX][gridY] != nullptr) {
-        removeItem(m_tiles[gridX][gridY]);
-        delete m_tiles[gridX][gridY];
+    if (m_tiles[currentLayer][gridX][gridY] != nullptr) {
+        removeItem(m_tiles[currentLayer][gridX][gridY]);
+        delete m_tiles[currentLayer][gridX][gridY];
     }
 
     // Create a new tile at the grid position
     QGraphicsPixmapItem* newTile = new QGraphicsPixmapItem(currentBrush);
-    newTile->setPos(gridX * tileSize, gridY * tileSize);
-    addItem(newTile);
 
-    m_tiles[gridX][gridY] = newTile;
+    newTile->setPos(gridX * tileSize, gridY * tileSize);
+    newTile->setZValue(currentLayer);
+
+    addItem(newTile);
+    m_tiles[currentLayer][gridX][gridY] = newTile;
 }
 
 void MapScene::mousePressEvent(QGraphicsSceneMouseEvent* event) {

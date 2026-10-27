@@ -24,7 +24,11 @@ MainWindow::MainWindow(QWidget* parent): QMainWindow(parent), ui(new Ui::MainWin
     ui->paletteView->setScene(paletteScene);
     ui->paletteView->setAlignment(Qt::AlignLeft | Qt::AlignTop);
 
+
+    // Connectors
     connect(paletteScene, &PaletteScene::tileSelected, mapScene, &MapScene::setCurrentBrush);
+    connect(ui->layerComboBox, &QComboBox::currentIndexChanged, mapScene,
+            &MapScene::setCurrentLayer);
 }
 
 MainWindow::~MainWindow() { delete ui; }
