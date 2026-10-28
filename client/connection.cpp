@@ -7,19 +7,17 @@ Connection::Connection(Socket&& skt):
         queueReceiver(),
         queueSender(),
         receiver(protocol, queueReceiver),
-        sender(protocol, queueSender) {}
+        sender(protocol, queueSender),
+        started(false) {}
 void Connection::process(const Request& rqst) { queueSender.push(rqst); }
 
 void Connection::start() {
     receiver.start();
     sender.start();
+    started = true;
 }
 
-void Connection::stop() {
-    protocol.close();  // after this join the threads
-    receiver.join();
-    sender.join();
-}
+void Connection::stop() { shutdown(); }
 
 std::optional<Snapshot> Connection::recv_snapshot() {
     Snapshot snap;
@@ -30,8 +28,14 @@ std::optional<Snapshot> Connection::recv_snapshot() {
     return snap;
 }
 
-Connection::~Connection() {
+void Connection::shutdown() {
+    if (!started) {
+        return;
+    }
     protocol.close();
     receiver.join();
     sender.join();
+    started = false;
 }
+
+Connection::~Connection() { shutdown(); }

@@ -20,6 +20,9 @@ private:
     ClientProtocol protocol;
     Receiver receiver;
     Sender sender;
+    bool started;
+
+    void shutdown();
 
 public:
     explicit Connection(Socket&& skt);

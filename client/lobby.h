@@ -5,6 +5,7 @@
 #include <QString>
 #include <memory>
 
+#include "connect_task.h"
 #include "connect_window.h"
 #include "connection.h"
 #include "main_menu_window.h"
@@ -16,6 +17,9 @@ private:
     std::unique_ptr<Connection> connection;
     ConnectWindow connect_window;
     std::unique_ptr<MainMenuWindow> main_menu;
+    std::unique_ptr<ConnectTask> connect_task;
+
+    void on_connect_finished();
 
 private slots:
     void on_connect_requested(const QString& host, const QString& port);
@@ -24,6 +28,8 @@ public:
     Lobby();
 
     void start();
+
+    ~Lobby() override;
 };
 
 #endif  // CLIENT_LOBBY_H
