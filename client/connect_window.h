@@ -11,8 +11,8 @@ private:
     QLineEdit* host_input;
     QLineEdit* port_input;
 
-private slots:
-    void on_connect_clicked();
+signals:
+    void connect_requested(const QString& host, const QString& port);
 
 public:
     explicit ConnectWindow(QWidget* parent = nullptr);

@@ -1,5 +1,6 @@
 #ifndef CLIENT_CONNECTION_H_
 #define CLIENT_CONNECTION_H_
+
 #include <optional>
 #include <utility>
 

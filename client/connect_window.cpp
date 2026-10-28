@@ -18,9 +18,6 @@ ConnectWindow::ConnectWindow(QWidget* parent):
     QPushButton* connect_button = new QPushButton("Conectar", this);
     layout->addRow(connect_button);
 
-    connect(connect_button, &QPushButton::clicked, this, &ConnectWindow::on_connect_clicked);
-}
-
-void ConnectWindow::on_connect_clicked() {
-    qDebug() << "Conectar a" << host_input->text() << port_input->text();
+    connect(connect_button, &QPushButton::clicked, this,
+            [this]() { emit connect_requested(host_input->text(), port_input->text()); });
 }

@@ -6,6 +6,8 @@ target_sources(taller_client
     client.cpp
     connect_window.cpp
     connection.cpp
+    lobby.cpp
+    main_menu_window.cpp
     receiver.cpp
     sender.cpp
 
@@ -15,6 +17,8 @@ target_sources(taller_client
     client.h
     connect_window.h
     connection.h
+    lobby.h
+    main_menu_window.h
     receiver.h
     sender.h
     )

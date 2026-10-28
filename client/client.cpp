@@ -2,13 +2,13 @@
 
 #include <QApplication>
 
-#include "connect_window.h"
+#include "lobby.h"
 
 int Client::run(int& argc, char* argv[]) {
     QApplication qt_app(argc, argv);
 
-    ConnectWindow window;
-    window.show();
+    Lobby lobby;
+    lobby.start();
 
     return qt_app.exec();
 }
