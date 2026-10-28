@@ -23,6 +23,9 @@ private:
 
 private slots:
     void on_connect_requested(const QString& host, const QString& port);
+    void on_new_game_requested();
+    void on_load_game_requested();
+    void on_join_game_requested();
 
 public:
     Lobby();

@@ -23,14 +23,14 @@ ConnectWindow::ConnectWindow(QWidget* parent):
         LobbyWindow(parent),
         host_input(new QLineEdit("localhost", this)),
         port_input(new QLineEdit("8080", this)),
-        connect_button(new ImageButton(":/button.png", "Conectarse", this)) {
+        connect_button(new ImageButton(":/button.png", "CONECTARSE", this)) {
     setWindowTitle("Stardew Valley");
 
     QVBoxLayout* inner = build_panel(PANEL_WIDTH, PANEL_HEIGHT);
     QWidget* panel = inner->parentWidget();
 
     QLabel* host_label = new QLabel("IP", panel);
-    QLabel* port_label = new QLabel("Puerto", panel);
+    QLabel* port_label = new QLabel("PUERTO", panel);
 
     host_input->setFixedSize(FIELD_WIDTH, INPUT_HEIGHT);
     port_input->setFixedSize(FIELD_WIDTH, INPUT_HEIGHT);
@@ -60,5 +60,5 @@ void ConnectWindow::set_busy(bool busy) {
     host_input->setEnabled(!busy);
     port_input->setEnabled(!busy);
     connect_button->setEnabled(!busy);
-    connect_button->setText(busy ? "Conectando..." : "Conectar");
+    connect_button->setText(busy ? "CONECTANDO..." : "CONECTARSE");
 }

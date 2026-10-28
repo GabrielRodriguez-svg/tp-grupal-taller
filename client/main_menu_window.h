@@ -1,9 +1,9 @@
 #ifndef CLIENT_MAIN_MENU_WINDOW_H_
 #define CLIENT_MAIN_MENU_WINDOW_H_
 
-#include <QWidget>
+#include "lobby_window.h"
 
-class MainMenuWindow: public QWidget {
+class MainMenuWindow: public LobbyWindow {
     Q_OBJECT
 
 signals:
