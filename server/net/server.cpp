@@ -1,8 +1,13 @@
 #include "server.h"
 
-#include "server_protocol.h"
+#include "acceptor.h"
 
-Server::Server(const std::string& port): input(), protocol(Socket(port.c_str())) {}
+Server::Server(const std::string& port):
+        input(),
+        printer(),
+        monitor(),
+        factory(),
+        acceptor(Socket(port.c_str()), monitor, factory) {}
 
 constexpr std::string_view END_INPUT = "q";
 

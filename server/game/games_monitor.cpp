@@ -1,11 +1,5 @@
 #include "games_monitor.h"
 
-#include <memory>
-#include <optional>
-
-#include "game/game.h"
-
-
 std::optional<GameQueue> GamesMonitor::create_and_join(const PlayerID& p_id,
                                                        ClientQueue client_queue,
                                                        const GameRequirements& req) {
