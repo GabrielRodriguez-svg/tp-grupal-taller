@@ -5,6 +5,7 @@
         <file alias="panel.png">../assets/Menu/panel.png</file>
         <file alias="input.png">../assets/Menu/input.png</file>
         <file alias="button.png">../assets/Menu/button.png</file>
+        <file alias="back_button.png">../assets/Menu/back_button.png</file>
         <file alias="font.ttf">../assets/Misc/Stardew_Valley.ttf</file>
     </qresource>
 </RCC>

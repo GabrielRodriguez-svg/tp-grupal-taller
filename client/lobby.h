@@ -6,17 +6,22 @@
 #include <memory>
 
 #include "connect_task.h"
-#include "connect_window.h"
 #include "connection.h"
-#include "main_menu_window.h"
+#include "lobby_frame.h"
+
+class ConnectWindow;
+class JoinGameWindow;
+class MainMenuWindow;
 
 class Lobby: public QObject {
     Q_OBJECT
 
 private:
     std::unique_ptr<Connection> connection;
-    ConnectWindow connect_window;
-    std::unique_ptr<MainMenuWindow> main_menu;
+    LobbyFrame frame;
+    ConnectWindow* connect_page;
+    MainMenuWindow* main_menu;
+    JoinGameWindow* join_game_page;
     std::unique_ptr<ConnectTask> connect_task;
 
     void on_connect_finished();
@@ -26,13 +31,14 @@ private slots:
     void on_new_game_requested();
     void on_load_game_requested();
     void on_join_game_requested();
+    void on_join_code_submitted(const QString& code);
+    void on_join_back_requested();
 
 public:
     Lobby();
+    ~Lobby() override;
 
     void start();
-
-    ~Lobby() override;
 };
 
-#endif  // CLIENT_LOBBY_H
+#endif  // CLIENT_LOBBY_H_

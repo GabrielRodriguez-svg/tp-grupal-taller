@@ -8,6 +8,8 @@ target_sources(taller_client
     connect_window.cpp
     connection.cpp
     image_button.cpp
+    join_game_window.cpp
+    lobby_frame.cpp
     lobby_window.cpp
     lobby.cpp
     main_menu_window.cpp
@@ -24,6 +26,8 @@ target_sources(taller_client
     connect_window.h
     connection.h
     image_button.h
+    join_game_window.h
+    lobby_frame.h
     lobby_window.h
     lobby.h
     main_menu_window.h

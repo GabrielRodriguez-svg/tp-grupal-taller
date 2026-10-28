@@ -2,33 +2,30 @@
 
 #include <QFrame>
 #include <QLabel>
-#include <QLinearGradient>
-#include <QPainter>
+#include <QLineEdit>
+#include <QPixmap>
 #include <QVBoxLayout>
 
+#include "image_button.h"
+
 namespace {
-constexpr int WINDOW_WIDTH = 800;
-constexpr int WINDOW_HEIGHT = 600;
-constexpr int LOGO_WIDTH = 380;
 constexpr int MARGIN = 30;
-constexpr const char* BACKGROUND_PATH = ":/background.png";
+constexpr int LOGO_WIDTH = 380;
+constexpr int FIELD_LABEL_SPACING = 4;
 constexpr const char* LOGO_PATH = ":/logo.png";
+constexpr const char* BACK_SPRITE_PATH = ":/back_button.png";
+constexpr int BACK_WIDTH = 100;
+constexpr int BACK_HEIGHT = 40;
+constexpr int BACK_MARGIN = 16;
 }  // namespace
 
-LobbyWindow::LobbyWindow(QWidget* parent):
-        QWidget(parent), background(), content(new QVBoxLayout(this)) {
-    setFixedSize(WINDOW_WIDTH, WINDOW_HEIGHT);
-
-    const QPixmap original(BACKGROUND_PATH);
-    if (!original.isNull()) {
-        background =
-                original.scaled(size(), Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
-    }
-
+LobbyWindow::LobbyWindow(QWidget* parent): QWidget(parent) {
+    QVBoxLayout* content = new QVBoxLayout(this);
     content->setContentsMargins(MARGIN, MARGIN, MARGIN, MARGIN);
 }
 
 QVBoxLayout* LobbyWindow::build_panel(int width, int height) {
+    QVBoxLayout* content = static_cast<QVBoxLayout*>(layout());
     QFrame* panel = new QFrame(this);
     panel->setObjectName("lobbyPanel");
     panel->setFixedSize(width, height);
@@ -46,24 +43,28 @@ QVBoxLayout* LobbyWindow::build_panel(int width, int height) {
     inner->addWidget(logo);
 
     content->addStretch();
-    content->addWidget(panel, 0, Qt::AlignCenter);
+    content->addWidget(panel, 0, Qt::AlignHCenter);
     content->addStretch();
 
     return inner;
 }
 
-void LobbyWindow::paintEvent(QPaintEvent* /* event */) {
-    QPainter painter(this);
+void LobbyWindow::add_field(QVBoxLayout* inner, const QString& text, QLineEdit* input) {
+    QLabel* label = new QLabel(text, inner->parentWidget());
+    label->setFixedWidth(input->width());
+    label->setAlignment(Qt::AlignCenter | Qt::AlignVCenter);
 
-    if (background.isNull()) {
-        QLinearGradient gradient(0, 0, 0, height());
-        gradient.setColorAt(0.0, QColor(135, 206, 235));
-        gradient.setColorAt(1.0, QColor(245, 222, 179));
-        painter.fillRect(rect(), gradient);
-        return;
-    }
+    QVBoxLayout* field = new QVBoxLayout();
+    field->setSpacing(FIELD_LABEL_SPACING);
+    field->addWidget(label, 0, Qt::AlignHCenter);
+    field->addWidget(input, 0, Qt::AlignHCenter);
+    inner->addLayout(field);
+}
 
-    const int x = (width() - background.width()) / 2;
-    const int y = (height() - background.height()) / 2;
-    painter.drawPixmap(x, y, background);
+void LobbyWindow::add_back_button() {
+    ImageButton* back = new ImageButton(BACK_SPRITE_PATH, "VOLVER", this);
+    back->setFixedSize(BACK_WIDTH, BACK_HEIGHT);
+    back->move(BACK_MARGIN, BACK_MARGIN);
+    back->raise();
+    connect(back, &ImageButton::clicked, this, &LobbyWindow::back_requested);
 }

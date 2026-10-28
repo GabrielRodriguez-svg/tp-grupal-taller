@@ -23,7 +23,6 @@ void Theme::apply(QApplication& app) const {
             color: #FFEBCD;
             background: transparent;
             font-size: 24px;
-            font-weight: bold;
         }
         QLineEdit {
             border-image: url(:/input.png) 30 30 30 30 stretch stretch;

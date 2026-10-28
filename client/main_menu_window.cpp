@@ -35,5 +35,5 @@ MainMenuWindow::MainMenuWindow(QWidget* parent): LobbyWindow(parent) {
     connect(new_game_button, &ImageButton::clicked, this, &MainMenuWindow::new_game_requested);
     connect(load_game_button, &ImageButton::clicked, this, &MainMenuWindow::load_game_requested);
     connect(join_game_button, &ImageButton::clicked, this, &MainMenuWindow::join_game_requested);
-    connect(exit_button, &ImageButton::clicked, this, &QWidget::close);
+    connect(exit_button, &ImageButton::clicked, this, [this]() { window()->close(); });
 }
