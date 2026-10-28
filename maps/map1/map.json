@@ -1,0 +1,13 @@
+{
+    "format_version" : 1,
+    "id" : 0,
+    "name" : "Mapa de ejemplo",
+
+    "zones" : [
+        { "type": "farm", "file": "farm.json"},
+        { "type": "house", "file": "house.json"},
+        { "type": "village", "file": "village.json"},
+        { "type": "dungeon", "file": "dungeon.json"},
+        { "type": "comunity_center", "file": "comunity_center.json"}
+    ]
+}
