@@ -1,6 +1,5 @@
-#ifndef __CLIENT_HANDLER_H__
-#define __CLIENT_HANDLER_H__
-
+#ifndef CLIENT_CONNECTION_H_
+#define CLIENT_CONNECTION_H_
 #include <optional>
 #include <utility>
 
@@ -43,4 +42,4 @@ public:
     ~Connection();
 };
 
-#endif  // __CLIENT_HANDLER_H__
+#endif  // CLIENT_CONNECTION_H_

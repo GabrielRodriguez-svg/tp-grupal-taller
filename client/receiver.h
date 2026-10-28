@@ -1,5 +1,5 @@
-#ifndef __RECEIVER_H__
-#define __RECEIVER_H__
+#ifndef CLIENT_RECEIVER_H_
+#define CLIENT_RECEIVER_H_
 
 #include "../common/queue.h"
 #include "../common/request.h"
@@ -18,7 +18,7 @@ public:
 
     void run() override;
 
-    ~Receiver() override;
+    ~Receiver() override = default;
 };
 
-#endif  // __RECEIVER_H__
+#endif  // CLIENT_RECEIVER_H_

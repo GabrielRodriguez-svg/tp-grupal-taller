@@ -1,5 +1,5 @@
-#ifndef __SENDER_H__
-#define __SENDER_H__
+#ifndef CLIENT_SENDER_H_
+#define CLIENT_SENDER_H_
 
 #include "../common/queue.h"
 #include "../common/request.h"
@@ -17,7 +17,7 @@ public:
 
     void run() override;
 
-    ~Sender() override;
+    ~Sender() override = default;
 };
 
-#endif  // __SENDER_H__
+#endif  // CLIENT_SENDER_H_

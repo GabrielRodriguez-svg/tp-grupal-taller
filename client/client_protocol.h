@@ -1,5 +1,5 @@
-#ifndef __CLIENT_PROTOCOL_H__
-#define __CLIENT_PROTOCOL_H__
+#ifndef CLIENT_PROTOCOL_H_
+#define CLIENT_PROTOCOL_H_
 
 #include <utility>
 
@@ -19,4 +19,4 @@ public:
     ~ClientProtocol() = default;
 };
 
-#endif  // __CLIENT_PROTOCOL_H__
+#endif  // CLIENT_PROTOCOL_H_
