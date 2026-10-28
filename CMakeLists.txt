@@ -122,7 +122,7 @@ if(TALLER_CLIENT)
     target_include_directories(taller_client PRIVATE ${libSDL2pp_SOURCE_DIR})
 
     # Link the taller_common lib target
-    set_target_properties(taller_client PROPERTIES AUTOMOC ON AUTOUIC ON)
+    set_target_properties(taller_client PROPERTIES AUTOMOC ON AUTOUIC ON AUTORCC ON)
     target_link_libraries(taller_client taller_common SDL2pp::SDL2pp Qt${QT_VERSION_MAJOR}::Widgets)
 endif()
 

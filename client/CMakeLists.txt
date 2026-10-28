@@ -7,12 +7,14 @@ target_sources(taller_client
     connect_task.cpp
     connect_window.cpp
     connection.cpp
+    image_button.cpp
     lobby_window.cpp
     lobby.cpp
     main_menu_window.cpp
     receiver.cpp
     sender.cpp
     theme.cpp
+    resources.qrc
 
     PUBLIC
     # .h files
@@ -21,6 +23,7 @@ target_sources(taller_client
     connect_task.h
     connect_window.h
     connection.h
+    image_button.h
     lobby_window.h
     lobby.h
     main_menu_window.h

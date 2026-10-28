@@ -11,9 +11,10 @@ class LobbyWindow: public QWidget {
 
 private:
     QPixmap background;
+    QVBoxLayout* content;
 
 protected:
-    QVBoxLayout* content;
+    QVBoxLayout* build_panel(int width, int height);
 
     void paintEvent(QPaintEvent* event) override;
 

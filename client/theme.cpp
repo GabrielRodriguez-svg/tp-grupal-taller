@@ -5,7 +5,7 @@
 #include <QFontDatabase>
 
 void Theme::apply(QApplication& app) const {
-    const int font_id = QFontDatabase::addApplicationFont("../assets/Misc/Stardew_Valley.ttf");
+    const int font_id = QFontDatabase::addApplicationFont(":/font.ttf");
     if (font_id != -1) {
         const QStringList families = QFontDatabase::applicationFontFamilies(font_id);
         if (!families.isEmpty()) {
@@ -14,20 +14,25 @@ void Theme::apply(QApplication& app) const {
     }
 
     app.setStyleSheet(R"(
-        QLabel { color: #56160C; }
-        QPushButton {
-            background-color: #F5DEB3;
-            color: #56160C;
-            border: 3px solid #8B4513;
-            padding: 8px 16px;
+        QFrame#lobbyPanel {
+            border-image: url(:/panel.png) 70 70 70 70 stretch stretch;
+            border-width: 40px;
+            padding: 10px;
         }
-        QPushButton:hover { background-color: #FFEBCD; }
-        QPushButton:pressed { background-color: #D2B48C; }
+        QFrame#lobbyPanel QLabel {
+            color: #FFEBCD;
+            background: transparent;
+            font-size: 24px;
+            font-weight: bold;
+        }
         QLineEdit {
-            background-color: #FFEBCD;
-            color: #56160C;
-            border: 3px solid #8B4513;
-            padding: 6px;
+            border-image: url(:/input.png) 30 30 30 30 stretch stretch;
+            border-width: 8px;
+            background: transparent;
+            color: #FFEBCD;
+            padding: 0px 8px;
+            selection-background-color: #B35500;
         }
+        QLineEdit:disabled { color: #A08C70; }
     )");
 }

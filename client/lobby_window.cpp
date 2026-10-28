@@ -1,24 +1,55 @@
 #include "lobby_window.h"
 
+#include <QFrame>
 #include <QLabel>
 #include <QLinearGradient>
 #include <QPainter>
 #include <QVBoxLayout>
 
+namespace {
+constexpr int WINDOW_WIDTH = 800;
+constexpr int WINDOW_HEIGHT = 600;
+constexpr int LOGO_WIDTH = 380;
+constexpr int MARGIN = 30;
+constexpr const char* BACKGROUND_PATH = ":/background.png";
+constexpr const char* LOGO_PATH = ":/logo.png";
+}  // namespace
+
 LobbyWindow::LobbyWindow(QWidget* parent):
         QWidget(parent), background(), content(new QVBoxLayout(this)) {
-    setFixedSize(800, 600);
+    setFixedSize(WINDOW_WIDTH, WINDOW_HEIGHT);
 
-    const QPixmap original("../assets/Misc/background.png");
-    background = original.scaled(size(), Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
+    const QPixmap original(BACKGROUND_PATH);
+    if (!original.isNull()) {
+        background =
+                original.scaled(size(), Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
+    }
 
-    content->setContentsMargins(60, 30, 60, 30);
+    content->setContentsMargins(MARGIN, MARGIN, MARGIN, MARGIN);
+}
 
-    QLabel* logo_label = new QLabel(this);
-    logo_label->setAlignment(Qt::AlignCenter);
-    const QPixmap logo("../assets/Misc/StardewValley_logo.png");
-    logo_label->setPixmap(logo.scaledToWidth(500, Qt::SmoothTransformation));
-    content->addWidget(logo_label);
+QVBoxLayout* LobbyWindow::build_panel(int width, int height) {
+    QFrame* panel = new QFrame(this);
+    panel->setObjectName("lobbyPanel");
+    panel->setFixedSize(width, height);
+
+    QVBoxLayout* inner = new QVBoxLayout(panel);
+
+    QLabel* logo = new QLabel(panel);
+    logo->setAlignment(Qt::AlignCenter);
+    const QPixmap logo_pixmap(LOGO_PATH);
+    if (logo_pixmap.isNull()) {
+        logo->setText("Stardew Valley");
+    } else {
+        logo->setPixmap(logo_pixmap.scaledToWidth(LOGO_WIDTH, Qt::SmoothTransformation));
+    }
+    inner->addWidget(logo);
+
+    content->addStretch();
+    content->addWidget(panel, 0, Qt::AlignCenter);
+    content->addStretch();
+
+    return inner;
 }
 
 void LobbyWindow::paintEvent(QPaintEvent* /* event */) {
