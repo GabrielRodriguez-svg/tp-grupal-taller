@@ -6,6 +6,7 @@
 #include <QGraphicsPixmapItem>
 #include <QMessageBox>
 
+#include "globals.h"
 #include "mapscene.h"
 #include "palettescene.h"
 #include "ui_mainwindow.h"
@@ -18,14 +19,18 @@ MainWindow::MainWindow(QWidget* parent): QMainWindow(parent), ui(new Ui::MainWin
     ui->mapView->setScene(m_mapScene);
     ui->mapView->setAlignment(Qt::AlignLeft | Qt::AlignTop);
 
+    ui->mapView->scale(EditorConfig::UI_ZOOM, EditorConfig::UI_ZOOM);
+
     // TilePalette
     PaletteScene* paletteScene = new PaletteScene(this);
-    QPixmap spritesheet(":/ground_01_16x16.png");
+    QPixmap spritesheet(EditorConfig::DEFAULT_SPRITE_SHEET_PATH);
 
-    paletteScene->setSpritesheet(spritesheet);
+    paletteScene->setSpritesheet(spritesheet, EditorConfig::DEFAULT_SPRITE_SHEET_NAME);
 
     ui->paletteView->setScene(paletteScene);
     ui->paletteView->setAlignment(Qt::AlignLeft | Qt::AlignTop);
+
+    ui->paletteView->scale(1.5, 1.5);
 
 
     // Connectors

@@ -3,9 +3,9 @@
 #include <QPen>
 
 PaletteScene::PaletteScene(QObject* parent):
-        QGraphicsScene(parent), tileSize(16), selectedTileX(0), selectedTileY(0) {
+        QGraphicsScene(parent), selectedTileX(0), selectedTileY(0) {
     // Red border indicating selection
-    selectionBox = new QGraphicsRectItem(0, 0, tileSize, tileSize);
+    selectionBox = new QGraphicsRectItem(0, 0, EditorConfig::TILE_SIZE, EditorConfig::TILE_SIZE);
     QPen redPen(Qt::red);
     redPen.setWidth(2);
     selectionBox->setPen(redPen);
@@ -14,8 +14,9 @@ PaletteScene::PaletteScene(QObject* parent):
     addItem(selectionBox);
 }
 
-void PaletteScene::setSpritesheet(const QPixmap& pixmap) {
+void PaletteScene::setSpritesheet(const QPixmap& pixmap, const QString& spriteSheetName) {
     m_spritesheet = pixmap;
+    m_currentSpriteSheetName = spriteSheetName;
     addPixmap(m_spritesheet);
     setSceneRect(m_spritesheet.rect());
 }
@@ -25,14 +26,16 @@ void PaletteScene::mousePressEvent(QGraphicsSceneMouseEvent* event) {
 
     if (clickPos.x() >= 0 && clickPos.x() < width() && clickPos.y() >= 0 &&
         clickPos.y() < height()) {
-        selectedTileX = static_cast<int>(clickPos.x()) / tileSize;
-        selectedTileY = static_cast<int>(clickPos.y()) / tileSize;
+        selectedTileX = static_cast<int>(clickPos.x()) / EditorConfig::TILE_SIZE;
+        selectedTileY = static_cast<int>(clickPos.y()) / EditorConfig::TILE_SIZE;
 
-        selectionBox->setPos(selectedTileX * tileSize, selectedTileY * tileSize);
-        QPixmap croppedTile = m_spritesheet.copy(selectedTileX * tileSize, selectedTileY * tileSize,
-                                                 tileSize, tileSize);
+        selectionBox->setPos(selectedTileX * EditorConfig::TILE_SIZE,
+                             selectedTileY * EditorConfig::TILE_SIZE);
+        QPixmap croppedTile = m_spritesheet.copy(selectedTileX * EditorConfig::TILE_SIZE,
+                                                 selectedTileY * EditorConfig::TILE_SIZE,
+                                                 EditorConfig::TILE_SIZE, EditorConfig::TILE_SIZE);
 
-        emit tileSelected(croppedTile, selectedTileX, selectedTileY, "ground_01_16x16.png");
+        emit tileSelected(croppedTile, selectedTileX, selectedTileY, m_currentSpriteSheetName);
     }
 
     QGraphicsScene::mousePressEvent(event);

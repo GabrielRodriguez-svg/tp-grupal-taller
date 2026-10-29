@@ -15,6 +15,7 @@ qt_add_executable(StardewValleyLevelEditor
     mapscene.h mapscene.cpp
     resources.qrc
     palettescene.h palettescene.cpp
+    globals.h
 
 
 

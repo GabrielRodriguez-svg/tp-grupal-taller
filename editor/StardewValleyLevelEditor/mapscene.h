@@ -10,6 +10,8 @@
 #include <QPainter>
 #include <QPixmap>
 
+#include "globals.h"
+
 struct TileData {
     QGraphicsPixmapItem* visualItem = nullptr;
     // -1 indicates no tile present
@@ -35,7 +37,6 @@ protected:
     void mouseMoveEvent(QGraphicsSceneMouseEvent* event) override;
 
 private:
-    int tileSize;
     int currentLayer;
 
     // Current brush variables
@@ -45,7 +46,7 @@ private:
     QString currentBrushSpriteSheetName;
 
     // Drawn tiles matrix
-    TileData m_tiles[3][50][50];
+    TileData m_tiles[EditorConfig::LAYER_COUNT][EditorConfig::MAP_WIDTH][EditorConfig::MAP_HEIGHT];
 
     bool checkGridBounds(const int& gridX, const int& gridY);
 

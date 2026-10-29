@@ -2,12 +2,9 @@
 
 
 MapScene::MapScene(QObject* parent):
-        QGraphicsScene{parent},
-        tileSize{16},
-        currentLayer{0},
-        currentBrushSrcX{-1},
-        currentBrushSrcY{-1} {
-    setSceneRect(0, 0, 50 * tileSize, 50 * tileSize);
+        QGraphicsScene(parent), currentLayer(0), currentBrushSrcX(-1), currentBrushSrcY(-1) {
+    setSceneRect(0, 0, EditorConfig::MAP_WIDTH * EditorConfig::TILE_SIZE,
+                 EditorConfig::MAP_HEIGHT * EditorConfig::TILE_SIZE);
 }
 
 void MapScene::setCurrentBrush(const QPixmap& brush, const int srcX, const int srcY,
@@ -19,13 +16,15 @@ void MapScene::setCurrentBrush(const QPixmap& brush, const int srcX, const int s
 }
 
 void MapScene::setCurrentLayer(int layer) {
-    if (layer >= 0 && layer < 3) {
+    if (layer >= 0 && layer < EditorConfig::LAYER_COUNT) {
         currentLayer = layer;
     }
 }
 
+
 bool MapScene::checkGridBounds(const int& gridX, const int& gridY) {
-    if (gridX < 0 || gridX >= 50 || gridY < 0 || gridY >= 50)
+    if (gridX < 0 || gridX >= EditorConfig::MAP_WIDTH || gridY < 0 ||
+        gridY >= EditorConfig::MAP_HEIGHT)
         return false;
     return true;
 }
@@ -45,8 +44,8 @@ void MapScene::paintTile(QPointF scenePos) {
     if (currentBrush.isNull())
         return;
 
-    int gridX = static_cast<int>(scenePos.x()) / tileSize;
-    int gridY = static_cast<int>(scenePos.y()) / tileSize;
+    int gridX = static_cast<int>(scenePos.x()) / EditorConfig::TILE_SIZE;
+    int gridY = static_cast<int>(scenePos.y()) / EditorConfig::TILE_SIZE;
 
     if (!checkGridBounds(gridX, gridY))
         return;
@@ -57,7 +56,7 @@ void MapScene::paintTile(QPointF scenePos) {
     // Create a new tile at the grid position
     QGraphicsPixmapItem* newTile = new QGraphicsPixmapItem(currentBrush);
 
-    newTile->setPos(gridX * tileSize, gridY * tileSize);
+    newTile->setPos(gridX * EditorConfig::TILE_SIZE, gridY * EditorConfig::TILE_SIZE);
     newTile->setZValue(currentLayer);
 
     addItem(newTile);
@@ -69,8 +68,8 @@ void MapScene::paintTile(QPointF scenePos) {
 }
 
 void MapScene::eraseTile(QPointF scenePos) {
-    int gridX = static_cast<int>(scenePos.x()) / tileSize;
-    int gridY = static_cast<int>(scenePos.y()) / tileSize;
+    int gridX = static_cast<int>(scenePos.x()) / EditorConfig::TILE_SIZE;
+    int gridY = static_cast<int>(scenePos.y()) / EditorConfig::TILE_SIZE;
 
     if (!checkGridBounds(gridX, gridY))
         return;
@@ -102,16 +101,16 @@ void MapScene::drawForeground(QPainter* painter, const QRectF& rect) {
     pen.setWidth(0);
     painter->setPen(pen);
 
-    int left = int(rect.left()) - (int(rect.left()) % tileSize);
-    int top = int(rect.top()) - (int(rect.top()) % tileSize);
+    int left = int(rect.left()) - (int(rect.left()) % EditorConfig::TILE_SIZE);
+    int top = int(rect.top()) - (int(rect.top()) % EditorConfig::TILE_SIZE);
 
     // Vertical lines
-    for (int x = left; x < rect.right(); x += tileSize) {
+    for (int x = left; x < rect.right(); x += EditorConfig::TILE_SIZE) {
         painter->drawLine(x, rect.top(), x, rect.bottom());
     }
 
     // Horizontal lines
-    for (int y = top; y < rect.bottom(); y += tileSize) {
+    for (int y = top; y < rect.bottom(); y += EditorConfig::TILE_SIZE) {
         painter->drawLine(rect.left(), y, rect.right(), y);
     }
 }
@@ -120,32 +119,15 @@ void MapScene::drawBackground(QPainter* painter, const QRectF& rect) {
     painter->fillRect(rect, Qt::gray);
 }
 
-const QString LAYER_NAMES[3] = {"ground", "structures", "objects"};
-
-QString getTileLogicalId(const QString& sheetName, int srcX, int srcY) {
-    if (sheetName == "ground_01_16x16.png") {
-        if (srcX == 0 && srcY == 0)
-            return "GRASS";
-        if (srcX == 1 && srcY == 0)
-            return "WATER";
-        if (srcX == 2 && srcY == 0)
-            return "SOIL";
-        if (srcX == 0 && srcY == 1)
-            return "VPATH";
-    }
-
-    return "UNKNOWN";
-}
-
 QJsonDocument MapScene::generateMapJson() const {
     // Root object
     QJsonObject rootObj;
     rootObj["format_version"] = 1;
     rootObj["id"] = "granja";
     rootObj["type"] = "farm";
-    rootObj["width"] = 50;
-    rootObj["height"] = 50;
-    rootObj["tile_size"] = 16;
+    rootObj["width"] = EditorConfig::MAP_WIDTH;
+    rootObj["height"] = EditorConfig::MAP_HEIGHT;
+    rootObj["tile_size"] = EditorConfig::TILE_SIZE;
 
     // Levels
     QJsonArray levelsArray;
@@ -156,23 +138,23 @@ QJsonDocument MapScene::generateMapJson() const {
     QJsonArray layersArray;
 
     // Matrix
-    for (int l = 0; l < 3; ++l) {
+    for (int l = 0; l < EditorConfig::LAYER_COUNT; ++l) {
         QJsonObject layerObject;
-        layerObject["id"] = LAYER_NAMES[l];
+        layerObject["id"] = EditorConfig::LAYER_NAMES[l];
 
         QJsonArray tiles2DArray;
 
-        for (int y = 0; y < 50; ++y) {
+        for (int y = 0; y < EditorConfig::MAP_HEIGHT; ++y) {
             QJsonArray rowArray;
 
-            for (int x = 0; x < 50; ++x) {
+            for (int x = 0; x < EditorConfig::MAP_WIDTH; ++x) {
                 const TileData& tile = m_tiles[l][x][y];
 
                 if (tile.srcX == -1) {
                     rowArray.append("EMPTY");
                 } else {
-                    QString logicalId =
-                            getTileLogicalId(tile.spriteSheetName, tile.srcX, tile.srcY);
+                    QString logicalId = EditorConfig::getTileLogicalId(tile.spriteSheetName,
+                                                                       tile.srcX, tile.srcY);
                     rowArray.append(logicalId);
                 }
             }
