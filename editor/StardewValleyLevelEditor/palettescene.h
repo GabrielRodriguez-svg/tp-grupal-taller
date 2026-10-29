@@ -26,6 +26,7 @@ private:
     QString m_currentSpriteSheetName;
 
     QGraphicsRectItem* selectionBox;
+    void addSelectionBox();
 };
 
 #endif  // PALETTESCENE_H

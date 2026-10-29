@@ -4,6 +4,10 @@
 
 PaletteScene::PaletteScene(QObject* parent):
         QGraphicsScene(parent), selectedTileX(0), selectedTileY(0) {
+    addSelectionBox();
+}
+
+void PaletteScene::addSelectionBox(){
     // Red border indicating selection
     selectionBox = new QGraphicsRectItem(0, 0, EditorConfig::TILE_SIZE, EditorConfig::TILE_SIZE);
     QPen redPen(Qt::red);
@@ -15,10 +19,12 @@ PaletteScene::PaletteScene(QObject* parent):
 }
 
 void PaletteScene::setSpritesheet(const QPixmap& pixmap, const QString& spriteSheetName) {
+    clear();
     m_spritesheet = pixmap;
     m_currentSpriteSheetName = spriteSheetName;
     addPixmap(m_spritesheet);
     setSceneRect(m_spritesheet.rect());
+    addSelectionBox();
 }
 
 void PaletteScene::mousePressEvent(QGraphicsSceneMouseEvent* event) {
