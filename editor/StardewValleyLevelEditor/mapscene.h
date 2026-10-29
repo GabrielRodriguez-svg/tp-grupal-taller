@@ -4,14 +4,27 @@
 #include <QGraphicsPixmapItem>
 #include <QGraphicsScene>
 #include <QGraphicsSceneMouseEvent>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QPainter>
 #include <QPixmap>
+
+struct TileData {
+    QGraphicsPixmapItem* visualItem = nullptr;
+    // -1 indicates no tile present
+    int srcX = -1;
+    int srcY = -1;
+    QString spriteSheetName = "";
+};
 
 class MapScene: public QGraphicsScene {
 public:
     explicit MapScene(QObject* parent = nullptr);
+    QJsonDocument generateMapJson() const;
 public slots:
-    void setCurrentBrush(QPixmap brush);
+    void setCurrentBrush(const QPixmap& brush, const int srcX, const int srcY,
+                         const QString& spriteSheetName);
     void setCurrentLayer(int layer);
 
 protected:
@@ -23,13 +36,18 @@ protected:
 
 private:
     int tileSize;
-    QPixmap currentBrush;
     int currentLayer;
 
-    // Drawn tiles matrix
-    QGraphicsPixmapItem* m_tiles[3][50][50];
+    // Current brush variables
+    QPixmap currentBrush;
+    int currentBrushSrcX;
+    int currentBrushSrcY;
+    QString currentBrushSpriteSheetName;
 
-    bool checkGridBounds(int& gridX, int& gridY);
+    // Drawn tiles matrix
+    TileData m_tiles[3][50][50];
+
+    bool checkGridBounds(const int& gridX, const int& gridY);
 
     void replaceTileIfExists(int gridX, int gridY);
 

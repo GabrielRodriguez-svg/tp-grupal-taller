@@ -12,7 +12,7 @@ public:
     explicit PaletteScene(QObject* parent = nullptr);
     void setSpritesheet(const QPixmap& pixmap);
 signals:
-    void tileSelected(QPixmap tileImage);
+    void tileSelected(QPixmap tileImage, int srcX, int srcY, QString spriteSheetName);
 
 protected:
     void mousePressEvent(QGraphicsSceneMouseEvent* event) override;

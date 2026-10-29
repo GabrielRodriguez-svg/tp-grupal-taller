@@ -32,7 +32,7 @@ void PaletteScene::mousePressEvent(QGraphicsSceneMouseEvent* event) {
         QPixmap croppedTile = m_spritesheet.copy(selectedTileX * tileSize, selectedTileY * tileSize,
                                                  tileSize, tileSize);
 
-        emit tileSelected(croppedTile);
+        emit tileSelected(croppedTile, selectedTileX, selectedTileY, "ground_01_16x16.png");
     }
 
     QGraphicsScene::mousePressEvent(event);

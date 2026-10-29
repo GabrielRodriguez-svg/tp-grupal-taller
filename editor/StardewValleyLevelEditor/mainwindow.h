@@ -4,6 +4,7 @@
 #include <QMainWindow>
 
 QT_BEGIN_NAMESPACE
+class MapScene;
 namespace Ui {
 class MainWindow;
 }
@@ -16,7 +17,11 @@ public:
     explicit MainWindow(QWidget* parent = nullptr);
     ~MainWindow() override;
 
+private slots:
+    void on_saveButton_clicked();
+
 private:
     Ui::MainWindow* ui;
+    MapScene* m_mapScene;
 };
 #endif  // MAINWINDOW_H

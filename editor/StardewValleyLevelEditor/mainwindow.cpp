@@ -1,7 +1,10 @@
 #include "mainwindow.h"
 
 #include <QDirIterator>
+#include <QFile>
+#include <QFileDialog>
 #include <QGraphicsPixmapItem>
+#include <QMessageBox>
 
 #include "mapscene.h"
 #include "palettescene.h"
@@ -11,8 +14,8 @@ MainWindow::MainWindow(QWidget* parent): QMainWindow(parent), ui(new Ui::MainWin
     ui->setupUi(this);
 
     // MapView
-    MapScene* mapScene = new MapScene(this);
-    ui->mapView->setScene(mapScene);
+    m_mapScene = new MapScene(this);
+    ui->mapView->setScene(m_mapScene);
     ui->mapView->setAlignment(Qt::AlignLeft | Qt::AlignTop);
 
     // TilePalette
@@ -26,9 +29,32 @@ MainWindow::MainWindow(QWidget* parent): QMainWindow(parent), ui(new Ui::MainWin
 
 
     // Connectors
-    connect(paletteScene, &PaletteScene::tileSelected, mapScene, &MapScene::setCurrentBrush);
-    connect(ui->layerComboBox, &QComboBox::currentIndexChanged, mapScene,
+    connect(paletteScene, &PaletteScene::tileSelected, m_mapScene, &MapScene::setCurrentBrush);
+    connect(ui->layerComboBox, &QComboBox::currentIndexChanged, m_mapScene,
             &MapScene::setCurrentLayer);
+    // connect(ui->saveButton, &QPushButton::clicked, this, &MainWindow::on_saveButton_clicked);
 }
 
 MainWindow::~MainWindow() { delete ui; }
+
+void MainWindow::on_saveButton_clicked() {
+    QString filePath =
+            QFileDialog::getSaveFileName(this, "Guardar Mapa JSON", "", "JSON Files (*.json)");
+    if (filePath.isEmpty()) {
+        return;
+    }
+    QJsonDocument jsonDoc = m_mapScene->generateMapJson();
+
+    QFile file(filePath);
+
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
+        QMessageBox::critical(this, "Error", "No se pudo crear el archivo.");
+        return;
+    }
+
+    file.write(jsonDoc.toJson(
+            QJsonDocument::Indented));  // We can use "Compact" instead if we want smaller files
+    file.close();
+
+    QMessageBox::information(this, "Éxito", "El mapa se ha guardado correctamente.");
+}
