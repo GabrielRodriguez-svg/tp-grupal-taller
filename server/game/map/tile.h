@@ -1,9 +1,10 @@
 #ifndef __TILE_H__
 #define __TILE_H__
 
+#include "../../../common/map/tile_type.h"
+
 #include "property.h"
 #include "tile_properties.h"
-#include "tile_type.h"
 
 class Tile {
 private:

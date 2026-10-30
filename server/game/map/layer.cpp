@@ -1,10 +1,5 @@
 #include "layer.h"
 
-#include <algorithm>
-
-#include "layer_type.h"
-#include "tile_type.h"
-
 Layer::Layer(const LayerType& type, std::vector<Tile>&& tiles):
         type(type), tiles(std::move(tiles)) {}
 

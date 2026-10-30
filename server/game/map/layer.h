@@ -1,12 +1,14 @@
 #ifndef __LAYER_H__
 #define __LAYER_H__
 
+#include <algorithm>
 #include <utility>
 #include <vector>
 
-#include "layer_type.h"
+#include "../../../common/map/layer_type.h"
+#include "../../../common/map/tile_type.h"
+
 #include "tile.h"
-#include "tile_type.h"
 
 class Layer {
 private:

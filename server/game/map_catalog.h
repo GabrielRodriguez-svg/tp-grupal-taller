@@ -5,26 +5,21 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
+#include "../../common/map/map_info.h"
+#include "map/error/map_not_found_error.h"
 #include "map/game_map.h"
-
-using MapSharedPointer = std::shared_ptr<GameMap>;
-using MapID = uint16_t;
-
-struct MapInfo {
-    MapID id;
-    std::string name;
-};
 
 class MapCatalog {
 private:
-    std::map<MapID, MapSharedPointer> available_maps;
+    std::map<MapID, GameMap> available_maps;
 
 public:
-    MapCatalog();
+    explicit MapCatalog(std::vector<GameMap>& maps);
 
-    MapSharedPointer get_map(const MapID& map_id) const;
+    const GameMap& get_map(const MapID& map_id) const;
 
     std::vector<MapInfo> get_maps_available();
 };

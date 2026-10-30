@@ -4,8 +4,9 @@
 #include <map>
 #include <utility>
 
+#include "../../../common/map/zone_type.h"
+
 #include "zone.h"
-#include "zone_type.h"
 
 
 class ZoneManager {

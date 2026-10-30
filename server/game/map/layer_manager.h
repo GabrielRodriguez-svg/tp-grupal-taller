@@ -5,8 +5,9 @@
 #include <utility>
 #include <vector>
 
+#include "../../../common/map/layer_type.h"
+
 #include "layer.h"
-#include "layer_type.h"
 
 class LayerManager {
 private:

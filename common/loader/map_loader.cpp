@@ -1,5 +1,7 @@
 #include "map_loader.h"
 
+#include "loader_constants.h"
+
 MapLoader::MapLoader(JsonManager& manager, Printer& printer):
         manager(manager), zone_loader(manager, printer), printer(printer) {}
 
@@ -11,7 +13,8 @@ std::optional<GameMap> MapLoader::load_map(const filesystem::path& map_path) {
         std::string name = static_cast<std::string>(json_map.at(name_json_key));
         std::map<ZoneType, Zone> map_zones{};
 
-        for (const auto& zone_path: json_map.at(zones_json_key)) {
+        for (const auto& zone_json: json_map.at(zones_json_key)) {
+            const auto& zone_path = static_cast<std::string>(zone_json.at(file_json_key));
             const auto zone_path_cast = static_cast<std::string>(zone_path);
             filesystem::path path_to_actual_zone = map_path.parent_path() / zone_path_cast;
 

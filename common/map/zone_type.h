@@ -2,6 +2,7 @@
 #define __ZONE_TYPE_H__
 
 #include <cstdint>
+
 enum class ZoneType : uint8_t {
     FARM = 0x00,
     HOUSE = 0x01,

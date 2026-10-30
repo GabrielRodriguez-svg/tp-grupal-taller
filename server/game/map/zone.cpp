@@ -1,13 +1,5 @@
 #include "zone.h"
 
-#include <stdexcept>
-
-#include "error/layer_error.h"
-
-#include "layer_type.h"
-#include "subzone.h"
-#include "tile_type.h"
-
 Zone::Zone(const ZoneType type, std::map<SubzoneID, SubZone>&& subzones, const uint32_t width,
            const uint32_t height):
         type(type), dimensions(width, height), subzones(std::move(subzones)) {}
@@ -28,11 +20,11 @@ const Dimension& Zone::get_dimensions() const { return dimensions; }
 //     return ;
 // }
 
-bool Zone::has_element(const TileType& tile_type) const {
-    for (const auto& [layer_type, layer]: manager.get_layers()) {
-        if (layer.has_tile(tile_type)) {
-            return true;
-        }
-    }
-    return false;
-}
+// bool Zone::has_element(const TileType& tile_type) const {
+//     for (const auto& [layer_type, layer]: manager.get_layers()) {
+//         if (layer.has_tile(tile_type)) {
+//             return true;
+//         }
+//     }
+//     return false;
+// }

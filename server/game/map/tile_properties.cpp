@@ -1,8 +1,5 @@
 #include "tile_properties.h"
 
-#include "property.h"
-#include "tile_type.h"
-
 TileProperties::TileProperties() {
     properties.insert({TileType::EMPTY,
                        Property{.is_solid = false, .is_trigger = false, .is_tillable = false}});

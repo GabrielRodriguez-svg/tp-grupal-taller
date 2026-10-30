@@ -1,8 +1,5 @@
 #include "layer_manager.h"
 
-#include "layer.h"
-#include "layer_type.h"
-
 LayerManager::LayerManager(std::map<LayerType, Layer>&& layers): layers(std::move(layers)) {}
 
 

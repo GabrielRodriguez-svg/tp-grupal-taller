@@ -13,6 +13,7 @@
 
 #include "json_manager.h"
 #include "loader_constants.h"
+#include "trigger_target.h"
 
 namespace filesystem = std::filesystem;
 
@@ -22,13 +23,15 @@ private:
     JsonManager& manager;
     Printer& printer;
 
-    std::optional<SubZone> obtain_subzone(const json& json, const ZoneType& type);
+    std::optional<SubZone> obtain_subzone(const json& j, const ZoneType& type);
 
-    std::vector<Tile> obtain_tiles(const json& json);
+    std::vector<Tile> obtain_tiles(const json& j);
 
-    std::optional<std::map<LayerType, Layer>> obtain_layers(const json& json,
-                                                            const SubzoneID& id_sbz,
+    std::map<Position, TriggerTarget> obtain_triggers(const json& j);
+
+    std::optional<std::map<LayerType, Layer>> obtain_layers(const json& j, const SubzoneID& id_sbz,
                                                             const ZoneType& type);
+
 
 public:
     explicit ZoneLoader(JsonManager& manager, Printer& printer);

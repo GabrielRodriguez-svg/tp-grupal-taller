@@ -5,16 +5,36 @@ ZoneLoader::ZoneLoader(JsonManager& manager, Printer& printer):
 
 
 std::vector<Tile> ZoneLoader::obtain_tiles(const json& j) {
-    std::vector<Tile> tiles_{};
+    std::vector<Tile> tiles{};
 
     for (const auto& row: j.at(tiles_json_key)) {
         for (const auto& tile: row) {
             const auto& tile_type = static_cast<TileType>(tile);
-            tiles_.emplace_back(Tile(tile_type));
+            tiles.emplace_back(Tile(tile_type));
         }
     }
 
-    return tiles_;
+    return tiles;
+}
+
+std::map<Position, TriggerTarget> ZoneLoader::obtain_triggers(const json& j) {
+    std::map<Position, TriggerTarget> triggers{};
+
+    for (const auto& trigger_json: j.at(triggers_json_key)) {
+        const auto& x = static_cast<uint32_t>(trigger_json.at(x_json_key));
+        const auto& y = static_cast<uint32_t>(trigger_json.at(y_json_key));
+
+        const auto& to_json = trigger_json.at(to_json_key);
+        const auto& zone_target = static_cast<ZoneType>(to_json.at(type_json_key));
+        const auto& subzone_target = static_cast<SubzoneID>(to_json.at(subzone_json_key));
+        const auto& x_target = static_cast<uint32_t>(to_json.at(x_json_key));
+        const auto& y_target = static_cast<uint32_t>(to_json.at(y_json_key));
+
+        triggers.insert_or_assign(Position(x, y),
+                                  TriggerTarget(zone_target, subzone_target, x_target, y_target));
+    }
+
+    return triggers;
 }
 
 std::optional<std::map<LayerType, Layer>> ZoneLoader::obtain_layers(const json& j,
@@ -39,15 +59,17 @@ std::optional<std::map<LayerType, Layer>> ZoneLoader::obtain_layers(const json& 
 }
 
 std::optional<SubZone> ZoneLoader::obtain_subzone(const json& j, const ZoneType& zone_type) {
-    const uint8_t subzone_ = static_cast<SubzoneID>(j.at(subzone_json_key));
-    auto&& res_opt = obtain_layers(j, subzone_, zone_type);
+    const uint8_t subzone = static_cast<SubzoneID>(j.at(subzone_json_key));
+    auto&& res_opt = obtain_layers(j, subzone, zone_type);
     if (!res_opt.has_value()) {
-        printer.stderr(std::string("Failed to obtain layers in subzone: " +
-                                   std::to_string(static_cast<int>(subzone_)) +
-                                   " at zone: " + std::to_string(static_cast<int>(zone_type))));
+        printer.stderr(std::string(
+                "Failed to obtain layers in subzone: " + std::to_string(static_cast<int>(subzone)) +
+                " at zone: " + std::to_string(static_cast<int>(zone_type))));
         return std::nullopt;
     }
-    return SubZone(subzone_, std::move(res_opt.value()));
+
+    auto&& triggers = obtain_triggers(j);
+    return SubZone(subzone, std::move(res_opt.value()), std::move(triggers));
 }
 
 std::optional<Zone> ZoneLoader::load_zone_from_path(const filesystem::path& zone_path) {

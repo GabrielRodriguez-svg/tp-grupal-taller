@@ -8,6 +8,7 @@
 #include "../../../common/loader/map_loader.h"
 #include "error/directory_error.h"
 #include "error/empty_error.h"
+#include "error/non_exist_config_error.h"
 #include "error/non_exist_error.h"
 
 #include "game_map.h"

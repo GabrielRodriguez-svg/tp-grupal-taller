@@ -1,21 +1,27 @@
 #include "map_catalog.h"
 
+#include "map/game_map.h"
 
-MapCatalog::MapCatalog() {
-    // to do upload all maps available
+
+MapCatalog::MapCatalog(std::vector<GameMap>& maps) {
+    for (auto&& map: maps) {
+        available_maps.insert_or_assign(map.get_id(), std::move(map));
+    }
 }
 
-MapSharedPointer MapCatalog::get_map(const MapID& map_id) const {
-    const auto& ptr = available_maps.at(map_id);
-    // to do, do verification or throw exception
-    return ptr;
+const GameMap& MapCatalog::get_map(const MapID& map_id) const {
+    if (const auto& iter = available_maps.find(map_id); iter != available_maps.end()) {
+        return iter->second;
+    } else {
+        throw MapNotFound();
+    }
 }
 
 std::vector<MapInfo> MapCatalog::get_maps_available() {
     std::vector<MapInfo> maps;
 
-    for (const auto& [id, ptr]: available_maps) {
-        maps.emplace_back(MapInfo{.id = ptr->get_id(), .name = ptr->get_name()});
+    for (const auto& [id, map]: available_maps) {
+        maps.emplace_back(MapInfo{.id = map.get_id(), .name = map.get_name()});
     }
     return maps;
 }

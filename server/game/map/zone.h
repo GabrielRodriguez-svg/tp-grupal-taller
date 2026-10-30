@@ -6,15 +6,15 @@
 #include <utility>
 #include <vector>
 
-#include "./tile.h"
+#include "../../../common/map/layer_type.h"
+#include "../../../common/map/tile_type.h"
+#include "../../../common/map/zone_type.h"
 
 #include "dimension.h"
 #include "layer.h"
 #include "layer_manager.h"
-#include "layer_type.h"
 #include "subzone.h"
-#include "tile_type.h"
-#include "zone_type.h"
+#include "tile.h"
 
 using SubzoneID = uint8_t;
 
