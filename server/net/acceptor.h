@@ -10,8 +10,8 @@
 #include "../../common/request.h"
 #include "../../common/socket.h"
 #include "../../common/thread.h"
-#include "../command_factory.h"
-#include "../games_monitor.h"
+#include "../commands/command_factory.h"
+#include "../game/games_monitor.h"
 
 #include "client_handler.h"
 #include "server_protocol.h"

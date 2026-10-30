@@ -21,7 +21,7 @@ private:
     MapLoader& map_loader;
 
 public:
-    explicit MapsLoader(fileManager::path& map_directory, MapLoader& map_loader);
+    explicit MapsLoader(const fileManager::path& map_directory, MapLoader& map_loader);
 
     std::vector<GameMap> load();
 };

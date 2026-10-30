@@ -2,7 +2,7 @@
 
 constexpr std::string_view MAP_CONFIG = "map.json";
 
-MapsLoader::MapsLoader(fileManager::path& map_directory, MapLoader& map_loader):
+MapsLoader::MapsLoader(const fileManager::path& map_directory, MapLoader& map_loader):
         map_directory(map_directory), map_loader(map_loader) {
     if (not fileManager::exists(map_directory)) {
         throw NonExistError();

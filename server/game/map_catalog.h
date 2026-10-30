@@ -17,7 +17,7 @@ private:
     std::map<MapID, GameMap> available_maps;
 
 public:
-    explicit MapCatalog(std::vector<GameMap>& maps);
+    explicit MapCatalog(std::vector<GameMap>&& maps);
 
     const GameMap& get_map(const MapID& map_id) const;
 

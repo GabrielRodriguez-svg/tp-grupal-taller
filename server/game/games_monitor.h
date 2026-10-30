@@ -14,6 +14,7 @@
 
 #include "game.h"
 #include "game_info.h"
+#include "map_catalog.h"
 
 using GameQueue = std::shared_ptr<Queue<std::shared_ptr<Command>>>;
 using Games = std::map<GameID, std::unique_ptr<Game>>;
@@ -22,13 +23,14 @@ using InfoGames = std::vector<GameInfo>;
 
 class GamesMonitor {
 private:
+    const MapCatalog& catalog;
     mutable std::mutex mutex;
     Games games;
 
 public:
     explicit GamesMonitor(Games&& games);
 
-    GamesMonitor();
+    explicit GamesMonitor(const MapCatalog& catalog);
 
     std::optional<GameQueue> create_and_join(const PlayerID& id, ClientQueue client_queue,
                                              const GameRequirements& req);
