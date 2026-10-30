@@ -9,7 +9,6 @@
 #include "zone.h"
 #include "zone_manager.h"
 #include "zone_type.h"
-
 class GameMap {
 private:
     uint16_t id;

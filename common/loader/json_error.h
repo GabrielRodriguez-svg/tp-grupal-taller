@@ -9,7 +9,7 @@ private:
     std::string message;
 
 public:
-    explicit JsonError(const std::string& layer): message("Formato Json no válido: Capa ") {
+    explicit JsonError(const std::string& layer): message("Formato Json no válido: Path ") {
         message += layer;
     }
     const char* what() const noexcept override { return message.c_str(); }

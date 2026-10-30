@@ -3,6 +3,6 @@
 
 #include <cstdint>
 
-enum class LayerType : uint8_t { GROUND, STRUCTURES, OBJECTS };
+enum class LayerType : uint8_t { GROUND = 0x00, STRUCTURES = 0x01, OBJECTS = 0x02 };
 
 #endif  // __LAYER_TYPE_H__

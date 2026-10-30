@@ -1,6 +1,7 @@
 #ifndef __JSON_MANAGER_H__
 #define __JSON_MANAGER_H__
 
+#include <filesystem>
 #include <fstream>
 #include <optional>
 #include <string>
@@ -14,7 +15,7 @@ class JsonManager {
 public:
     JsonManager() = default;
 
-    std::optional<json> load_json_from_path(const std::string& json_path);
+    json load_json_from_path(const std::filesystem::path& path_to_json_file);
 
     ~JsonManager() = default;
 };
