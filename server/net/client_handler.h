@@ -4,8 +4,9 @@
 #include <memory>
 #include <utility>
 
-#include "command_factory.h"
-#include "games_monitor.h"
+#include "../command_factory.h"
+#include "../games_monitor.h"
+
 #include "receiver.h"
 #include "sender.h"
 #include "server_protocol.h"
@@ -16,12 +17,11 @@ class ClientHandler {
 private:
     ServerProtocol protocol;
 
-    // se lo pasamos a sender y receiver
-    // el game necesita saber cual es la queue del nuevo jugador
     ClientQueue client_queue;
-
     Receiver receiver;
     Sender sender;
+
+    void join();
 
 public:
     explicit ClientHandler(Socket&& skt, GamesMonitor& monitor, CommandFactory& factory);

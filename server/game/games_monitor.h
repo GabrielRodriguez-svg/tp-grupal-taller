@@ -7,15 +7,15 @@
 #include <utility>
 #include <vector>
 
-#include "../common/game_id.h"
-#include "../common/game_requirements.h"
-#include "../common/queue.h"
-#include "game/game.h"
-#include "game/game_info.h"
+#include "../../common/game_id.h"
+#include "../../common/game_requirements.h"
+#include "../../common/queue.h"
+#include "../commands/command.h"
 
-#include "command.h"
+#include "game.h"
+#include "game_info.h"
 
-using GameQueue = std::shared_ptr<Queue<std::unique_ptr<Command>>>;
+using GameQueue = std::shared_ptr<Queue<std::shared_ptr<Command>>>;
 using Games = std::map<GameID, std::unique_ptr<Game>>;
 using ClientQueue = std::shared_ptr<Queue<Snapshot>>;
 using InfoGames = std::vector<GameInfo>;

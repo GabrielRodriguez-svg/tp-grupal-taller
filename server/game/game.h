@@ -8,6 +8,7 @@
 #include <optional>
 #include <string>
 #include <utility>
+#include <atomic>
 
 #include "../../common/code.h"
 #include "../../common/player_id.h"
@@ -15,7 +16,7 @@
 #include "../../common/request.h"
 #include "../../common/snapshot.h"
 #include "../../common/thread.h"
-#include "../command.h"
+#include "../commands/command.h"
 #include "../player.h"
 
 constexpr uint8_t MAX_SIZE_GAME = 4;
@@ -27,15 +28,19 @@ using Players = std::map<PlayerID, Client>;
 using AllPlayers = std::map<PlayerID, Player>;
 
 // shared ya que muchos clientes pueden apuntar a la misma queue
-using GameQueue = std::shared_ptr<Queue<std::unique_ptr<Command>>>;
+using GameQueue = std::shared_ptr<Queue<std::shared_ptr<Command>>>;
 
 
 // game loop
 class Game: public Thread {
 private:
-    std::mutex mutex;
+    mutable std::mutex mutex;
 
     GameQueue receiver;
+
+    std::atomic<uint64_t> total_ticks {0};
+    std::atomic<int> minute_of_day {0};
+    std::atomic<int> day_counting {1};
 
     Players players;         // jugadores activos
     AllPlayers all_players;  // todos los jugadores estén o no activos
@@ -50,6 +55,12 @@ private:
 
     bool is_empty() const;
 
+    void process_commands();
+
+    void advance_clock();
+    
+    void send_snapshots();
+
 public:
     Game(const std::string& name, const uint8_t size);
 
@@ -59,14 +70,22 @@ public:
 
     uint8_t get_max() const;
 
+    uint64_t get_ticks() const;
+
+    int get_minute_of_day() const;
+    
+    int get_day_counting() const;
+
     bool have_code() const;
 
-    void add_player(const PlayerID& id, ClientQueue client_queue);
+    bool add_player(const PlayerID& id, ClientQueue client_queue);
 
     // retorna la cantidad de jugadores actuales luego de remover el jugador
     uint8_t remove_player(const PlayerID& id);
 
     GameQueue get_game_queue() const;
+
+    void tick();
 
     void run() override;
 

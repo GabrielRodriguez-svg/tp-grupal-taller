@@ -4,13 +4,13 @@
 
 #include <string>
 
-#include "../common/input.h"
-#include "../common/printer.h"
-#include "../common/queue.h"
+#include "../../common/input.h"
+#include "../../common/printer.h"
+#include "../../common/queue.h"
+#include "../commands/command_factory.h"
+#include "../game/games_monitor.h"
 
 #include "acceptor.h"
-#include "command_factory.h"
-#include "games_monitor.h"
 #include "server_protocol.h"
 
 
@@ -21,7 +21,6 @@ private:
     GamesMonitor monitor;
     CommandFactory factory;
     Acceptor acceptor;
-
 
 public:
     explicit Server(const std::string& port);

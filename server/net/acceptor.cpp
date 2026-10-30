@@ -1,27 +1,18 @@
 #include "acceptor.h"
 
-#include <memory>
-#include <utility>
-
-#include <sys/socket.h>
-
-#include "../common/liberror.h"
-
-#include "client_handler.h"
-#include "command_factory.h"
-#include "games_monitor.h"
-
 Acceptor::Acceptor(Socket&& skt, GamesMonitor& monitor, CommandFactory& factory):
         skt(std::move(skt)), monitor(monitor), factory(factory) {}
 
 
 void Acceptor::reap() {
-    clients.remove_if([](const auto& c) { return c->is_dead(); });
+    clients.remove_if([](const std::unique_ptr<ClientHandler>& c) { return c->is_dead(); });
 }
 
 void Acceptor::close() {
-    skt.shutdown(SHUT_RDWR);
-    skt.close();
+    try {
+        skt.shutdown(SHUT_RDWR);
+        skt.close();
+    } catch (...) {}
 }
 
 void Acceptor::clear() {

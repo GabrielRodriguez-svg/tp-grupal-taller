@@ -2,7 +2,7 @@
 #include <exception>
 #include <iostream>
 
-#include "server.h"
+//#include "./net/server.h"
 
 static constexpr int EXPECTED_ARGUMENTS = 2;
 static constexpr int IDX_PROGRAM = 0;
@@ -17,10 +17,10 @@ int main(const int argc, const char* argv[]) try {
         return EXIT_FAILURE;
     }
 
-    std::string servname(argv[IDX_SERVICE]);
+    // std::string servname(argv[IDX_SERVICE]);
 
-    Server server(servname);
-    server.run();
+    // Server server(servname);
+    // server.run();
 
     return EXIT_SUCCESS;
 } catch (const std::exception& e) {
