@@ -6,10 +6,9 @@
 struct PlayerID {
     const uint8_t id;
 
-    explicit PlayerID(const uint8_t id): id(id) {}
+    auto operator<=>(const PlayerID&) const = default;
 
-    bool operator==(const PlayerID&) const = default;
-    // auto operator<=>(const PlayerID&) const = default;
+    explicit PlayerID(const uint8_t id): id(id) {}
 };
 
 #endif  // __PLAYER_ID_H__
