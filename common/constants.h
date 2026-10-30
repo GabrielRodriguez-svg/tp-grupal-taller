@@ -24,6 +24,4 @@ static_assert(TICKS_PER_DAY % DAY_LENGTH_MINUTES == 0);
 constexpr int TICKS_PER_GAME_MINUTE = TICKS_PER_DAY / DAY_LENGTH_MINUTES;
 
 
-
-
 #endif  // __CONSTANTS_H__

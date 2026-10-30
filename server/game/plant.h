@@ -8,21 +8,22 @@ class Plant {
 private:
 
     Crop crop;
+    int times_watered_today = 0;
     int days_grown = 0;
     int lost_water = 0;
-    int times_watered_today = 0;
     int day_start = 0;
 
+    int calculate_open_windows(int day_minutes_elapsed) const;
 
 public:
 
     explicit Plant(const Crop& crop);
     bool ready_to_harvest() const;
     void advance_day();
+    bool needs_water(int now) const;
+    bool water(int now);
 
 
-    // bool water(/* now */);
-    // bool needs_water(/* now */) const;
     // bool is_ready() const;
 
     // bool harvest();
