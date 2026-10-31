@@ -1,5 +1,4 @@
 #include "game.h"
-#include "../../common/constants.h"
 
 #include <chrono>
 #include <cstdint>
@@ -8,23 +7,22 @@
 #include <thread>
 #include <utility>
 
-Game::Game(const std::string& name, const uint8_t size): receiver(std::make_shared<Queue<std::shared_ptr<Command>>>()), name(name), max_size(size) {}
+#include "../../common/constants.h"
+
+Game::Game(const std::string& name, const uint8_t size, const GameMap& game_map):
+        receiver(std::make_shared<Queue<std::shared_ptr<Command>>>()),
+        name(name),
+        max_size(size),
+        game_map(game_map) {}
 
 Game::~Game() {}
 
-bool Game::is_empty() const { 
-    
-    std::lock_guard<std::mutex> lock(mutex);
-    return players.empty(); 
-
-}
-
 void Game::advance_clock() {
-    
+
     uint64_t ticks = ++total_ticks;  // ++ suma 1 al valor guardado y lo asigna a la variable ticks
 
     if (ticks % TICKS_PER_GAME_MINUTE == 0) {
-        
+
         // el reloj se queda en el ultimo minuto, todavía no reinicia ni actualiza el día
         if (minute_of_day < DAY_LENGTH_MINUTES) {
             minute_of_day += 1;
@@ -35,9 +33,9 @@ void Game::advance_clock() {
 void Game::process_commands() {
 
     std::shared_ptr<Command> cmnd;
-    
+
     while (receiver->try_pop(cmnd)) {
-        if (cmnd){
+        if (cmnd) {
             cmnd->execute();
         }
     }
@@ -50,18 +48,19 @@ void Game::send_snapshots() {
         try {
             queue->push(Snapshot());
         } catch (const ClosedQueue&) {
-            // si se ejecuta push en la cola de un cliente cerrado que todavia no fue removido, este lanza closed queue
+            // si se ejecuta push en la cola de un cliente cerrado que todavia no fue removido, este
+            // lanza closed queue
         }
-    }    
+    }
 }
 
 const std::string& Game::get_name() const { return name; }
 
 uint8_t Game::get_max() const { return max_size; }
 
-uint8_t Game::get_active() const { 
+uint8_t Game::get_active() const {
     std::lock_guard<std::mutex> lock(mutex);
-    return players.size(); 
+    return players.size();
 }
 
 bool Game::have_code() const { return code.has_value(); }
@@ -117,7 +116,7 @@ void Game::tick() {
 
     process_commands();
     advance_clock();
-    send_snapshots(); 
+    send_snapshots();
 }
 
 void Game::run() {
@@ -131,17 +130,17 @@ void Game::run() {
             std::lock_guard<std::mutex> lock(mutex);
             empty = players.empty();
             if (empty) {
-                stop(); 
+                stop();
             }
         }
 
         if (empty) {
-            continue;  
+            continue;
         }
 
         tick();
         next += TICK_PERIOD;
-        
+
         std::this_thread::sleep_until(next);
     }
     receiver->close();

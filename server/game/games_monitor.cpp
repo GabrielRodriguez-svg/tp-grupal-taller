@@ -1,9 +1,15 @@
 #include "games_monitor.h"
 
+GamesMonitor::GamesMonitor(const MapCatalog& catalog): catalog(catalog) {
+    // to do --> cargar todas las partidas guardadas/creadas anteriormente
+    //           mas no hacerle un start();
+}
+
 std::optional<GameQueue> GamesMonitor::create_and_join(const PlayerID& p_id,
                                                        ClientQueue client_queue,
                                                        const GameRequirements& req) {
-    auto game = std::make_unique<Game>(req.name, req.max_players);
+    const auto& map = catalog.get_map(req.map_id);
+    auto game = std::make_unique<Game>(req.name, req.max_players, map);
     game->add_player(p_id, client_queue);
     game->start();
     return game->get_game_queue();
