@@ -1,26 +1,29 @@
 #include "server.h"
 
-#include "acceptor.h"
+constexpr std::string_view END_INPUT = "q";
+constexpr std::string_view MAPS_DIR = "maps/";
 
 Server::Server(const std::string& port):
         input(),
         printer(),
-        monitor(),
+        json_manager(),
+        map_loader(json_manager, printer),
+        maps_loader(std::filesystem::path(MAPS_DIR), map_loader),
+        catalog(std::move(maps_loader.load())),
+        monitor(catalog),
         factory(),
         acceptor(Socket(port.c_str()), monitor, factory) {}
-
-constexpr std::string_view END_INPUT = "q";
 
 void Server::run() try {
     acceptor.start();
 
     std::string line;
     while (input.get_line(line) and line != END_INPUT) {
-        printer.print_stdout("Ingresar 'q' para finalizar el servidor");
+        printer.stdout("Ingresar 'q' para finalizar el servidor");
     }
 
 } catch (const std::exception& e) {
-    printer.print_stderr(e.what());
+    printer.stderr(e.what());
 } catch (...) {
-    printer.print_stderr("Ha ocurrido un error inesperado/desconocido\n");
+    printer.stderr("Ha ocurrido un error inesperado/desconocido\n");
 }

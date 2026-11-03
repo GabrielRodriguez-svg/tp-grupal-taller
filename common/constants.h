@@ -12,11 +12,11 @@ constexpr int SCREEN_HEIGHT = 960;
 constexpr std::string_view PUERTO = "8080";
 constexpr std::string_view DIRECCION = "localhost";
 
-
 constexpr int TICKS_PER_SECOND = 30;
-constexpr std::chrono::nanoseconds TICK_PERIOD {1'000'000'000/TICKS_PER_SECOND};    // tiempo que pasa entre un tick y otro. 
-                                                                                    // Por ahora 30 ticks por segundo
-                                                                                    // mil millones ns = 1 segundo
+constexpr std::chrono::nanoseconds TICK_PERIOD{
+        1'000'000'000 / TICKS_PER_SECOND};  // tiempo que pasa entre un tick y otro.
+                                            // Por ahora 30 ticks por segundo
+                                            // mil millones ns = 1 segundo
 constexpr int REAL_DAY_SECONDS = 840;
 constexpr int DAY_LENGTH_MINUTES = 1200;
 constexpr int TICKS_PER_DAY = REAL_DAY_SECONDS * TICKS_PER_SECOND;
