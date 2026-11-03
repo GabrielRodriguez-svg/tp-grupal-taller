@@ -1,6 +1,7 @@
 #ifndef __GAME_H__
 #define __GAME_H__
 
+#include <atomic>
 #include <cstdint>
 #include <map>
 #include <memory>
@@ -8,7 +9,6 @@
 #include <optional>
 #include <string>
 #include <utility>
-#include <atomic>
 
 #include "../../common/code.h"
 #include "../../common/player_id.h"
@@ -18,6 +18,7 @@
 #include "../../common/thread.h"
 #include "../commands/command.h"
 #include "../player.h"
+#include "map/game_map.h"
 
 constexpr uint8_t MAX_SIZE_GAME = 4;
 constexpr uint8_t MAX_ZONES = 4;
@@ -38,13 +39,13 @@ private:
 
     GameQueue receiver;
 
-    std::atomic<uint64_t> total_ticks {0};
-    std::atomic<int> minute_of_day {0};
-    std::atomic<int> day_counting {1};
+    std::atomic<uint64_t> total_ticks{0};
+    std::atomic<int> minute_of_day{0};
+    std::atomic<int> day_counting{1};
 
     Players players;         // jugadores activos
     AllPlayers all_players;  // todos los jugadores estén o no activos
-
+    const GameMap& game_map;
 
     const std::string name;
     const uint8_t max_size = MAX_SIZE_GAME;  // esto puede cambiarse igualmente
@@ -53,16 +54,14 @@ private:
     // se actualiza el estado de un jugador
     void update_player(const PlayerID& id, const Player& player);
 
-    bool is_empty() const;
-
     void process_commands();
 
     void advance_clock();
-    
+
     void send_snapshots();
 
 public:
-    Game(const std::string& name, const uint8_t size);
+    Game(const std::string& name, const uint8_t size, const GameMap& game_map);
 
     const std::string& get_name() const;
 
@@ -73,7 +72,7 @@ public:
     uint64_t get_ticks() const;
 
     int get_minute_of_day() const;
-    
+
     int get_day_counting() const;
 
     bool have_code() const;

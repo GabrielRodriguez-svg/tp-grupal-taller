@@ -4,8 +4,8 @@
 #include <memory>
 #include <utility>
 
-#include "../command_factory.h"
-#include "../games_monitor.h"
+#include "../commands/command_factory.h"
+#include "../game/games_monitor.h"
 
 #include "receiver.h"
 #include "sender.h"
