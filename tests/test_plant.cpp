@@ -3,34 +3,105 @@
 #include "server/game/plant.h"
 #include "common/constants.h"
 
+namespace {
+
+// hace todos los riegos necesarios del día
+void water_day(Plant& plant, int day, int waterings_per_day) {
+    int window_length = DAY_LENGTH_MINUTES / waterings_per_day;
+    for (int i = 0; i < waterings_per_day; i++) {
+        EXPECT_TRUE(plant.water(day * DAY_LENGTH_MINUTES + i * window_length));
+    }
+}
+
+// hace todos los riegos necesarios del día y avanza de día
+void water_and_advance(Plant& plant, int day, int waterings_per_day) {
+    water_day(plant, day, waterings_per_day);
+    plant.advance_day();
+}
+
+}
+
 TEST(PlantGrowth, NewPlantIsNotReady) {
     Crop pumpkin{1, 7, 50};   // riegos por día, días hasta la cosecha, precio
     Plant plant(pumpkin);
     EXPECT_FALSE(plant.ready_to_harvest());
 }
 
-TEST(PlantGrowth, SixDaysNotReady) {
-    Crop pumpkin{1,7,50};
+TEST(PlantGrowth, SixWateredDaysNotReady) {
+    Crop pumpkin{1, 7, 50};
     Plant plant(pumpkin);
-    for (int i=0; i<6; i++){
+    for (int day = 0; day < 6; day++) {
+        water_and_advance(plant, day, pumpkin.water_per_day);
+    }
+    EXPECT_FALSE(plant.ready_to_harvest());
+}
+
+TEST(PlantGrowth, SevenWateredDaysReady) {
+    Crop pumpkin{1, 7, 50};
+    Plant plant(pumpkin);
+    for (int day = 0; day < 7; day++) {
+        water_and_advance(plant, day, pumpkin.water_per_day);
+    }
+    EXPECT_TRUE(plant.ready_to_harvest());
+}
+
+TEST(PlantGrowth, EightWateredDaysStillReady) {
+    Crop pumpkin{1, 7, 50};
+    Plant plant(pumpkin);
+    for (int day = 0; day < 8; day++) {
+        water_and_advance(plant, day, pumpkin.water_per_day);
+    }
+    EXPECT_TRUE(plant.ready_to_harvest());
+}
+
+TEST(PlantGrowth, NeverWateredPlantNeverGrows) {
+    Crop pumpkin{1, 7, 50};
+    Plant plant(pumpkin);
+    for (int day = 0; day < 10; day++) {
         plant.advance_day();
     }
     EXPECT_FALSE(plant.ready_to_harvest());
 }
 
-TEST(PlantGrowth, SevenDaysReady) {
-    Crop pumpkin{1,7,50};
+TEST(PlantGrowth, SkippedDayDelaysHarvest) {
+    Crop pumpkin{1, 7, 50};
     Plant plant(pumpkin);
-    for (int i=0; i<7; i++){
+    for (int day = 0; day < 7; day++) {
+        if (day == 3) {
+            plant.advance_day();    // día sin riego => no crece
+        } else {
+            water_and_advance(plant, day, pumpkin.water_per_day);
+        }
+    }
+    EXPECT_FALSE(plant.ready_to_harvest());   // pasaron 7 dias, crecio 6  =>  esperamos falso
+
+    water_and_advance(plant, 7, pumpkin.water_per_day);
+    EXPECT_TRUE(plant.ready_to_harvest());
+}
+
+TEST(PlantGrowth, StrawberryWateredOnceADayDoesNotGrow) {
+    Crop strawberry{2, 4, 25};
+    Plant plant(strawberry);
+    for (int day = 0; day < 10; day++) {
+        EXPECT_TRUE(plant.water(day * DAY_LENGTH_MINUTES));   // solo el primer riego
         plant.advance_day();
+    }
+    EXPECT_FALSE(plant.ready_to_harvest());
+}
+
+TEST(PlantGrowth, StrawberryFullyWateredGrows) {
+    Crop strawberry{2, 4, 25};
+    Plant plant(strawberry);
+    for (int day = 0; day < 4; day++) {
+        water_and_advance(plant, day, strawberry.water_per_day);  // la regamos los días que son necesarios
     }
     EXPECT_TRUE(plant.ready_to_harvest());
 }
 
-TEST(PlantGrowth, EightDaysStillReady) {
-    Crop pumpkin{1,7,50};
-    Plant plant(pumpkin);
-    for (int i=0; i<8; i++){
+TEST(PlantGrowth, CropWithoutWateringGrowsOnItsOwn) {
+    Crop no_water_crop{0, 7, 50};   
+    Plant plant(no_water_crop);
+    for (int day = 0; day < 7; day++) {
         plant.advance_day();
     }
     EXPECT_TRUE(plant.ready_to_harvest());
@@ -118,4 +189,65 @@ TEST(PlantWatering, StrawberryNeedsSecondWateringWhenSecondWindowOpens) {
     EXPECT_TRUE(plant.needs_water(600));  
     EXPECT_TRUE(plant.water(600));
     EXPECT_FALSE(plant.needs_water(1199)); //este dia ya no necesita riegos
+}
+
+TEST(PlantWatering, PumpkinNotWateredForThreeDaysHasThreeLostWater) {
+    Crop pumpkin{1,7,50};
+    Plant plant(pumpkin);
+    plant.advance_day();
+    plant.advance_day();
+    plant.advance_day();
+    EXPECT_EQ(plant.get_lost_water(), 3);
+}
+
+TEST(PlantWatering, PumpkinWateredEveryDayHasZeroLostWater) {
+    Crop pumpkin{1,7,50};
+    Plant plant(pumpkin);
+    for (int day = 0; day < 6; day++) {
+        water_and_advance(plant, day, pumpkin.water_per_day);
+    }
+    EXPECT_EQ(plant.get_lost_water(), 0);
+}
+
+TEST(PlantWatering, StrawberryWateredOnlyOnceADayForTwoDaysHasTwoLostWater) {
+    Crop strawberry{2, 4, 25};
+    Plant plant(strawberry);
+    
+    for (int day = 0; day < 2; day++) {
+        EXPECT_TRUE(plant.water(day * DAY_LENGTH_MINUTES));  // hacemos solo el primer riego del dia
+        plant.advance_day();
+    }
+    EXPECT_EQ(plant.get_lost_water(), 2);
+}
+
+TEST(PlantWatering, CropWithZeroWaterPerDayNeededHasZeroLostWater) { 
+    Crop no_water_crop{0, 7, 100};
+    Plant plant(no_water_crop);
+    plant.advance_day();
+    EXPECT_EQ(plant.get_lost_water(), 0);
+}
+
+TEST(PlantWatering, JustPlantedPumpkinHasZeroLostWater) {
+    Crop pumpkin{1, 7, 50};
+    Plant plant(pumpkin);
+    EXPECT_EQ(plant.get_lost_water(), 0);
+}
+
+TEST(PlantWatering, StrawberryWateredTwiceADayForTwoDaysHasZeroLostWater) {
+    Crop strawberry{2, 4, 25};
+    Plant plant(strawberry);
+    for (int day = 0; day < 2; day++) {
+        water_and_advance(plant, day, strawberry.water_per_day);
+    }
+    EXPECT_EQ(plant.get_lost_water(), 0);
+}
+
+TEST(PlantWatering, PumpkinWateredEveryOtherDayHasLostWaterOnlyOnSkippedDays) {
+    Crop pumpkin{1, 7, 50};
+    Plant plant(pumpkin);
+    water_and_advance(plant, 0, pumpkin.water_per_day);   // dia 0 regado
+    plant.advance_day();                                  // dia 1 no regado
+    water_and_advance(plant, 2, pumpkin.water_per_day);   // dia 2 regado
+    plant.advance_day();                                  // dia 3 no regado
+    EXPECT_EQ(plant.get_lost_water(), 2);
 }

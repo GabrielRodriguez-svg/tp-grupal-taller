@@ -5,6 +5,10 @@
 
 Plant::Plant(const Crop& crop): crop(crop) {}
 
+int Plant::get_lost_water() const {
+    return lost_water;
+}
+
 int Plant::calculate_open_windows(int day_minutes_elapsed) const {
 
     if (crop.water_per_day <= 0) { return 0; }
@@ -19,7 +23,13 @@ bool Plant::ready_to_harvest() const {
 }
 
 void Plant::advance_day() {
-    days_grown += 1;
+
+    int missed_waterings = std::max(0, crop.water_per_day - times_watered_today);
+
+    lost_water += missed_waterings;
+
+    if (missed_waterings == 0) { days_grown += 1; }
+
     times_watered_today = 0;
     day_start += DAY_LENGTH_MINUTES;
 }

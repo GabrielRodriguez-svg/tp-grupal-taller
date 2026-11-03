@@ -5,7 +5,7 @@ struct Crop {
 
     int water_per_day;   //riegos necesarios por día
     int days_to_harvest; //dias que necesita para cosechar
-    float price;
+    int base_price;
 
 };
 
