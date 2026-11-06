@@ -1,17 +1,17 @@
-#ifndef __APPEARANCE_H__
-#define __APPEARANCE_H__
+#ifndef __APPEARANCE_DTO_H__
+#define __APPEARANCE_DTO_H__
 
 #include "appearance_ids.h"
 
 struct AppearanceDTO {
     HairID hairstyle;
-    AccessoryID accesory;
+    AccessoryID accessory;
     HatID hat;
     PantsID pants;
     ShirtID shirt;
 
     AppearanceDTO(HairID hairstyle, AccessoryID accessory, HatID hat, PantsID pants, ShirtID shirt):
-            hairstyle(hairstyle), accesory(accessory), hat(hat), pants(pants), shirt(shirt) {}
+            hairstyle(hairstyle), accessory(accessory), hat(hat), pants(pants), shirt(shirt) {}
 };
 
-#endif  // __OUTFIT_H__
+#endif  // __APPEARANCE_DTO_H__

@@ -3,7 +3,7 @@
 #include "map/game_map.h"
 
 
-MapCatalog::MapCatalog(std::vector<GameMap>& maps) {
+MapCatalog::MapCatalog(std::vector<GameMap>&& maps) {
     for (auto&& map: maps) {
         available_maps.insert_or_assign(map.get_id(), std::move(map));
     }

@@ -1,8 +1,13 @@
 #include "receiver.h"
 
-Receiver::Receiver(ServerProtocol& protocol, const GamesMonitor& monitor,
-                   const CommandFactory& factory, ClientQueue client_queue):
-        protocol(protocol), monitor(monitor), game_queue(), client_queue(client_queue) {
+Receiver::Receiver(ServerProtocol& protocol, MapCatalog& catalog, GamesMonitor& monitor,
+                   CommandFactory& factory, ClientQueue client_queue):
+        protocol(protocol),
+        catalog(catalog),
+        monitor(monitor),
+        factory(factory),
+        game_queue(),
+        client_queue(client_queue) {
     joined = false;
 }
 
@@ -23,32 +28,81 @@ void Receiver::leave_game() {
     joined = false;
 }
 
+void Receiver::join_game(GameQueue g_queue) {
+    game_queue = g_queue;
+    joined = true;
+}
+
+
 void Receiver::close_client_queue() {
     try {
         client_queue->close();
     } catch (...) {}
 }
 
-void Receiver::send_if_i_am_not_joined(const Request& rqst) {
-    switch (rqst.type) {
-        case (Type::create): {
-            joined = true;
-            // game_queue = monitor.create_and_join();
+void Receiver::lobby_operation(const LobbyOperation& oper) {
+    switch (oper) {
+        case (LobbyOperation::CREATE_GAME): {
+            auto body = protocol.recv_create_request();
+
+            auto appear = Appearance(body.appearance.accessory, body.appearance.hat,
+                                     body.appearance.hairstyle, body.appearance.shirt,
+                                     body.appearance.pants);
+
+            auto req = CreateRequirements(body.character_name, body.game_name, body.map_id,
+                                          std::move(appear));
+
+            auto res = monitor.create_and_join(client_queue, req);
+
+            if (res.status == LobbyStatus::SUCCESS) {
+                join_game(res.game_queue);
+            }
+            protocol.send_lobby_status(res.status);
             break;
         }
-        case (Type::join): {
-            joined = true;
-            // game_queue = monitor.join();
+        case (LobbyOperation::JOIN_GAME): {
+            auto body = protocol.recv_join_request();
+
+            auto appear = Appearance(body.appearance.accessory, body.appearance.hat,
+                                     body.appearance.hairstyle, body.appearance.shirt,
+                                     body.appearance.pants);
+
+            auto req = JoinRequirements(body.character_name, body.code, std::move(appear));
+
+            auto res = monitor.join(client_queue, req);
+
+            if (res.status == LobbyStatus::SUCCESS) {
+                join_game(res.game_queue);
+            }
+            protocol.send_lobby_status(res.status);
+            break;
+        }
+        case (LobbyOperation::RESUME_GAME): {
+            const auto body = protocol.recv_resume_request();
+            auto res = monitor.resume(client_queue,
+                                      ResumeRequirements(body.character_name, body.game_id));
+            if (res.status == LobbyStatus::SUCCESS) {
+                join_game(res.game_queue);
+            }
+            protocol.send_lobby_status(res.status);
+            break;
+        }
+        case (LobbyOperation::LIST_MAPS): {
+            protocol.send_maps_info(catalog.get_maps_available());
+            break;
+        }
+        case (LobbyOperation::LIST_GAMES): {
+            protocol.send_games_info(monitor.list());
             break;
         }
         default: {
-            // do nothing because the rqst isnt is joined/create/list when i am not joined in a game
+            protocol.send_lobby_status(LobbyStatus::INVALID_OPERATION);
             break;
         }
     }
 }
 
-void Receiver::send_if_i_am_joined(const Request& rqst) {
+void Receiver::game_operation(const GameOperation& rqst) {
     try {
         // to do
     } catch (const ClosedQueue& cq) {
@@ -59,16 +113,23 @@ void Receiver::send_if_i_am_joined(const Request& rqst) {
 void Receiver::run() {
     while (should_keep_running()) {
         try {
-            auto is_rqst = protocol.recv_request();
-            if (is_rqst) {
-                if (!is_joined()) {  // solo aceptar 3 comandos, create, join y list
-                    send_if_i_am_not_joined(is_rqst.value());
-                } else {  // estoy en un game, acepto los comandos del game
-                    send_if_i_am_joined(is_rqst.value());
+            // lobby operations
+            if (!is_joined()) {
+                auto is_oper = protocol.recv_lobby_operation();
+                if (is_oper) {
+                    lobby_operation(is_oper.value());
+                } else {  // el socket fue cerrado
+                    stop();
+                    break;
                 }
-            } else {  // el socket fue cerrado, no se procesa nada mas
-                stop();
-                break;
+            } else {  // game operations
+                auto is_oper = protocol.recv_game_operation();
+                if (is_oper) {
+                    game_operation(is_oper.value());
+                } else {  // socket cerrado
+                    stop();
+                    break;
+                }
             }
         } catch (const std::exception& e) {
             std::cerr << e.what() << std::endl;

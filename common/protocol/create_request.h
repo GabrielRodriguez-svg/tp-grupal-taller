@@ -6,10 +6,10 @@
 #include <utility>
 #include <vector>
 
-#include "appearance.h"
-#include "operations.h"
+#include "../map/map_info.h"
 
-using MapID = uint8_t;
+#include "appearance_dto.h"
+#include "lobby_protocol.h"
 
 struct CreateRequestDTO {
     std::string game_name;

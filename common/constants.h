@@ -2,8 +2,14 @@
 #define __CONSTANTS_H__
 
 #include <chrono>
+#include <cstdint>
 #include <string>
 #include <string_view>
+
+using UserID = uint16_t;
+using GameID = uint16_t;
+
+constexpr int MAX_PLAYERS = 4;
 
 constexpr std::string_view GAME_NAME = "Stardew Valley";
 constexpr int SCREEN_WIDTH = 960;

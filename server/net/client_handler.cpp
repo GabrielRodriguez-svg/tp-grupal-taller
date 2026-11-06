@@ -1,9 +1,10 @@
 #include "client_handler.h"
 
-ClientHandler::ClientHandler(Socket&& skt, GamesMonitor& monitor, CommandFactory& factory):
+ClientHandler::ClientHandler(Socket&& skt, MapCatalog& catalog, GamesMonitor& monitor,
+                             CommandFactory& factory):
         protocol(std::move(skt)),
         client_queue(std::make_shared<Queue<Snapshot>>()),
-        receiver(protocol, monitor, factory, client_queue),
+        receiver(protocol, catalog, monitor, factory, client_queue),
         sender(protocol, client_queue) {}
 
 

@@ -1,14 +1,23 @@
 #include "server_protocol.h"
 
-#include <optional>
-
 ServerProtocol::ServerProtocol(Socket&& skt): SVYProtocol(std::move(skt)) {}
 
 void ServerProtocol::send_snapshot(const Snapshot& snap) {}
 
-Operation ServerProtocol::recv_operation() {
-    auto oper = recv_uint8_t();
-    return static_cast<Operation>(oper);
+
+/*
+
+LOBBY OPERATION SECTION
+
+*/
+
+std::optional<LobbyOperation> ServerProtocol::recv_lobby_operation() {
+    try {
+        auto oper = recv_uint8_t();
+        return static_cast<LobbyOperation>(oper);
+    } catch (const SocketClosedError& se) {
+        return std::nullopt;
+    }
 }
 
 CreateRequestDTO ServerProtocol::recv_create_request() {
@@ -30,8 +39,33 @@ CreateRequestDTO ServerProtocol::recv_create_request() {
                             std::move(appear_dto));
 }
 
-std::optional<CreateRequestDTO> ServerProtocol::recv_request() {
-    recv_operation();
-    recv_create_request();
-    return std::nullopt;
+void ServerProtocol::send_maps_info(const std::vector<MapInfo>& maps) {
+    send_uint16_t(static_cast<uint16_t>(maps.size()));
+    for (const auto& map: maps) {
+        send_uint8_t(static_cast<uint8_t>(map.id));
+        send_string(map.name);  // incluye el mandado del size con el string
+    }
 }
+
+void ServerProtocol::send_games_info(const std::vector<GameInfo>& games) {
+    send_uint16_t(games.size());  // mandar el byte con la cantidad de juegos
+    for (const auto& game: games) {
+        send_uint16_t(static_cast<uint16_t>(game.game_id));  // id 2 bytes
+        send_uint8_t(game.current);                          // jugadores actuales 1 byte
+        send_uint8_t(game.required);                         // jugadores requeridos/maximo 1 byte
+        send_string(game.game_name);  // nombre del juego; manda el size y la tira de bytes (string)
+        send_uint8_t(static_cast<uint8_t>(game.is_multiplayer));  // se castea a 1 byte el booleano
+    }
+}
+
+void ServerProtocol::send_lobby_status(const LobbyStatus& status) {
+    send_uint8_t(static_cast<uint8_t>(status));
+}
+
+/*
+
+GAME OPERATION SECTION
+
+*/
+
+std::optional<GameOperation> ServerProtocol::recv_game_operation() { return std::nullopt; }

@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <string>
 
-using MapID = uint16_t;
+using MapID = uint8_t;
 
 struct MapInfo {
     MapID id;

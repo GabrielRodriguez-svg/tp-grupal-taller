@@ -4,10 +4,11 @@
 #include <map>
 #include <vector>
 
+#include "map/tile.h"
+
 #include "animal.h"
 #include "casilla.h"
 #include "plant.h"
-#include "tile.h"
 
 class MapGame {
 private:
