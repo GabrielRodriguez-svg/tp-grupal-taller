@@ -1,6 +1,9 @@
 <RCC>
     <qresource prefix="/">
-        <file>ground_01_16x16.png</file>
-        <file>Dungeon_Tileset.png</file>
+        <file>Fences.png</file>
+        <file>GroundBordered&amp;Borders.png</file>
+        <file>GroundCornered&amp;Corners.png</file>
+        <file>SimpleGround.png</file>
+        <file>DirtPath.png</file>
     </qresource>
 </RCC>
