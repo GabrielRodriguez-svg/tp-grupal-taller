@@ -1,14 +1,15 @@
 #include "mainwindow.h"
 
-#include <QDirIterator>
 #include <QFile>
 #include <QFileDialog>
-#include <QGraphicsPixmapItem>
+#include <QFrame>
 #include <QMessageBox>
+#include <QPixmap>
+#include <QScrollBar>
 
 #include "globals.h"
 #include "mapscene.h"
-#include "palettescene.h"
+#include "tilesetscene.h"
 #include "ui_mainwindow.h"
 
 MainWindow::MainWindow(QWidget* parent): QMainWindow(parent), ui(new Ui::MainWindow) {
@@ -21,22 +22,41 @@ MainWindow::MainWindow(QWidget* parent): QMainWindow(parent), ui(new Ui::MainWin
 
     ui->mapView->scale(EditorConfig::UI_ZOOM, EditorConfig::UI_ZOOM);
 
-    // TilePalette
-    m_paletteScene = new PaletteScene(this);
+    // Asset browser
+    ui->assetCategoryFrame->setMinimumWidth(360);
+    // Each inner list defines one row in the category's spritesheet view.
+    m_categoryTilesets.insert("Ground",
+                              {TilesetRow{{"Camino de Tierra", ":/DirtPath.png"},
+                                          {"Bordes del Suelo", ":/GroundBordered&Borders.png"}},
+                               TilesetRow{{"Suelo", ":/SimpleGround.png"},
+                                          {"Esquinas del Suelo", ":/GroundCornered&Corners.png"}}});
+    m_categoryTilesets.insert("Vegetation", {});
+    m_categoryTilesets.insert("Cavern", {});
+    m_categoryTilesets.insert("Structures", {TilesetRow{{"Vallas", ":/Fences.png"}}});
 
-    ui->paletteView->setScene(m_paletteScene);
-    ui->paletteView->setAlignment(Qt::AlignLeft | Qt::AlignTop);
+    m_tilesetScene = new TilesetScene(this);
+    ui->tilesetView->setScene(m_tilesetScene);  // Set the scene for the tileset view
+    ui->tilesetView->setAlignment(Qt::AlignLeft | Qt::AlignTop);  // Align to top-left corner
+    ui->tilesetView->setTransformationAnchor(
+            QGraphicsView::NoAnchor);  // Prevent automatic scaling when resizing
+    ui->tilesetView->setResizeAnchor(QGraphicsView::NoAnchor);  // Prevent automatic resizing of the
+                                                                // scene when the view is resized
+    ui->tilesetView->setFrameShape(QFrame::NoFrame);            // Remove the frame around the view
+    ui->tilesetView->setDragMode(QGraphicsView::NoDrag);        // Disable dragging of the view
+    ui->tilesetView->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    ui->tilesetView->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
 
-    // ui->paletteView->scale(1.5, 1.5);
-    m_isTilePaletteDrawerOpen = false;
-    m_currentActiveTileSet = "";
+    m_isAssetBrowserOpen = false;
+    m_currentAssetCategory = "";
 
 
     // Connectors
-    connect(m_paletteScene, &PaletteScene::tileSelected, m_mapScene, &MapScene::setCurrentBrush);
+    connect(m_tilesetScene, &TilesetScene::tileSelected, m_mapScene, &MapScene::setCurrentBrush);
+    connect(ui->tilesetZoomSlider, &QSlider::valueChanged, this, &MainWindow::setTilesetZoom);
     connect(ui->layerComboBox, &QComboBox::currentIndexChanged, m_mapScene,
             &MapScene::setCurrentLayer);
-    // connect(ui->saveButton, &QPushButton::clicked, this, &MainWindow::on_saveButton_clicked);
+    setTilesetZoom(ui->tilesetZoomSlider->value());
+    connect(ui->saveButton, &QPushButton::clicked, this, &MainWindow::on_saveButton_clicked);
 }
 
 MainWindow::~MainWindow() { delete ui; }
@@ -46,22 +66,25 @@ void MainWindow::resizeEvent(QResizeEvent* event) {
 
     ui->mapView->setGeometry(0, 0, width(), height());
     ui->topBarWidget->setGeometry(0, 0, width(), ui->topBarWidget->height());
-    
-    int stripY = ui->topBarWidget->height();
-    int drawerHeight = height() - stripY;
 
-    int drawerWidth = ui->paletteFrame->width() + ui->leftStripWidget->width();
-    ui->tilePaletteDrawerWidget->resize(drawerWidth, drawerHeight);
-    int targetX = m_isTilePaletteDrawerOpen ? 0 : -ui->paletteFrame->width();
-    ui->tilePaletteDrawerWidget->move(targetX, stripY);
+    int stripY = ui->topBarWidget->height();
+    int drawerHeight = height() - stripY - 25;
+
+    int drawerWidth = ui->assetCategoryFrame->width() + ui->leftStripWidget->width();
+    ui->assetBrowserDrawer->resize(drawerWidth, drawerHeight);
+    int targetX = m_isAssetBrowserOpen ? 0 : -ui->assetCategoryFrame->width();
+    ui->assetBrowserDrawer->move(targetX, stripY);
+
+    ui->layersWidget->setGeometry(width() - ui->layersWidget->width(), stripY,
+                                  ui->layersWidget->width(), ui->layersWidget->height());
 }
 
 void MainWindow::showEvent(QShowEvent* event) {
     QMainWindow::showEvent(event);
 
-    if (!m_isTilePaletteDrawerOpen) {
-        int targetX = -ui->paletteFrame->width();
-        ui->tilePaletteDrawerWidget->move(targetX, ui->topBarWidget->height());
+    if (!m_isAssetBrowserOpen) {
+        int targetX = -ui->assetCategoryFrame->width();
+        ui->assetBrowserDrawer->move(targetX, ui->topBarWidget->height());
     }
 }
 
@@ -87,58 +110,81 @@ void MainWindow::on_saveButton_clicked() {
     QMessageBox::information(this, "Éxito", "El mapa se ha guardado correctamente.");
 }
 
-void MainWindow::animateTilePaletteDrawer(int targetX, QEasingCurve::Type easing) {
+void MainWindow::animateAssetBrowser(int targetX, QEasingCurve::Type easing) {
     // Animation logic
-    QPropertyAnimation* animation = new QPropertyAnimation(ui->tilePaletteDrawerWidget, "pos");
+    QPropertyAnimation* animation = new QPropertyAnimation(ui->assetBrowserDrawer, "pos");
     animation->setDuration(300);  // 300ms
-    animation->setStartValue(ui->tilePaletteDrawerWidget->pos());
-    animation->setEndValue(QPoint(targetX, ui->tilePaletteDrawerWidget->y()));
+    animation->setStartValue(ui->assetBrowserDrawer->pos());
+    animation->setEndValue(QPoint(targetX, ui->assetBrowserDrawer->y()));
     animation->setEasingCurve(easing);
     animation->start(QAbstractAnimation::DeleteWhenStopped);
 }
 
-void MainWindow::openTilePaletteDrawer() {
-    if (m_isTilePaletteDrawerOpen)
+void MainWindow::openAssetBrowser() {
+    if (m_isAssetBrowserOpen)
         return;
 
-    animateTilePaletteDrawer(0, QEasingCurve::OutCubic);
-    m_isTilePaletteDrawerOpen = true;
+    animateAssetBrowser(0, QEasingCurve::OutCubic);
+    m_isAssetBrowserOpen = true;
 }
-void MainWindow::closeTilePaletteDrawer() {
-    if (!m_isTilePaletteDrawerOpen)
+void MainWindow::closeAssetBrowser() {
+    if (!m_isAssetBrowserOpen)
         return;
 
-    animateTilePaletteDrawer(-ui->paletteFrame->width(), QEasingCurve::InCubic);
-    m_isTilePaletteDrawerOpen = false;
+    animateAssetBrowser(-ui->assetCategoryFrame->width(), QEasingCurve::InCubic);
+    m_isAssetBrowserOpen = false;
 }
 
 
-void MainWindow::loadTileset(const QString& imagePath, const QString& sheetName) {
-    QPixmap sheet(imagePath);
-    m_paletteScene->setSpritesheet(sheet, sheetName);
-    ui->paletteView->setSceneRect(sheet.rect());
+void MainWindow::displayCategorySpritesheets(const QString& categoryName) {
+    QList<TilesetRow> tilesetRows = m_categoryTilesets.value(categoryName);
+    QList<QList<QPair<QString, QPixmap>>> spritesheetRows;
+    for (TilesetRow& tilesetRow: tilesetRows) {
+        QList<QPair<QString, QPixmap>> spritesheets;
+        for (TilesetSource& tileset: tilesetRow) {
+            QPixmap spritesheet(tileset.second);
+            if (spritesheet.isNull() || spritesheet.width() < EditorConfig::TILE_SIZE ||
+                spritesheet.height() < EditorConfig::TILE_SIZE) {
+                QMessageBox::warning(this, "Tileset no disponible",
+                                     QString("No se pudo cargar una hoja de sprites válida: %1")
+                                             .arg(tileset.second));
+                continue;
+            }
+            spritesheets.append(qMakePair(tileset.first, spritesheet));
+        }
+        if (!spritesheets.isEmpty()) {
+            spritesheetRows.append(spritesheets);
+        }
+    }
+    m_tilesetScene->setSpritesheetRows(spritesheetRows);
+    ui->tilesetView->horizontalScrollBar()->setValue(0);
+    ui->tilesetView->verticalScrollBar()->setValue(0);
 }
 
-void MainWindow::on_btnTileSetGround_clicked() {
-    if (m_isTilePaletteDrawerOpen && m_currentActiveTileSet == "Ground") {
-        closeTilePaletteDrawer();
+void MainWindow::setTilesetZoom(int zoomPercent) {
+    QPointF sceneCenter = ui->tilesetView->mapToScene(ui->tilesetView->viewport()->rect().center());
+    double scale = zoomPercent / 100.0;
+    ui->tilesetView->resetTransform();
+    ui->tilesetView->scale(scale, scale);
+    ui->tilesetView->centerOn(sceneCenter);
+    ui->tilesetZoomValue->setText(QString("%1%").arg(zoomPercent));
+}
+
+void MainWindow::showAssetCategory(const QString& categoryName) {
+    if (m_isAssetBrowserOpen && m_currentAssetCategory == categoryName) {
+        closeAssetBrowser();
         return;
     }
 
-    loadTileset(":/ground_01_16x16.png", "ground_01_16x16.png");
-    m_currentActiveTileSet = "Ground";
-
-    openTilePaletteDrawer();
+    m_currentAssetCategory = categoryName;
+    displayCategorySpritesheets(categoryName);
+    openAssetBrowser();
 }
 
-void MainWindow::on_btnTileSetCavern_clicked() {
-    if (m_isTilePaletteDrawerOpen && m_currentActiveTileSet == "Cavern") {
-        closeTilePaletteDrawer();
-        return;
-    }
+void MainWindow::on_btnCategoryGround_clicked() { showAssetCategory("Ground"); }
 
-    loadTileset(":/Dungeon_Tileset.png", "Dungeon_Tileset.png");
-    m_currentActiveTileSet = "Cavern";
+void MainWindow::on_btnCategoryVegetation_clicked() { showAssetCategory("Vegetation"); }
 
-    openTilePaletteDrawer();
-}
+void MainWindow::on_btnCategoryCavern_clicked() { showAssetCategory("Cavern"); }
+
+void MainWindow::on_btnCategoryStructures_clicked() { showAssetCategory("Structures"); }

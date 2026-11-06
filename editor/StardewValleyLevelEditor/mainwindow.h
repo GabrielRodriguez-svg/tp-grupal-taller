@@ -1,14 +1,18 @@
 #ifndef MAINWINDOW_H
 #define MAINWINDOW_H
 
-#include <QMainWindow>
-
-#include <QPropertyAnimation>
 #include <QEasingCurve>
+#include <QList>
+#include <QMainWindow>
+#include <QMap>
+#include <QPair>
+#include <QPropertyAnimation>
+#include <QString>
 
 QT_BEGIN_NAMESPACE
 class MapScene;
-class PaletteScene;
+class QWidget;
+class TilesetScene;
 namespace Ui {
 class MainWindow;
 }
@@ -24,27 +28,38 @@ public:
 private slots:
     void on_saveButton_clicked();
 
-    // TilePalette
-    void openTilePaletteDrawer();
-    void closeTilePaletteDrawer();
+    // Asset browser
+    void openAssetBrowser();
+    void closeAssetBrowser();
 
-    void animateTilePaletteDrawer(int targetX, QEasingCurve::Type easing);
-    void loadTileset(const QString &imagePath, const QString &sheetName);
+    void animateAssetBrowser(int targetX, QEasingCurve::Type easing);
+    void showAssetCategory(const QString& categoryName);
+    void setTilesetZoom(int zoomPercent);
 
-    void on_btnTileSetGround_clicked();
-    void on_btnTileSetCavern_clicked();
+    void on_btnCategoryGround_clicked();
+    void on_btnCategoryVegetation_clicked();
+    void on_btnCategoryCavern_clicked();
+    void on_btnCategoryStructures_clicked();
 
 private:
+    void displayCategorySpritesheets(const QString& categoryName);
+
+    using TilesetSource = QPair<QString, QString>;
+    using TilesetRow = QList<TilesetSource>;
+
     Ui::MainWindow* ui;
     MapScene* m_mapScene;
-    PaletteScene* m_paletteScene;
+    TilesetScene* m_tilesetScene;
+    QMap<QString, QList<TilesetRow>> m_categoryTilesets;
 
-    // TilePalette
-    bool m_isTilePaletteDrawerOpen;
-    QString m_currentActiveTileSet;
+    // Asset-browser state
+    bool m_isAssetBrowserOpen;
+    QString m_currentAssetCategory;
 
 protected:
-    void resizeEvent(QResizeEvent *event) override; // Protected event called when window is resized manually
-    void showEvent(QShowEvent *event) override;     // Protected event called when window is shown for the first time
+    void resizeEvent(QResizeEvent* event)
+            override;  // Protected event called when window is resized manually
+    void showEvent(QShowEvent* event)
+            override;  // Protected event called when window is shown for the first time
 };
 #endif  // MAINWINDOW_H

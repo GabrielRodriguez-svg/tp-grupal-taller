@@ -73,13 +73,13 @@
      </item>
     </layout>
    </widget>
-   <widget class="QWidget" name="tilePaletteDrawerWidget" native="true">
+   <widget class="QWidget" name="assetBrowserDrawer" native="true">
     <property name="geometry">
      <rect>
-      <x>-90</x>
-      <y>80</y>
-      <width>171</width>
-      <height>361</height>
+      <x>120</x>
+      <y>170</y>
+      <width>421</width>
+      <height>311</height>
      </rect>
     </property>
     <layout class="QHBoxLayout" name="horizontalLayout_2">
@@ -99,7 +99,7 @@
       <number>0</number>
      </property>
      <item>
-      <widget class="QFrame" name="paletteFrame">
+      <widget class="QFrame" name="assetCategoryFrame">
        <property name="frameShape">
         <enum>QFrame::Shape::StyledPanel</enum>
        </property>
@@ -120,13 +120,66 @@
          <number>0</number>
         </property>
         <item>
-         <widget class="QGraphicsView" name="paletteView"/>
+         <layout class="QHBoxLayout" name="tilesetZoomLayout">
+          <item>
+           <widget class="QLabel" name="tilesetZoomTitle">
+            <property name="text">
+             <string>Zoom:</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QSlider" name="tilesetZoomSlider">
+            <property name="minimum">
+             <number>50</number>
+            </property>
+            <property name="maximum">
+             <number>400</number>
+            </property>
+            <property name="value">
+             <number>100</number>
+            </property>
+            <property name="orientation">
+             <enum>Qt::Orientation::Horizontal</enum>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QLabel" name="tilesetZoomValue">
+            <property name="minimumSize">
+             <size>
+              <width>42</width>
+              <height>0</height>
+             </size>
+            </property>
+            <property name="text">
+             <string>100%</string>
+            </property>
+            <property name="alignment">
+             <set>Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignVCenter</set>
+            </property>
+           </widget>
+          </item>
+         </layout>
+        </item>
+        <item>
+         <widget class="QGraphicsView" name="tilesetView">
+          <property name="interactive">
+           <bool>true</bool>
+          </property>
+         </widget>
         </item>
        </layout>
       </widget>
      </item>
      <item>
       <widget class="QWidget" name="leftStripWidget" native="true">
+       <property name="maximumSize">
+        <size>
+         <width>100</width>
+         <height>16777215</height>
+        </size>
+       </property>
        <layout class="QVBoxLayout" name="verticalLayout_2">
         <property name="spacing">
          <number>9</number>
@@ -141,41 +194,35 @@
          <number>0</number>
         </property>
         <property name="bottomMargin">
-         <number>0</number>
+         <number>150</number>
         </property>
         <item>
-         <widget class="QPushButton" name="btnTileSetGround">
+         <widget class="QPushButton" name="btnCategoryGround">
           <property name="text">
            <string>Suelo</string>
           </property>
          </widget>
         </item>
         <item>
-         <widget class="QPushButton" name="pushButton_3">
+         <widget class="QPushButton" name="btnCategoryVegetation">
           <property name="text">
            <string>Vegetación</string>
           </property>
          </widget>
         </item>
         <item>
-         <widget class="QPushButton" name="btnTileSetCavern">
+         <widget class="QPushButton" name="btnCategoryCavern">
           <property name="text">
            <string>Caverna</string>
           </property>
          </widget>
         </item>
         <item>
-         <spacer name="verticalSpacer">
-          <property name="orientation">
-           <enum>Qt::Orientation::Vertical</enum>
+         <widget class="QPushButton" name="btnCategoryStructures">
+          <property name="text">
+           <string>Estructuras</string>
           </property>
-          <property name="sizeHint" stdset="0">
-           <size>
-            <width>20</width>
-            <height>40</height>
-           </size>
-          </property>
-         </spacer>
+         </widget>
         </item>
        </layout>
       </widget>
