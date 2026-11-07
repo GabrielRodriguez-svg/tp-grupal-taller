@@ -28,10 +28,13 @@ using InfoGames = std::vector<GameInfo>;
 
 class GamesMonitor {
 private:
+    std::map<AddPlayerResult, LobbyStatus> result_add_player_translation;
+    std::map<ReconnectPlayerResult, LobbyStatus> result_reconnect_player_translation;
+
     const MapCatalog& catalog;
     mutable std::mutex mutex;
     Games games;
-    uint16_t next_game_id = 1;
+    GameID next_game_id = 1;
 
     bool is_valid_appearance(const Appearance& appear) const;
 
@@ -39,14 +42,8 @@ private:
 
     LobbyStatus is_valid_data_join(const JoinRequirements& req) const;
 
-    LobbyStatus is_valid_data_resume(const ResumeRequirements& req) const;
-
-    LobbyStatus translate_join_result(const AddPlayerResult& res) const;
-
-    LobbyStatus translate_resume_result(const ReconnectPlayerResult& res) const;
-
 public:
-    explicit GamesMonitor(Games&& games, const MapCatalog& catalog);  // ya hay juegos
+    explicit GamesMonitor(const MapCatalog& catalog, Games&& games);  // ya hay juegos
 
     explicit GamesMonitor(const MapCatalog& catalog);  // si no hay juegos que cargar
 

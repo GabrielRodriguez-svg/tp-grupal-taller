@@ -13,8 +13,30 @@
 #include "monitor_game_result.h"
 
 GamesMonitor::GamesMonitor(const MapCatalog& catalog): catalog(catalog) {
-    // to do --> cargar todas las partidas guardadas/creadas anteriormente
-    //           mas no hacerle un start();
+
+    result_add_player_translation[AddPlayerResult::OK] = LobbyStatus::SUCCESS;
+    result_add_player_translation[AddPlayerResult::NAME_TAKEN] = LobbyStatus::NAME_TAKEN;
+    result_add_player_translation[AddPlayerResult::GAME_FULL] = LobbyStatus::GAME_FULL;
+
+    result_reconnect_player_translation[ReconnectPlayerResult::OK] = LobbyStatus::SUCCESS;
+    result_reconnect_player_translation[ReconnectPlayerResult::PLAYER_NOT_FOUND] =
+            LobbyStatus::PLAYER_NOT_FOUND;
+    result_reconnect_player_translation[ReconnectPlayerResult::ALREADY_CONNECTED] =
+            LobbyStatus::PLAYER_ALREADY_CONNECTED;
+}
+
+GamesMonitor::GamesMonitor(const MapCatalog& catalog, Games&& games):
+        catalog(catalog), games(std::move(games)) {
+
+    result_add_player_translation[AddPlayerResult::OK] = LobbyStatus::SUCCESS;
+    result_add_player_translation[AddPlayerResult::NAME_TAKEN] = LobbyStatus::NAME_TAKEN;
+    result_add_player_translation[AddPlayerResult::GAME_FULL] = LobbyStatus::GAME_FULL;
+
+    result_reconnect_player_translation[ReconnectPlayerResult::OK] = LobbyStatus::SUCCESS;
+    result_reconnect_player_translation[ReconnectPlayerResult::PLAYER_NOT_FOUND] =
+            LobbyStatus::PLAYER_NOT_FOUND;
+    result_reconnect_player_translation[ReconnectPlayerResult::ALREADY_CONNECTED] =
+            LobbyStatus::PLAYER_ALREADY_CONNECTED;
 }
 
 
@@ -23,25 +45,6 @@ bool GamesMonitor::is_valid_appearance(const Appearance& appear) const {
         return false;
     }
     return true;
-}
-
-LobbyStatus GamesMonitor::translate_join_result(const AddPlayerResult& res) const {
-    if (res == AddPlayerResult::OK) {
-        return LobbyStatus::SUCCESS;
-    } else if (res == AddPlayerResult::NAME_TAKEN) {
-        return LobbyStatus::NAME_TAKEN;
-    } else {
-        return LobbyStatus::GAME_FULL;
-    }
-}
-
-LobbyStatus GamesMonitor::translate_resume_result(const ReconnectPlayerResult& res) const {
-    if (res == ReconnectPlayerResult::OK) {
-        return LobbyStatus::SUCCESS;
-    } else if (res == ReconnectPlayerResult::PLAYER_NOT_FOUND) {
-        return LobbyStatus::PLAYER_NOT_FOUND;
-    }
-    return LobbyStatus::PLAYER_ALREADY_CONNECTED;
 }
 
 LobbyStatus GamesMonitor::is_valid_data_create(const CreateRequirements& req) const {
@@ -63,11 +66,6 @@ LobbyStatus GamesMonitor::is_valid_data_join(const JoinRequirements& req) const 
     if (!is_valid_appearance(req.appearance)) {
         return LobbyStatus::INVALID_DATA;
     }
-    return LobbyStatus::SUCCESS;
-}
-
-LobbyStatus GamesMonitor::is_valid_data_resume(const ResumeRequirements& req) const {
-    // luego ver si hace falta éste función
     return LobbyStatus::SUCCESS;
 }
 
@@ -103,7 +101,7 @@ GameResult GamesMonitor::join(ClientQueue client_queue, JoinRequirements& req) {
             if (game->is_multiplayer()) {
                 if (req.code == game->get_code().value()) {
 
-                    auto res_translated = translate_join_result(game->add_player(
+                    const auto res_translated = result_add_player_translation.at(game->add_player(
                             req.character_name, client_queue, std::move(req.appearance)));
 
                     if (res_translated == LobbyStatus::SUCCESS) {
@@ -125,16 +123,11 @@ GameResult GamesMonitor::join(ClientQueue client_queue, JoinRequirements& req) {
 GameResult GamesMonitor::resume(ClientQueue client_queue, const ResumeRequirements& req) {
     std::lock_guard<std::mutex> lock(mutex);
 
-    // auto status = is_valid_data_resume(req);
-    // if (status == LobbyStatus::SUCCESS) {
-
-    // }
-    // return GameResult{.status = status};
     const auto& iter = games.find(req.game_id);
     if (iter != games.end()) {
         auto& game = iter->second;
-        auto res_translated =
-                translate_resume_result(game->reconnect_player(req.character_name, client_queue));
+        const auto res_translated = result_reconnect_player_translation.at(
+                game->reconnect_player(req.character_name, client_queue));
 
         if (res_translated != LobbyStatus::SUCCESS) {
             return GameResult{.status = res_translated};
@@ -146,7 +139,7 @@ GameResult GamesMonitor::resume(ClientQueue client_queue, const ResumeRequiremen
 
 InfoGames GamesMonitor::list() const {
     std::lock_guard<std::mutex> lock(mutex);
-    InfoGames games_info;
+    InfoGames games_info{};
 
     for (const auto& [id, game]: games) {
         auto info = GameInfo(id, game->get_name(), game->get_active(), game->get_max(),

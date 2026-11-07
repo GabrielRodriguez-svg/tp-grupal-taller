@@ -15,11 +15,11 @@
 #include "../../common/snapshot.h"
 #include "../../common/thread.h"
 #include "../commands/command.h"
-#include "../player.h"
 #include "map/game_map.h"
 
 #include "appearance.h"
 #include "game_result.h"
+#include "player.h"
 
 constexpr uint8_t MAX_SIZE_GAME = 4;
 constexpr uint8_t MAX_ZONES = 4;
@@ -90,8 +90,7 @@ public:
     ReconnectPlayerResult reconnect_player(const std::string& player_name,
                                            ClientQueue client_queue);
 
-    // retorna la cantidad de jugadores actuales luego de remover el jugador
-    uint8_t remove_player(const std::string& name);
+    uint8_t disconnect_player(const std::string& name);
 
     GameQueue get_game_queue() const;
 

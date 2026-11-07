@@ -3,10 +3,16 @@
 
 enum class AddPlayerResult {
     OK,
+    ERROR,
     NAME_TAKEN,
     GAME_FULL,
 };
 
-enum class ReconnectPlayerResult { OK, PLAYER_NOT_FOUND, ALREADY_CONNECTED };
+enum class ReconnectPlayerResult {
+    OK,
+    ERROR,
+    PLAYER_NOT_FOUND,
+    ALREADY_CONNECTED,
+};
 
 #endif  // __GAME_RESULT_H__
