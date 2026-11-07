@@ -1,5 +1,6 @@
 #include "game_list_window.h"
 
+#include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
@@ -9,13 +10,11 @@
 #include "image_button.h"
 
 namespace {
-constexpr int PANEL_WIDTH = 700;
-constexpr int PANEL_HEIGHT = 540;
-constexpr int CODE_INPUT_WIDTH = 150;
-constexpr int CODE_INPUT_HEIGHT = 52;
-constexpr int JOIN_ROW_SPACING = 8;
-constexpr int REFRESH_BUTTON_SIZE = 38;
-constexpr int JOIN_BUTTON_SIZE = 52;
+constexpr int ICON_SIZE = 48;
+constexpr int CODE_INPUT_WIDTH = 200;
+constexpr int CODE_INPUT_HEIGHT = 48;
+constexpr int JOIN_ROW_SPACING = 12;
+constexpr int SIDE_COLUMNS_STRETCH = 1;
 }  // namespace
 
 GameListWindow::GameListWindow(QWidget* parent):
@@ -24,28 +23,33 @@ GameListWindow::GameListWindow(QWidget* parent):
         join_row(new QListWidget(this)),
         code_input(new QLineEdit(join_row)),
         join_button(new ImageButton(":/right_arrow_button.png", "", join_row)),
-        refresh_button(new ImageButton(":/refresh_button.png", "", join_row)) {
-    QVBoxLayout* inner = build_panel(PANEL_WIDTH, PANEL_HEIGHT, false);
-    add_back_button();
+        refresh_button(new ImageButton(":/refresh_button.png", "", this)) {
+    QVBoxLayout* inner = build_panel(false);
+    QWidget* panel = inner->parentWidget();
 
-    QLabel* title = new QLabel("PARTIDAS MULTIJUGADOR", inner->parentWidget());
+    ImageButton* back_button = new ImageButton(":/left_arrow_button.png", "", panel);
+    QLabel* title = new QLabel("PARTIDAS MULTIJUGADOR", panel);
     title->setAlignment(Qt::AlignCenter);
     // cppcheck-suppress constVariablePointer
     QLabel* code_label = new QLabel("CODIGO:", join_row);
 
     join_row->setObjectName("joinRow");
-    join_row->setFixedHeight(CODE_INPUT_HEIGHT);
+    join_row->setFixedHeight(ICON_SIZE);
 
-    refresh_button->setFixedSize(REFRESH_BUTTON_SIZE, REFRESH_BUTTON_SIZE);
+    back_button->setFixedSize(ICON_SIZE, ICON_SIZE);
+    back_button->setToolTip("VOLVER");
+    refresh_button->setFixedSize(ICON_SIZE, ICON_SIZE);
     refresh_button->setToolTip("ACTUALIZAR");
     code_input->setFixedSize(CODE_INPUT_WIDTH, CODE_INPUT_HEIGHT);
-    join_button->setFixedSize(JOIN_BUTTON_SIZE, JOIN_BUTTON_SIZE);
+    join_button->setFixedSize(ICON_SIZE, ICON_SIZE);
     join_button->setToolTip("UNIRSE");
 
-    QHBoxLayout* header = new QHBoxLayout();
-    header->addWidget(refresh_button);
-    header->addWidget(title, 1);
-    header->addSpacing(REFRESH_BUTTON_SIZE);
+    QGridLayout* header = new QGridLayout();
+    header->setColumnStretch(0, SIDE_COLUMNS_STRETCH);
+    header->setColumnStretch(2, SIDE_COLUMNS_STRETCH);
+    header->addWidget(back_button, 0, 0, Qt::AlignLeft | Qt::AlignVCenter);
+    header->addWidget(title, 0, 1, Qt::AlignCenter);
+    header->addWidget(refresh_button, 0, 2, Qt::AlignRight | Qt::AlignVCenter);
 
     QHBoxLayout* row = new QHBoxLayout(join_row);
     row->setContentsMargins(0, 0, 0, 0);
@@ -63,6 +67,7 @@ GameListWindow::GameListWindow(QWidget* parent):
     list->setSelectionMode(QAbstractItemView::SingleSelection);
     join_row->setEnabled(false);
 
+    connect(back_button, &ImageButton::clicked, this, &LobbyWindow::back_requested);
     connect(list, &QListWidget::itemSelectionChanged, this, [this]() {
         code_input->clear();
         update_join_row();

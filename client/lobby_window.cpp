@@ -6,17 +6,14 @@
 #include <QPixmap>
 #include <QVBoxLayout>
 
-#include "image_button.h"
-
 namespace {
 constexpr int MARGIN = 30;
+constexpr int PANEL_WIDTH = 860;
+constexpr int PANEL_HEIGHT = 680;
 constexpr int LOGO_WIDTH = 380;
+constexpr int LOGO_TOP_SPACING = 40;
 constexpr int FIELD_LABEL_SPACING = 4;
 constexpr const char* LOGO_PATH = ":/logo.png";
-constexpr const char* BACK_SPRITE_PATH = ":/back_button.png";
-constexpr int BACK_WIDTH = 100;
-constexpr int BACK_HEIGHT = 40;
-constexpr int BACK_MARGIN = 16;
 }  // namespace
 
 LobbyWindow::LobbyWindow(QWidget* parent): QWidget(parent) {
@@ -24,15 +21,17 @@ LobbyWindow::LobbyWindow(QWidget* parent): QWidget(parent) {
     content->setContentsMargins(MARGIN, MARGIN, MARGIN, MARGIN);
 }
 
-QVBoxLayout* LobbyWindow::build_panel(int width, int height, bool with_logo) {
+QVBoxLayout* LobbyWindow::build_panel(bool with_logo) {
     QVBoxLayout* content = static_cast<QVBoxLayout*>(layout());
+
     QFrame* panel = new QFrame(this);
     panel->setObjectName("lobbyPanel");
-    panel->setFixedSize(width, height);
+    panel->setFixedSize(PANEL_WIDTH, PANEL_HEIGHT);
 
     QVBoxLayout* inner = new QVBoxLayout(panel);
 
     if (with_logo) {
+        inner->addSpacing(LOGO_TOP_SPACING);
         QLabel* logo = new QLabel(panel);
         logo->setAlignment(Qt::AlignCenter);
         const QPixmap logo_pixmap(LOGO_PATH);
@@ -61,12 +60,4 @@ void LobbyWindow::add_field(QVBoxLayout* inner, const QString& text, QLineEdit* 
     field->addWidget(label, 0, Qt::AlignHCenter);
     field->addWidget(input, 0, Qt::AlignHCenter);
     inner->addLayout(field);
-}
-
-void LobbyWindow::add_back_button() {
-    ImageButton* back = new ImageButton(BACK_SPRITE_PATH, "VOLVER", this);
-    back->setFixedSize(BACK_WIDTH, BACK_HEIGHT);
-    back->move(BACK_MARGIN, BACK_MARGIN);
-    back->raise();
-    connect(back, &ImageButton::clicked, this, &LobbyWindow::back_requested);
 }

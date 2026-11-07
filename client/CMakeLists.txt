@@ -9,11 +9,13 @@ target_sources(taller_client
     connection.cpp
     game_list_window.cpp
     image_button.cpp
+    load_game_window.cpp
     lobby_frame.cpp
     lobby_window.cpp
     lobby.cpp
     main_menu_window.cpp
     receiver.cpp
+    saved_games.cpp
     sender.cpp
     theme.cpp
     resources.qrc
@@ -28,11 +30,13 @@ target_sources(taller_client
     game_info.h
     game_list_window.h
     image_button.h
+    load_game_window.h
     lobby_frame.h
     lobby_window.h
     lobby.h
     main_menu_window.h
     receiver.h
+    saved_games.h
     sender.h
     theme.h
     )

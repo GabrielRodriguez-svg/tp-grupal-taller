@@ -6,12 +6,10 @@
 #include "image_button.h"
 
 namespace {
-constexpr int PANEL_WIDTH = 560;
-constexpr int PANEL_HEIGHT = 540;
 constexpr int FIELD_WIDTH = 240;
 constexpr int INPUT_HEIGHT = 40;
-constexpr int BUTTON_HEIGHT = 48;
-constexpr int LOGO_FORM_SPACING = 16;
+constexpr int BUTTON_HEIGHT = 64;
+constexpr int LOGO_FORM_SPACING = 14;
 constexpr int FORM_SPACING = 10;
 constexpr int BUTTON_TOP_SPACING = 14;
 }  // namespace
@@ -21,9 +19,7 @@ ConnectWindow::ConnectWindow(QWidget* parent):
         host_input(new QLineEdit("localhost", this)),
         port_input(new QLineEdit("8080", this)),
         connect_button(new ImageButton(":/button.png", "CONECTARSE", this)) {
-    setWindowTitle("Stardew Valley");
-
-    QVBoxLayout* inner = build_panel(PANEL_WIDTH, PANEL_HEIGHT);
+    QVBoxLayout* inner = build_panel();
 
     host_input->setFixedSize(FIELD_WIDTH, INPUT_HEIGHT);
     host_input->setAlignment(Qt::AlignCenter);
@@ -32,12 +28,12 @@ ConnectWindow::ConnectWindow(QWidget* parent):
     connect_button->setFixedSize(FIELD_WIDTH, BUTTON_HEIGHT);
 
     inner->addSpacing(LOGO_FORM_SPACING);
-    inner->addStretch();
     add_field(inner, "IP", host_input);
     inner->addSpacing(FORM_SPACING);
     add_field(inner, "PUERTO", port_input);
     inner->addSpacing(BUTTON_TOP_SPACING);
     inner->addWidget(connect_button, 0, Qt::AlignHCenter);
+    inner->addStretch();
 
     connect(connect_button, &ImageButton::clicked, this,
             [this]() { emit connect_requested(host_input->text(), port_input->text()); });

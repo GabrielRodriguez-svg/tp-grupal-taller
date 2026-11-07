@@ -1,10 +1,13 @@
 #include "lobby.h"
 
 #include <QMessageBox>
+#include <string>
 #include <utility>
+#include <vector>
 
 #include "connect_window.h"
 #include "game_list_window.h"
+#include "load_game_window.h"
 #include "main_menu_window.h"
 
 Lobby::Lobby():
@@ -13,10 +16,13 @@ Lobby::Lobby():
         connect_page(new ConnectWindow()),
         main_menu(new MainMenuWindow()),
         game_list_page(new GameListWindow()),
+        load_game_page(new LoadGameWindow()),
+        saved_games(),
         connect_task() {
     frame.add_page(connect_page);
     frame.add_page(main_menu);
     frame.add_page(game_list_page);
+    frame.add_page(load_game_page);
 
     connect(connect_page, &ConnectWindow::connect_requested, this, &Lobby::on_connect_requested);
     connect(main_menu, &MainMenuWindow::new_game_requested, this, &Lobby::on_new_game_requested);
@@ -27,6 +33,9 @@ Lobby::Lobby():
             &Lobby::on_list_games_requested);
     connect(game_list_page, &GameListWindow::join_requested, this, &Lobby::on_join_requested);
     connect(game_list_page, &GameListWindow::back_requested, this,
+            &Lobby::on_back_to_menu_requested);
+    connect(load_game_page, &LoadGameWindow::load_requested, this, &Lobby::on_load_game_selected);
+    connect(load_game_page, &LoadGameWindow::back_requested, this,
             &Lobby::on_back_to_menu_requested);
 }
 
@@ -72,7 +81,18 @@ void Lobby::on_new_game_requested() {
 }
 
 void Lobby::on_load_game_requested() {
-    QMessageBox::information(&frame, "Cargar partida", "Pendiente");
+    std::vector<GameInfo> games;
+    for (const SavedGame& saved: saved_games.load()) {
+        // falta hacer hydrate: pedir al server los datos actuales de esta partida
+        // cppcheck-suppress useStlAlgorithm
+        games.push_back({saved.game_id, "Partida " + std::to_string(saved.game_id), 1, 4});
+    }
+    load_game_page->set_games(games);
+    frame.show_page(load_game_page);
+}
+
+void Lobby::on_load_game_selected(uint32_t game_id) {
+    // pedirle al server retomar la partida
 }
 
 void Lobby::on_list_games_requested() {

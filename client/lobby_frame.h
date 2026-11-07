@@ -13,6 +13,9 @@ private:
     QPixmap original_background;
     QPixmap background;
     QStackedWidget* stack;
+    QWidget* toolbar;
+
+    void place_toolbar();
 
 protected:
     void paintEvent(QPaintEvent* event) override;
