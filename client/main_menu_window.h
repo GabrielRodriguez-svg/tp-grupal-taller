@@ -9,7 +9,7 @@ class MainMenuWindow: public LobbyWindow {
 signals:
     void new_game_requested();
     void load_game_requested();
-    void join_game_requested();
+    void list_games_requested();
 
 public:
     explicit MainMenuWindow(QWidget* parent = nullptr);

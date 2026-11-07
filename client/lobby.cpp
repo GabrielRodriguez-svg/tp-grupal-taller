@@ -4,7 +4,7 @@
 #include <utility>
 
 #include "connect_window.h"
-#include "join_game_window.h"
+#include "game_list_window.h"
 #include "main_menu_window.h"
 
 Lobby::Lobby():
@@ -12,18 +12,22 @@ Lobby::Lobby():
         frame(),
         connect_page(new ConnectWindow()),
         main_menu(new MainMenuWindow()),
-        join_game_page(new JoinGameWindow()),
+        game_list_page(new GameListWindow()),
         connect_task() {
     frame.add_page(connect_page);
     frame.add_page(main_menu);
-    frame.add_page(join_game_page);
+    frame.add_page(game_list_page);
 
     connect(connect_page, &ConnectWindow::connect_requested, this, &Lobby::on_connect_requested);
     connect(main_menu, &MainMenuWindow::new_game_requested, this, &Lobby::on_new_game_requested);
     connect(main_menu, &MainMenuWindow::load_game_requested, this, &Lobby::on_load_game_requested);
-    connect(main_menu, &MainMenuWindow::join_game_requested, this, &Lobby::on_join_game_requested);
-    connect(join_game_page, &JoinGameWindow::code_submitted, this, &Lobby::on_join_code_submitted);
-    connect(join_game_page, &JoinGameWindow::back_requested, this, &Lobby::on_join_back_requested);
+    connect(main_menu, &MainMenuWindow::list_games_requested, this,
+            &Lobby::on_list_games_requested);
+    connect(game_list_page, &GameListWindow::refresh_requested, this,
+            &Lobby::on_list_games_requested);
+    connect(game_list_page, &GameListWindow::join_requested, this, &Lobby::on_join_requested);
+    connect(game_list_page, &GameListWindow::back_requested, this,
+            &Lobby::on_back_to_menu_requested);
 }
 
 Lobby::~Lobby() {
@@ -71,13 +75,16 @@ void Lobby::on_load_game_requested() {
     QMessageBox::information(&frame, "Cargar partida", "Pendiente");
 }
 
-void Lobby::on_join_game_requested() {
-    join_game_page->clear();
-    frame.show_page(join_game_page);
+void Lobby::on_list_games_requested() {
+    game_list_page->set_games({{1, "Granja de Pepito", 1, 4},
+                               {2, "Valle compartido", 3, 4},
+                               {3, "Partida vieja", 0, 4}});
+    frame.show_page(game_list_page);
 }
 
-void Lobby::on_join_code_submitted(const QString& code) {
-    QMessageBox::information(&frame, "Unirse", "Codigo: " + code);
+void Lobby::on_join_requested(uint32_t game_id, const QString& code) {
+    QMessageBox::information(&frame, "Unirse",
+                             QString("Partida %1, codigo: %2").arg(game_id).arg(code));
 }
 
-void Lobby::on_join_back_requested() { frame.show_page(main_menu); }
+void Lobby::on_back_to_menu_requested() { frame.show_page(main_menu); }

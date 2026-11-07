@@ -16,7 +16,7 @@ signals:
     void back_requested();
 
 protected:
-    QVBoxLayout* build_panel(int width, int height);
+    QVBoxLayout* build_panel(int width, int height, bool with_logo = true);
 
     void add_field(QVBoxLayout* inner, const QString& text, QLineEdit* input);
 

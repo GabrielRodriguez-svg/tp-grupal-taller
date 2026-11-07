@@ -24,7 +24,7 @@ LobbyWindow::LobbyWindow(QWidget* parent): QWidget(parent) {
     content->setContentsMargins(MARGIN, MARGIN, MARGIN, MARGIN);
 }
 
-QVBoxLayout* LobbyWindow::build_panel(int width, int height) {
+QVBoxLayout* LobbyWindow::build_panel(int width, int height, bool with_logo) {
     QVBoxLayout* content = static_cast<QVBoxLayout*>(layout());
     QFrame* panel = new QFrame(this);
     panel->setObjectName("lobbyPanel");
@@ -32,15 +32,17 @@ QVBoxLayout* LobbyWindow::build_panel(int width, int height) {
 
     QVBoxLayout* inner = new QVBoxLayout(panel);
 
-    QLabel* logo = new QLabel(panel);
-    logo->setAlignment(Qt::AlignCenter);
-    const QPixmap logo_pixmap(LOGO_PATH);
-    if (logo_pixmap.isNull()) {
-        logo->setText("Stardew Valley");
-    } else {
-        logo->setPixmap(logo_pixmap.scaledToWidth(LOGO_WIDTH, Qt::SmoothTransformation));
+    if (with_logo) {
+        QLabel* logo = new QLabel(panel);
+        logo->setAlignment(Qt::AlignCenter);
+        const QPixmap logo_pixmap(LOGO_PATH);
+        if (logo_pixmap.isNull()) {
+            logo->setText("Stardew Valley");
+        } else {
+            logo->setPixmap(logo_pixmap.scaledToWidth(LOGO_WIDTH, Qt::SmoothTransformation));
+        }
+        inner->addWidget(logo);
     }
-    inner->addWidget(logo);
 
     content->addStretch();
     content->addWidget(panel, 0, Qt::AlignHCenter);
