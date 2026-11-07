@@ -10,27 +10,27 @@
 #include <string>
 #include <utility>
 
-#include "../../common/code.h"
-#include "../../common/player_id.h"
 #include "../../common/queue.h"
 #include "../../common/request.h"
 #include "../../common/snapshot.h"
 #include "../../common/thread.h"
 #include "../commands/command.h"
-#include "../player.h"
 #include "map/game_map.h"
+
+#include "appearance.h"
+#include "game_result.h"
+#include "player.h"
 
 constexpr uint8_t MAX_SIZE_GAME = 4;
 constexpr uint8_t MAX_ZONES = 4;
 
 using ClientQueue = std::shared_ptr<Queue<Snapshot>>;
 using Client = std::pair<ClientQueue, Player>;
-using Players = std::map<PlayerID, Client>;
-using AllPlayers = std::map<PlayerID, Player>;
+using Players = std::map<std::string, Client>;
+using AllPlayers = std::map<std::string, Player>;
 
 // shared ya que muchos clientes pueden apuntar a la misma queue
 using GameQueue = std::shared_ptr<Queue<std::shared_ptr<Command>>>;
-
 
 // game loop
 class Game: public Thread {
@@ -49,10 +49,11 @@ private:
 
     const std::string name;
     const uint8_t max_size = MAX_SIZE_GAME;  // esto puede cambiarse igualmente
-    std::optional<Code> code;
+
+    std::optional<std::string> code;
 
     // se actualiza el estado de un jugador
-    void update_player(const PlayerID& id, const Player& player);
+    void update_player(const std::string& name, const Player& player);
 
     void process_commands();
 
@@ -71,16 +72,25 @@ public:
 
     uint64_t get_ticks() const;
 
+    std::optional<std::string> get_code() const;
+
+    bool is_multiplayer() const;
+
+    bool is_name_taked(const std::string& name) const;
+
     int get_minute_of_day() const;
 
     int get_day_counting() const;
 
     bool have_code() const;
 
-    bool add_player(const PlayerID& id, ClientQueue client_queue);
+    AddPlayerResult add_player(const std::string& player_name, ClientQueue client_queue,
+                               Appearance&& appear);
 
-    // retorna la cantidad de jugadores actuales luego de remover el jugador
-    uint8_t remove_player(const PlayerID& id);
+    ReconnectPlayerResult reconnect_player(const std::string& player_name,
+                                           ClientQueue client_queue);
+
+    uint8_t disconnect_player(const std::string& name);
 
     GameQueue get_game_queue() const;
 

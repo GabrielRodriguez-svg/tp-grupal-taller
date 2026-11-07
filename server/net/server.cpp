@@ -12,7 +12,7 @@ Server::Server(const std::string& port):
         catalog(std::move(maps_loader.load())),
         monitor(catalog),
         factory(),
-        acceptor(Socket(port.c_str()), monitor, factory) {}
+        acceptor(Socket(port.c_str()), catalog, monitor, factory) {}
 
 void Server::run() try {
     acceptor.start();

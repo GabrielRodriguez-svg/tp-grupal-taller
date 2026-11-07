@@ -22,6 +22,7 @@ class Acceptor: public Thread {
 private:
     Handlers clients;
     Socket skt;
+    MapCatalog& catalog;
     GamesMonitor& monitor;
     CommandFactory& factory;
 
@@ -35,7 +36,7 @@ private:
     void clear();
 
 public:
-    Acceptor(Socket&& skt, GamesMonitor& monitor, CommandFactory& factory);
+    Acceptor(Socket&& skt, MapCatalog& catalog, GamesMonitor& monitor, CommandFactory& factory);
 
     void run() override;
 

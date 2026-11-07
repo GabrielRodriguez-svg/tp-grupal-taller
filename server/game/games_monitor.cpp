@@ -1,45 +1,149 @@
 #include "games_monitor.h"
 
+#include <memory>
+#include <mutex>
+#include <utility>
+
+#include "map/error/map_not_found_error.h"
+
+#include "appearance.h"
+#include "game.h"
+#include "game_requirements.h"
+#include "game_result.h"
+#include "monitor_game_result.h"
+
 GamesMonitor::GamesMonitor(const MapCatalog& catalog): catalog(catalog) {
-    // to do --> cargar todas las partidas guardadas/creadas anteriormente
-    //           mas no hacerle un start();
+
+    result_add_player_translation[AddPlayerResult::OK] = LobbyStatus::SUCCESS;
+    result_add_player_translation[AddPlayerResult::NAME_TAKEN] = LobbyStatus::NAME_TAKEN;
+    result_add_player_translation[AddPlayerResult::GAME_FULL] = LobbyStatus::GAME_FULL;
+
+    result_reconnect_player_translation[ReconnectPlayerResult::OK] = LobbyStatus::SUCCESS;
+    result_reconnect_player_translation[ReconnectPlayerResult::PLAYER_NOT_FOUND] =
+            LobbyStatus::PLAYER_NOT_FOUND;
+    result_reconnect_player_translation[ReconnectPlayerResult::ALREADY_CONNECTED] =
+            LobbyStatus::PLAYER_ALREADY_CONNECTED;
 }
 
-std::optional<GameQueue> GamesMonitor::create_and_join(const PlayerID& p_id,
-                                                       ClientQueue client_queue,
-                                                       const GameRequirements& req) {
-    const auto& map = catalog.get_map(req.map_id);
-    auto game = std::make_unique<Game>(req.name, req.max_players, map);
-    game->add_player(p_id, client_queue);
-    game->start();
-    return game->get_game_queue();
+GamesMonitor::GamesMonitor(const MapCatalog& catalog, Games&& games):
+        catalog(catalog), games(std::move(games)) {
+
+    result_add_player_translation[AddPlayerResult::OK] = LobbyStatus::SUCCESS;
+    result_add_player_translation[AddPlayerResult::NAME_TAKEN] = LobbyStatus::NAME_TAKEN;
+    result_add_player_translation[AddPlayerResult::GAME_FULL] = LobbyStatus::GAME_FULL;
+
+    result_reconnect_player_translation[ReconnectPlayerResult::OK] = LobbyStatus::SUCCESS;
+    result_reconnect_player_translation[ReconnectPlayerResult::PLAYER_NOT_FOUND] =
+            LobbyStatus::PLAYER_NOT_FOUND;
+    result_reconnect_player_translation[ReconnectPlayerResult::ALREADY_CONNECTED] =
+            LobbyStatus::PLAYER_ALREADY_CONNECTED;
 }
 
-std::optional<GameQueue> GamesMonitor::join(const PlayerID& p_id, ClientQueue client_queue,
-                                            const GameID& g_id) {
+
+bool GamesMonitor::is_valid_appearance(const Appearance& appear) const {
+    if (appear.get_pants() == PantsID::None || appear.get_shirt() == ShirtID::None) {
+        return false;
+    }
+    return true;
+}
+
+LobbyStatus GamesMonitor::is_valid_data_create(const CreateRequirements& req) const {
+    try {
+        catalog.get_map(req.map_id);
+
+        if (!is_valid_appearance(req.appearance)) {
+            return LobbyStatus::INVALID_DATA;
+        }
+
+        return LobbyStatus::SUCCESS;
+
+    } catch (const MapNotFound&) {
+        return LobbyStatus::MAP_NOT_FOUND;
+    }
+}
+
+LobbyStatus GamesMonitor::is_valid_data_join(const JoinRequirements& req) const {
+    if (!is_valid_appearance(req.appearance)) {
+        return LobbyStatus::INVALID_DATA;
+    }
+    return LobbyStatus::SUCCESS;
+}
+
+GameResult GamesMonitor::create_and_join(ClientQueue client_queue, CreateRequirements& req) {
+    std::lock_guard<std::mutex> lock(mutex);
+    auto status = is_valid_data_create(req);
+    if (status == LobbyStatus::SUCCESS) {
+
+        const auto& map = catalog.get_map(req.map_id);
+        auto game = std::make_unique<Game>(req.game_name, MAX_SIZE_GAME, map);
+        game->add_player(req.character_name, client_queue, std::move(req.appearance));
+
+        auto game_res = GameResult{
+                .status = status, .game_id = next_game_id, .game_queue = game->get_game_queue()};
+
+        games.try_emplace(next_game_id, std::move(game));
+        games.at(next_game_id)->start();
+
+        next_game_id++;
+        return game_res;
+    } else {
+        return GameResult{.status = status};
+    }
+}
+
+GameResult GamesMonitor::join(ClientQueue client_queue, JoinRequirements& req) {
     std::lock_guard<std::mutex> lock(mutex);
 
-    auto game = games.find(g_id);
-    if (game != games.end()) {
-        game->second->add_player(p_id, client_queue);
-        return game->second->get_game_queue();
+    auto status = is_valid_data_join(req);
+
+    if (status == LobbyStatus::SUCCESS) {
+        for (const auto& [id, game]: games) {
+            if (game->is_multiplayer()) {
+                if (req.code == game->get_code().value()) {
+
+                    const auto res_translated = result_add_player_translation.at(game->add_player(
+                            req.character_name, client_queue, std::move(req.appearance)));
+
+                    if (res_translated == LobbyStatus::SUCCESS) {
+                        return GameResult{.status = res_translated,
+                                          .game_id = id,
+                                          .game_queue = game->get_game_queue()};
+                    }
+
+                    return GameResult{.status = res_translated};
+                }
+            }
+        }
+        return GameResult{.status = LobbyStatus::INVALID_CODE};
     } else {
-        return std::nullopt;
+        return GameResult{.status = status};
     }
+}
+
+GameResult GamesMonitor::resume(ClientQueue client_queue, const ResumeRequirements& req) {
+    std::lock_guard<std::mutex> lock(mutex);
+
+    const auto& iter = games.find(req.game_id);
+    if (iter != games.end()) {
+        auto& game = iter->second;
+        const auto res_translated = result_reconnect_player_translation.at(
+                game->reconnect_player(req.character_name, client_queue));
+
+        if (res_translated != LobbyStatus::SUCCESS) {
+            return GameResult{.status = res_translated};
+        }
+        return GameResult{.status = res_translated, .game_queue = game->get_game_queue()};
+    }
+    return GameResult{.status = LobbyStatus::GAME_NOT_FOUND};
 }
 
 InfoGames GamesMonitor::list() const {
     std::lock_guard<std::mutex> lock(mutex);
-    InfoGames games_info;
+    InfoGames games_info{};
 
-    for (auto& pair: games) {
-        auto& game = pair.second;
-
-        auto actual = game->get_active();
-        auto max = game->get_max();
-        auto name = game->get_name();
-
-        auto info = GameInfo(actual, max, name, game->have_code());
+    for (const auto& [id, game]: games) {
+        auto info = GameInfo(id, game->get_name(), game->get_active(), game->get_max(),
+                             game->is_multiplayer());
         games_info.push_back(std::move(info));
     }
 

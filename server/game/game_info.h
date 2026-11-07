@@ -4,24 +4,23 @@
 #include <cstdint>
 #include <string>
 
-class GameInfo {
-private:
-    const uint8_t active_players;
-    const uint8_t max_players;
-    const std::string game_name;
-    const bool multiplayer;
+#include "../../common/constants.h"
 
-public:
-    GameInfo(const uint8_t active, const uint8_t max, const std::string& name,
-             const bool multiplayer);
+// game info para listar los games, no para los resume games
+struct GameInfo {
+    GameID game_id;
+    std::string game_name;
+    bool is_multiplayer;
+    uint8_t current;
+    uint8_t required;
 
-    uint8_t get_players() const;
-
-    uint8_t get_max_players() const;
-
-    std::string get_name() const;
-
-    bool is_multiplayer();
+    GameInfo(const GameID game_id, const std::string& game_name, const bool multiplayer,
+             const uint8_t current, const uint8_t required):
+            game_id(game_id),
+            game_name(game_name),
+            is_multiplayer(multiplayer),
+            current(current),
+            required(required) {}
 };
 
 #endif  // __GAME_INFO_H__

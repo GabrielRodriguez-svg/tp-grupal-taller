@@ -9,6 +9,9 @@
 
 #include "../../common/constants.h"
 
+#include "appearance.h"
+#include "game_result.h"
+
 Game::Game(const std::string& name, const uint8_t size, const GameMap& game_map):
         receiver(std::make_shared<Queue<std::shared_ptr<Command>>>()),
         name(name),
@@ -71,44 +74,74 @@ int Game::get_minute_of_day() const { return minute_of_day.load(); }
 
 int Game::get_day_counting() const { return day_counting.load(); }
 
-void Game::update_player(const PlayerID& id, const Player& player) {
-    all_players.insert_or_assign(id, player);
+void Game::update_player(const std::string& name, const Player& player) {
+    all_players.insert_or_assign(name, player);
 }
 
-bool Game::add_player(const PlayerID& id, ClientQueue client_queue) {
+AddPlayerResult Game::add_player(const std::string& name, ClientQueue client_queue,
+                                 Appearance&& appearance) {
     std::lock_guard<std::mutex> lock(mutex);
 
-    bool should_continue = should_keep_running();
+    if (should_keep_running()) {
 
-    if (should_continue) {
-        auto player = all_players.find(id);
-        if (player != all_players.end()) {  // ya estuvo en el juego, le cargamos la info guardada
-            players.insert({id, std::make_pair(client_queue, player->second)});
-            return true;
-        } else {  // es jugador nuevo
-            players.insert({id, std::make_pair(client_queue, Player())});
-            return true;
+        // verificamos que no esté lleno
+        if (all_players.size() >= max_size) {
+            return AddPlayerResult::GAME_FULL;
+        }
+
+        const auto& player = all_players.find(name);
+        if (player != all_players.end()) {  // ya hay uno con su nombre / no es válido
+            return AddPlayerResult::NAME_TAKEN;
+        } else {  // es jugador nuevo y es válido
+
+            players.insert({name, std::make_pair(client_queue,
+                                                 Player(0, 0, std::move(appearance), name))});
+            all_players.insert({name, Player(0, 0, std::move(appearance), name)});
+
+            return AddPlayerResult::OK;
         }
     }
-    return false;
+    return AddPlayerResult::ERROR;
 }
 
-uint8_t Game::remove_player(const PlayerID& id) {
+ReconnectPlayerResult Game::reconnect_player(const std::string& name, ClientQueue client_queue) {
     std::lock_guard<std::mutex> lock(mutex);
 
-    auto player = players.find(id);
+    if (should_keep_running()) {
+
+        // ya está conectado;
+        auto cant = players.count(name);
+        if (cant != 0) {
+            return ReconnectPlayerResult::ALREADY_CONNECTED;
+        }
+
+        const auto& player = all_players.find(name);
+        if (player == all_players.end()) {  // no existe el jugador
+            return ReconnectPlayerResult::PLAYER_NOT_FOUND;
+        } else {
+            players.insert_or_assign(name, std::make_pair(client_queue, player->second));
+            return ReconnectPlayerResult::OK;
+        }
+    }
+    return ReconnectPlayerResult::ERROR;
+}
+
+uint8_t Game::disconnect_player(const std::string& name) {
+    std::lock_guard<std::mutex> lock(mutex);
+
+    auto player = players.find(name);
+
     if (player != players.end()) {
         player->second.first.reset();  // se borra el puntero de la cola
-        update_player(id, player->second.second);
-        players.erase(id);
+
+        update_player(name, player->second.second);
+        players.erase(name);
     }
 
     return players.size();
 }
 
-GameQueue Game::get_game_queue() const {
-    return receiver;  // por copia el ptr
-}
+GameQueue Game::get_game_queue() const { return receiver; }
 
 void Game::tick() {
 

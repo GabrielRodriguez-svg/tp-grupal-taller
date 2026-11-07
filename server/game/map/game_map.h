@@ -6,20 +6,22 @@
 #include <string>
 #include <utility>
 
+#include "../../../common/map/map_info.h"
 #include "../../../common/map/zone_type.h"
 
 #include "zone.h"
 #include "zone_manager.h"
+
 class GameMap {
 private:
-    uint16_t id;
+    MapID id;
     std::string name;
     ZoneManager manager;
 
 public:
     explicit GameMap(const uint16_t id, const std::string& name, std::map<ZoneType, Zone>&& zones);
 
-    const uint16_t& get_id() const;
+    const MapID& get_id() const;
 
     const std::string& get_name() const;
 

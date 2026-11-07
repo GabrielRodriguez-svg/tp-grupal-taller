@@ -24,7 +24,8 @@ private:
     void join();
 
 public:
-    explicit ClientHandler(Socket&& skt, GamesMonitor& monitor, CommandFactory& factory);
+    explicit ClientHandler(Socket&& skt, MapCatalog& catalog, GamesMonitor& monitor,
+                           CommandFactory& factory);
 
     // cierra el socket usado
     void kill();
