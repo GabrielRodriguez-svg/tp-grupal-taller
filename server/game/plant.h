@@ -12,6 +12,7 @@ private:
     int days_grown = 0;  // cuenta dias de crecimiento efectivo, los dias en los que se cumplió con el riego
     int lost_water = 0;
     int day_start = 0;
+    int water_delay = 0; // el tiempo que se tardó en regar a la planta una vez que necesitaba riego
 
     int calculate_open_windows(int day_minutes_elapsed) const;
 
@@ -23,6 +24,7 @@ public:
     void advance_day();
     bool needs_water(int now) const;
     bool water(int now);
+    int get_water_delay() const;
 
 
     // bool is_ready() const;

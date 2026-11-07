@@ -251,3 +251,75 @@ TEST(PlantWatering, PumpkinWateredEveryOtherDayHasLostWaterOnlyOnSkippedDays) {
     plant.advance_day();                                  // dia 3 no regado
     EXPECT_EQ(plant.get_lost_water(), 2);
 }
+
+
+/***********/
+
+
+// Una planta recién creada no acumula demora de riego.
+TEST(PlantWaterDelay, NewPlantHasNoDelay) {
+    Crop pumpkin{1, 7, 50};
+    Plant plant(pumpkin);
+    EXPECT_EQ(plant.get_water_delay(), 0);
+}
+
+// Regar justo en el minuto en que abre la ventana no suma demora.
+TEST(PlantWaterDelay, WateringAtWindowOpeningHasNoDelay) {
+    Crop pumpkin{1, 7, 50};
+    Plant plant(pumpkin);
+    EXPECT_TRUE(plant.water(0));
+    EXPECT_EQ(plant.get_water_delay(), 0);
+}
+
+// Regar tarde suma los minutos transcurridos desde que abrió la ventana.
+TEST(PlantWaterDelay, LateWateringAddsMinutesSinceWindowOpened) {
+    Crop pumpkin{1, 7, 50};
+    Plant plant(pumpkin);
+    EXPECT_TRUE(plant.water(100));
+    EXPECT_EQ(plant.get_water_delay(), 100);
+}
+
+// Un riego rechazado (la planta no lo necesitaba) no suma demora.
+TEST(PlantWaterDelay, RejectedWateringDoesNotAddDelay) {
+    Crop pumpkin{1, 7, 50};
+    Plant plant(pumpkin);
+    EXPECT_TRUE(plant.water(100));
+    EXPECT_FALSE(plant.water(500));
+    EXPECT_EQ(plant.get_water_delay(), 100);
+}
+
+// La demora se acumula de un día al siguiente en lugar de reiniciarse.
+TEST(PlantWaterDelay, DelayAccumulatesAcrossDays) {
+    Crop pumpkin{1, 7, 50};
+    Plant plant(pumpkin);
+    EXPECT_TRUE(plant.water(100));
+    plant.advance_day();
+    EXPECT_TRUE(plant.water(DAY_LENGTH_MINUTES + 50));
+    EXPECT_EQ(plant.get_water_delay(), 150);
+}
+
+// Con dos riegos por día, cada uno se mide desde la ventana que cubre.
+TEST(PlantWaterDelay, StrawberryDelayIsMeasuredFromEachWindow) {
+    Crop strawberry{2, 4, 25};
+    Plant plant(strawberry);
+    EXPECT_TRUE(plant.water(700));   // cubre la ventana que abrió en el minuto 0
+    EXPECT_TRUE(plant.water(700));   // cubre la que abrió en el minuto 600
+    EXPECT_EQ(plant.get_water_delay(), 800);
+}
+
+// Regar cada ventana apenas abre no suma demora, aunque haya dos por día.
+TEST(PlantWaterDelay, StrawberryOnTimeHasNoDelay) {
+    Crop strawberry{2, 4, 25};
+    Plant plant(strawberry);
+    EXPECT_TRUE(plant.water(0));
+    EXPECT_TRUE(plant.water(600));
+    EXPECT_EQ(plant.get_water_delay(), 0);
+}
+
+// Un cultivo que no pide riegos rechaza el riego y no acumula demora.
+TEST(PlantWaterDelay, CropWithoutWateringHasNoDelay) {
+    Crop no_water_crop{0, 7, 50};
+    Plant plant(no_water_crop);
+    EXPECT_FALSE(plant.water(500));
+    EXPECT_EQ(plant.get_water_delay(), 0);
+}

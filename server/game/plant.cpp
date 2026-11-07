@@ -49,9 +49,18 @@ bool Plant::needs_water(int now) const {
 }
 
 bool Plant::water(int now) {
-    if (needs_water(now) == false){ 
+    if (!needs_water(now)){ 
         return false;
     }
+    
+    int window_length = DAY_LENGTH_MINUTES / crop.water_per_day;
+    int current_window_start = day_start + times_watered_today * window_length;
+    water_delay += (now - current_window_start);
+    
     times_watered_today += 1;
     return true;
+}
+
+int Plant::get_water_delay() const {
+    return water_delay;
 }
