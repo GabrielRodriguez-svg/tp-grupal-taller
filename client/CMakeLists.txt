@@ -2,8 +2,12 @@ target_sources(taller_client
     PRIVATE
     # .cpp files
     main.cpp
+    character_preview.cpp
+    character_window.cpp
     client_protocol.cpp
     client.cpp
+    code_overlay.cpp
+    color_selector.cpp
     connect_task.cpp
     connect_window.cpp
     connection.cpp
@@ -14,6 +18,7 @@ target_sources(taller_client
     lobby_window.cpp
     lobby.cpp
     main_menu_window.cpp
+    option_selector.cpp
     receiver.cpp
     saved_games.cpp
     sender.cpp
@@ -22,8 +27,13 @@ target_sources(taller_client
 
     PUBLIC
     # .h files
+    appearance.h
+    character_preview.h
+    character_window.h
     client_protocol.h
     client.h
+    code_overlay.h
+    color_selector.h
     connect_task.h
     connect_window.h
     connection.h
@@ -35,6 +45,7 @@ target_sources(taller_client
     lobby_window.h
     lobby.h
     main_menu_window.h
+    option_selector.h
     receiver.h
     saved_games.h
     sender.h

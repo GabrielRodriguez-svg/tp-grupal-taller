@@ -9,6 +9,8 @@
 #include "image_button.h"
 
 namespace {
+constexpr int BACK_BUTTON_WIDTH = 92;
+constexpr int BACK_BUTTON_HEIGHT = 48;
 constexpr int ICON_SIZE = 48;
 constexpr int BUTTON_WIDTH = 200;
 constexpr int BUTTON_HEIGHT = 52;
@@ -22,11 +24,11 @@ LoadGameWindow::LoadGameWindow(QWidget* parent):
     QVBoxLayout* inner = build_panel(false);
     QWidget* panel = inner->parentWidget();
 
-    ImageButton* back_button = new ImageButton(":/left_arrow_button.png", "", panel);
-    QLabel* title = new QLabel("CARGAR PARTIDA", panel);
+    ImageButton* back_button = new ImageButton(":/back_button.png", "ATRÁS", panel);
+    QLabel* title = create_title("CARGAR PARTIDA");
     title->setAlignment(Qt::AlignCenter);
 
-    back_button->setFixedSize(ICON_SIZE, ICON_SIZE);
+    back_button->setFixedSize(BACK_BUTTON_WIDTH, BACK_BUTTON_HEIGHT);
     load_button->setFixedSize(BUTTON_WIDTH, BUTTON_HEIGHT);
     load_button->setEnabled(false);
 

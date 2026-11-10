@@ -13,7 +13,7 @@
 namespace {
 constexpr const char* BACKGROUND_PATH = ":/background.png";
 constexpr const char* CLOSE_PATH = ":/close_button.png";
-constexpr int CLOSE_SIZE = 48;
+constexpr int CLOSE_SIZE = 30;
 constexpr int TOOLBAR_MARGIN = 20;
 constexpr int TOOLBAR_SPACING = 10;
 }  // namespace

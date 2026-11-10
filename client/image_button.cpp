@@ -6,7 +6,7 @@
 #include <QPainter>
 
 namespace {
-const QColor TEXT_COLOR(86, 22, 12);
+const QColor TEXT_COLOR(0x6B, 0x24, 0x10);
 constexpr int TEXT_HEIGHT_PERCENT = 38;
 constexpr int HOVER_BRIGHTNESS = 50;
 constexpr double DISABLED_OPACITY = 0.6;
@@ -40,6 +40,7 @@ void ImageButton::paintEvent(QPaintEvent* /* event */) {
     painter.drawPixmap(rect(), show_hover ? hover : normal);
 
     QFont label_font = font();
+    label_font.setBold(QFont::Bold);
     label_font.setPixelSize(height() * TEXT_HEIGHT_PERCENT / 100);
     painter.setFont(label_font);
     painter.setPen(TEXT_COLOR);

@@ -6,6 +6,8 @@
 #include <cstdint>
 #include <memory>
 
+#include "character_window.h"
+#include "code_overlay.h"
 #include "connect_task.h"
 #include "connection.h"
 #include "lobby_frame.h"
@@ -23,10 +25,15 @@ class Lobby: public QObject {
 private:
     std::unique_ptr<Connection> connection;
     LobbyFrame frame;
+    CodeOverlay* code_overlay;
     ConnectWindow* connect_page;
     MainMenuWindow* main_menu;
     GameListWindow* game_list_page;
     LoadGameWindow* load_game_page;
+    CharacterWindow* character_page;
+    CharacterWindow::Mode character_mode;
+    QString pending_code;
+    QWidget* character_return_page = nullptr;
     SavedGames saved_games;
     std::unique_ptr<ConnectTask> connect_task;
 
@@ -34,12 +41,18 @@ private:
 
 private slots:
     void on_connect_requested(const QString& host, const QString& port);
+
     void on_new_game_requested();
     void on_load_game_requested();
     void on_list_games_requested();
-    void on_join_requested(uint32_t game_id, const QString& code);
-    void on_back_to_menu_requested();
+
+    void on_code_submitted(const QString& code);
     void on_load_game_selected(uint32_t game_id);
+
+    void on_character_confirmed(const QString& name, const Appearance& appearance);
+    void on_character_back_requested();
+
+    void on_back_to_menu_requested();
 
 public:
     Lobby();

@@ -7,7 +7,8 @@
 
 namespace {
 constexpr int FIELD_WIDTH = 240;
-constexpr int INPUT_HEIGHT = 40;
+constexpr int INPUT_HEIGHT = 48;
+constexpr int BUTTON_WIDTH = 92;
 constexpr int BUTTON_HEIGHT = 64;
 constexpr int LOGO_FORM_SPACING = 14;
 constexpr int FORM_SPACING = 10;
@@ -18,19 +19,19 @@ ConnectWindow::ConnectWindow(QWidget* parent):
         LobbyWindow(parent),
         host_input(new QLineEdit("localhost", this)),
         port_input(new QLineEdit("8080", this)),
-        connect_button(new ImageButton(":/button.png", "CONECTARSE", this)) {
+        connect_button(new ImageButton(":/button.png", "OK", this)) {
     QVBoxLayout* inner = build_panel();
 
     host_input->setFixedSize(FIELD_WIDTH, INPUT_HEIGHT);
     host_input->setAlignment(Qt::AlignCenter);
     port_input->setFixedSize(FIELD_WIDTH, INPUT_HEIGHT);
     port_input->setAlignment(Qt::AlignCenter);
-    connect_button->setFixedSize(FIELD_WIDTH, BUTTON_HEIGHT);
+    connect_button->setFixedSize(BUTTON_WIDTH, BUTTON_HEIGHT);
 
     inner->addSpacing(LOGO_FORM_SPACING);
-    add_field(inner, "IP", host_input);
+    add_field(inner, "IP", host_input, true);
     inner->addSpacing(FORM_SPACING);
-    add_field(inner, "PUERTO", port_input);
+    add_field(inner, "PUERTO", port_input, true);
     inner->addSpacing(BUTTON_TOP_SPACING);
     inner->addWidget(connect_button, 0, Qt::AlignHCenter);
     inner->addStretch();

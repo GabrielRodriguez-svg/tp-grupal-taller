@@ -10,6 +10,7 @@ signals:
     void new_game_requested();
     void load_game_requested();
     void list_games_requested();
+    void join_with_code_requested();
 
 public:
     explicit MainMenuWindow(QWidget* parent = nullptr);

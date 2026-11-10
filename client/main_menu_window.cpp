@@ -18,10 +18,13 @@ MainMenuWindow::MainMenuWindow(QWidget* parent): LobbyWindow(parent) {
     ImageButton* new_game_button = new ImageButton(":/button.png", "NUEVA PARTIDA", panel);
     ImageButton* load_game_button = new ImageButton(":/button.png", "CARGAR PARTIDA", panel);
     ImageButton* list_games_button = new ImageButton(":/button.png", "LISTAR PARTIDAS", panel);
+    ImageButton* join_with_code_button =
+            new ImageButton(":/button.png", "UNIRSE CON CÓDIGO", panel);
 
     inner->addSpacing(LOGO_BUTTONS_SPACING);
     inner->setSpacing(BUTTON_SPACING);
-    for (ImageButton* button: {new_game_button, load_game_button, list_games_button}) {
+    for (ImageButton* button:
+         {new_game_button, load_game_button, list_games_button, join_with_code_button}) {
         button->setFixedSize(BUTTON_WIDTH, BUTTON_HEIGHT);
         inner->addWidget(button, 0, Qt::AlignHCenter);
     }
@@ -30,4 +33,6 @@ MainMenuWindow::MainMenuWindow(QWidget* parent): LobbyWindow(parent) {
     connect(new_game_button, &ImageButton::clicked, this, &MainMenuWindow::new_game_requested);
     connect(load_game_button, &ImageButton::clicked, this, &MainMenuWindow::load_game_requested);
     connect(list_games_button, &ImageButton::clicked, this, &MainMenuWindow::list_games_requested);
+    connect(join_with_code_button, &ImageButton::clicked, this,
+            &MainMenuWindow::join_with_code_requested);
 }

@@ -2,7 +2,6 @@
 #define CLIENT_GAME_LIST_WINDOW_H_
 
 #include <QString>
-#include <cstdint>
 #include <vector>
 
 #include "game_info.h"
@@ -17,16 +16,14 @@ class GameListWindow: public LobbyWindow {
 
 private:
     QListWidget* list;
-    QWidget* join_row;
     QLineEdit* code_input;
     ImageButton* join_button;
     ImageButton* refresh_button;
 
     void submit_code();
-    void update_join_row();
 
 signals:
-    void join_requested(uint32_t game_id, const QString& code);
+    void code_submitted(const QString& code);
     void refresh_requested();
 
 public:

@@ -50,14 +50,27 @@ QVBoxLayout* LobbyWindow::build_panel(bool with_logo) {
     return inner;
 }
 
-void LobbyWindow::add_field(QVBoxLayout* inner, const QString& text, QLineEdit* input) {
+void LobbyWindow::add_field(QVBoxLayout* inner, const QString& text, QLineEdit* input,
+                            bool framed) {
     QLabel* label = new QLabel(text, inner->parentWidget());
     label->setFixedWidth(input->width());
-    label->setAlignment(Qt::AlignCenter | Qt::AlignVCenter);
+    if (framed) {
+        label->setObjectName("framedLabel");
+        label->setAlignment(Qt::AlignCenter);
+    } else {
+        label->setAlignment(Qt::AlignCenter | Qt::AlignVCenter);
+    }
 
     QVBoxLayout* field = new QVBoxLayout();
     field->setSpacing(FIELD_LABEL_SPACING);
     field->addWidget(label, 0, Qt::AlignHCenter);
     field->addWidget(input, 0, Qt::AlignHCenter);
     inner->addLayout(field);
+}
+
+QLabel* LobbyWindow::create_title(const QString& text) {
+    QLabel* title = new QLabel(text, this);
+    title->setObjectName("pageTitle");
+    title->setAlignment(Qt::AlignCenter);
+    return title;
 }
