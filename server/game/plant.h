@@ -2,8 +2,9 @@
 #define __PLANT_H__
 
 #include "crop.h"
+#include <optional>
 
-// lo mas probable sea una interfaz o clase abstracta
+// mas adelante decidimos la herencia
 class Plant {
 private:
 
@@ -13,6 +14,7 @@ private:
     int lost_water = 0;
     int day_start = 0;
     int water_delay = 0; // el tiempo que se tardó en regar a la planta una vez que necesitaba riego
+    std::optional<int> ready_since;
 
     int calculate_open_windows(int day_minutes_elapsed) const;
 
@@ -25,9 +27,9 @@ public:
     bool needs_water(int now) const;
     bool water(int now);
     int get_water_delay() const;
+    std::optional<int> get_ready_since() const;
+    int growth_stage() const;   // calcula la etapa del crecimiento usando los datos de plant
 
-
-    // bool is_ready() const;
 
     // bool harvest();
    

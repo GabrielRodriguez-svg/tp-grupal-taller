@@ -32,6 +32,11 @@ void Plant::advance_day() {
 
     times_watered_today = 0;
     day_start += DAY_LENGTH_MINUTES;
+
+    if (!ready_since.has_value() && ready_to_harvest()) {
+        ready_since = day_start;
+    }
+
 }
 
 bool Plant::needs_water(int now) const {
@@ -63,4 +68,26 @@ bool Plant::water(int now) {
 
 int Plant::get_water_delay() const {
     return water_delay;
+}
+
+std::optional<int> Plant::get_ready_since() const {
+    return ready_since;
+}
+
+int Plant::growth_stage() const {
+    // cada cultivo tiene 6 sprites de crecimiento, menos la papa que tiene 7
+    // mandamos etapa de 0 a 5 para que el cliente pueda dibujar el sprite correspondiente
+
+    if (ready_to_harvest()) {
+        return GROWTH_STAGES - 1;
+    }
+
+    int waterings_per_day = std::max(1, crop.water_per_day);
+    int progress = days_grown * waterings_per_day + times_watered_today;
+    int total = crop.days_to_harvest * waterings_per_day;
+
+    int stage = progress * (GROWTH_STAGES - 1) / total;
+
+    return std::min(stage, GROWTH_STAGES - 2);
+
 }
