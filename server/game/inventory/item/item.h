@@ -1,0 +1,35 @@
+#ifndef __ITEM_H__
+#define __ITEM_H__
+
+#include <memory>
+
+#include "../../../../common/quality.h"
+#include "../../context.h"
+
+#include "item_info.h"
+#include "item_type.h"
+
+class Item {
+public:
+    virtual ItemType get_type() const = 0;
+
+    virtual ItemInfo get_info() const = 0;
+
+    virtual Quality get_quality() const = 0;
+
+    virtual bool use(Context& context) = 0;
+
+    bool operator==(const Item& other) const {
+        const auto info_a = get_info();
+        const auto info_b = other.get_info();
+
+        return info_a.item_type == info_b.item_type && info_a.subtype == info_b.subtype &&
+               info_a.quality == info_b.quality;
+    }
+
+    virtual std::unique_ptr<Item> clone() const = 0;
+
+    virtual ~Item() = default;
+};
+
+#endif  // __ITEM_H__
