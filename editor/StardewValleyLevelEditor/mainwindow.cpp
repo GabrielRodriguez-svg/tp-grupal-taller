@@ -23,44 +23,60 @@ MainWindow::MainWindow(QWidget* parent):
         m_isMapPanning(false) {
     ui->setupUi(this);
 
-    // MapView
+    configureMapView();
+    configureAssetBrowser();
+
+    m_isAssetBrowserOpen = false;
+    m_currentAssetCategory.clear();
+
+    connectUiSignals();
+    setTilesetZoom(ui->tilesetZoomSlider->value());
+    setMapZoom(m_mapZoomPercent, ui->mapView->viewport()->rect().center());
+}
+
+void MainWindow::configureMapView() {
     m_mapScene = new MapScene(this);
-    ui->mapView->setScene(m_mapScene);
-    ui->mapView->setAlignment(Qt::AlignCenter);
-    ui->mapView->setTransformationAnchor(QGraphicsView::NoAnchor);
-    ui->mapView->setResizeAnchor(QGraphicsView::AnchorViewCenter);
-    ui->mapView->viewport()->installEventFilter(this);
+    ui->mapView->setScene(m_mapScene);           // Set the scene for the map view
+    ui->mapView->setAlignment(Qt::AlignCenter);  // Allign the scene in the center of the view
+    ui->mapView->setTransformationAnchor(
+            QGraphicsView::NoAnchor);  // Prevent the view from automatically adjusting the scene
+                                       // when zooming
+    ui->mapView->setResizeAnchor(
+            QGraphicsView::AnchorViewCenter);  // Keep the scene centered when resizing the view
+    ui->mapView->setMouseTracking(true);  // Enable mouse tracking to receive mouse move events even
+                                          // when no buttons are pressed
+    ui->mapView->viewport()->installEventFilter(
+            this);  // Install an event filter to capture mouse events on the viewport
+    ui->mapView->viewport()->setMouseTracking(
+            true);  // Enable mouse tracking on the viewport to receive mouse move events even when
+                    // no buttons are pressed
+}
 
-    // Asset browser
+void MainWindow::configureAssetBrowser() {
     ui->assetCategoryFrame->setMinimumWidth(360);
-    // Each inner list defines one row in the category's spritesheet view.
-    m_categoryTilesets.insert("Ground",
-                              {TilesetRow{{"Camino de Tierra", ":/DirtPath.png"},
-                                          {"Bordes del Suelo", ":/GroundBordered&Borders.png"}},
-                               TilesetRow{{"Suelo", ":/SimpleGround.png"},
-                                          {"Esquinas del Suelo", ":/GroundCornered&Corners.png"}}});
-    m_categoryTilesets.insert("Vegetation", {});
-    m_categoryTilesets.insert("Cavern", {});
-    m_categoryTilesets.insert("Structures", {TilesetRow{{"Vallas", ":/Fences.png"}}});
+    m_assetCatalog = AssetCatalog::createDefault();
+    configureTilesetView();
+}
 
+void MainWindow::configureTilesetView() {
     m_tilesetScene = new TilesetScene(this);
-    ui->tilesetView->setScene(m_tilesetScene);  // Set the scene for the tileset view
-    ui->tilesetView->setAlignment(Qt::AlignLeft | Qt::AlignTop);  // Align to top-left corner
-    ui->tilesetView->setTransformationAnchor(
-            QGraphicsView::NoAnchor);  // Prevent automatic scaling when resizing
-    ui->tilesetView->setResizeAnchor(QGraphicsView::NoAnchor);  // Prevent automatic resizing of the
-                                                                // scene when the view is resized
-    ui->tilesetView->setFrameShape(QFrame::NoFrame);            // Remove the frame around the view
-    ui->tilesetView->setDragMode(QGraphicsView::NoDrag);        // Disable dragging of the view
-    ui->tilesetView->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
-    ui->tilesetView->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    ui->tilesetView->setScene(m_tilesetScene);                              // Set the scene for the tileset view
+    ui->tilesetView->setAlignment(Qt::AlignLeft | Qt::AlignTop);            // Align the scene to the top-left corner of the view
+    ui->tilesetView->setTransformationAnchor(QGraphicsView::NoAnchor);      // Prevent the view from automatically adjusting the scene when zooming
+    ui->tilesetView->setResizeAnchor(QGraphicsView::NoAnchor);              // Keep the scene aligned to the top-left corner when resizing the view
+    ui->tilesetView->setFrameShape(QFrame::NoFrame);                        // Remove the frame around the view for a cleaner look
+    ui->tilesetView->setDragMode(QGraphicsView::NoDrag);                    // Disable dragging of the view to prevent accidental movement of the tileset scene
+    ui->tilesetView->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);   // Show horizontal scroll bar only when necessary
+    ui->tilesetView->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);     // Show vertical scroll bar only when necessary
 
     m_isAssetBrowserOpen = false;
     m_currentAssetCategory = "";
+}
 
-
-    // Connectors
+void MainWindow::connectUiSignals() {
     connect(m_tilesetScene, &TilesetScene::tileSelected, m_mapScene, &MapScene::setCurrentBrush);
+    connect(m_tilesetScene, &TilesetScene::prefabSelected, m_mapScene,
+            &MapScene::setCurrentPrefabBrush);
     connect(ui->tilesetZoomSlider, &QSlider::valueChanged, this, &MainWindow::setTilesetZoom);
     connect(ui->layerComboBox, &QComboBox::currentIndexChanged, m_mapScene,
             &MapScene::setCurrentLayer);
@@ -189,26 +205,54 @@ void MainWindow::closeAssetBrowser() {
 
 
 void MainWindow::displayCategorySpritesheets(const QString& categoryName) {
-    QList<TilesetRow> tilesetRows = m_categoryTilesets.value(categoryName);
-    QList<QList<QPair<QString, QPixmap>>> spritesheetRows;
-    for (TilesetRow& tilesetRow: tilesetRows) {
-        QList<QPair<QString, QPixmap>> spritesheets;
-        for (TilesetSource& tileset: tilesetRow) {
-            QPixmap spritesheet(tileset.second);
+    QList<AssetCatalog::SpritesheetRow> categoryRows = m_assetCatalog.value(categoryName);
+    QList<QList<SpritesheetViewData>> viewRows;
+    for (AssetCatalog::SpritesheetRow& categoryRow: categoryRows) {
+
+        // Create a list of SpritesheetViewData for each row in the category
+        QList<SpritesheetViewData> spritesheets;
+        for (SpritesheetDefinition& definition: categoryRow) {
+
+            // Load the spritesheet image
+            QPixmap spritesheet(definition.imagePath);
             if (spritesheet.isNull() || spritesheet.width() < EditorConfig::TILE_SIZE ||
                 spritesheet.height() < EditorConfig::TILE_SIZE) {
                 QMessageBox::warning(this, "Tileset no disponible",
                                      QString("No se pudo cargar una hoja de sprites válida: %1")
-                                             .arg(tileset.second));
+                                             .arg(definition.imagePath));
                 continue;
             }
-            spritesheets.append(qMakePair(tileset.first, spritesheet));
+
+            // Validate prefabs by checking their bounds and logical tile IDs
+            QList<PrefabDefinition> validPrefabs;
+            for (PrefabDefinition& prefab: definition.prefabs) {
+                bool validBounds = prefab.sourceX >= 0 && prefab.sourceY >= 0 &&
+                                         prefab.widthTiles > 0 && prefab.heightTiles > 0 &&
+                                         prefab.sourceX + prefab.widthTiles <=
+                                                 spritesheet.width() / EditorConfig::TILE_SIZE &&
+                                         prefab.sourceY + prefab.heightTiles <=
+                                                 spritesheet.height() / EditorConfig::TILE_SIZE;
+                bool validLogicalIds =
+                        !definition.logicalId.isEmpty() &&
+                        (prefab.logicalTileIds.isEmpty() ||
+                         prefab.logicalTileIds.size() == prefab.widthTiles * prefab.heightTiles);
+                if (!validBounds || !validLogicalIds) {
+                    QMessageBox::warning(this, "Prefab no disponible",
+                                         QString("La definición del prefab \"%1\" no es válida.")
+                                                 .arg(prefab.name));
+                    continue;
+                }
+                validPrefabs.append(prefab);
+            }
+
+            // Here it appends SpritesheetViewData to the spritesheets list
+            spritesheets.append({definition.name, definition.logicalId, spritesheet, validPrefabs});
         }
         if (!spritesheets.isEmpty()) {
-            spritesheetRows.append(spritesheets);
+            viewRows.append(spritesheets);
         }
     }
-    m_tilesetScene->setSpritesheetRows(spritesheetRows);
+    m_tilesetScene->setSpritesheetRows(viewRows);
     ui->tilesetView->horizontalScrollBar()->setValue(0);
     ui->tilesetView->verticalScrollBar()->setValue(0);
 }

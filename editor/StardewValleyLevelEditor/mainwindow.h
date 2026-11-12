@@ -2,13 +2,12 @@
 #define MAINWINDOW_H
 
 #include <QEasingCurve>
-#include <QList>
 #include <QMainWindow>
-#include <QMap>
-#include <QPair>
 #include <QPoint>
 #include <QPropertyAnimation>
 #include <QString>
+
+#include "assetcatalog.h"
 
 QT_BEGIN_NAMESPACE
 class MapScene;
@@ -46,18 +45,19 @@ private slots:
     void on_btnCategoryStructures_clicked();
 
 private:
+    void configureMapView();
+    void configureAssetBrowser();
+    void configureTilesetView();
+    void connectUiSignals();
     void displayCategorySpritesheets(const QString& categoryName);
     void updateUIElementsGeometry();
     void setMapZoom(int zoomPercent, const QPoint& anchorPosition);
     void zoomMapBySteps(int steps, const QPoint& anchorPosition);
 
-    using TilesetSource = QPair<QString, QString>;
-    using TilesetRow = QList<TilesetSource>;
-
     Ui::MainWindow* ui;
     MapScene* m_mapScene;
     TilesetScene* m_tilesetScene;
-    QMap<QString, QList<TilesetRow>> m_categoryTilesets;
+    AssetCatalog::CategoryMap m_assetCatalog;
 
     // Asset-browser state
     bool m_isAssetBrowserOpen;

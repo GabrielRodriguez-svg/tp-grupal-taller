@@ -12,6 +12,9 @@ qt_add_executable(StardewValleyLevelEditor
     mainwindow.cpp
     mainwindow.h
     mainwindow.ui
+    assetcatalog.cpp
+    assetcatalog.h
+    assetdefinitions.h
     mapscene.h mapscene.cpp
     resources.qrc
     tilesetscene.h tilesetscene.cpp
