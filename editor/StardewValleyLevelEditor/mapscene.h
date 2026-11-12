@@ -84,6 +84,7 @@ private:
     void eraseTile(QPointF scenePos);
     void updatePlacementPreview(QPointF scenePos);
     void prefabPlacementOrigin(QPointF scenePos, int& originX, int& originY) const;
+    bool isTileOccupied(int gridX, int gridY) const;
     bool canPlacePrefab(int originX, int originY) const;
 };
 

@@ -1,6 +1,8 @@
 #include "mapscene.h"
 
+#include <QColor>
 #include <QImage>
+#include <QPainter>
 #include <QPen>
 #include <cmath>
 
@@ -202,8 +204,7 @@ bool MapScene::canPlacePrefab(int originX, int originY) const {
     // Check if any of the tiles in the prefab placement area are already occupied by a tile or another prefab
     for (int x = originX; x < originX + m_currentPrefab.widthTiles; ++x) {
         for (int y = originY; y < originY + m_currentPrefab.heightTiles; ++y) {
-            const TileData& tile = m_tiles[m_currentLayer][x][y];
-            if (tile.visualItem || tile.prefabPlacementId != 0) {
+            if (isTileOccupied(x, y)) {
                 return false;
             }
         }
@@ -232,7 +233,27 @@ void MapScene::updatePlacementPreview(QPointF scenePos) {
                     canPlacePrefab(originX, originY) :
                     checkGridBounds(originX, originY) &&
                             m_tiles[m_currentLayer][originX][originY].prefabPlacementId == 0;
-    m_placementPreview->setPixmap(m_currentBrushImage);
+    QPixmap previewImage = m_currentBrushImage;
+    if (m_brushMode == BrushMode::Prefab) {
+        QPainter previewPainter(&previewImage);
+        const QColor blockedTileTint(255, 40, 40, 110);
+        for (int x = 0; x < m_currentPrefab.widthTiles; ++x) {
+            for (int y = 0; y < m_currentPrefab.heightTiles; ++y) {
+                const int gridX = originX + x;
+                const int gridY = originY + y;
+                if (!checkGridBounds(gridX, gridY) || !isTileOccupied(gridX, gridY)) {
+                    continue;
+                }
+
+                previewPainter.fillRect(
+                        QRect(x * EditorConfig::TILE_SIZE, y * EditorConfig::TILE_SIZE,
+                              EditorConfig::TILE_SIZE, EditorConfig::TILE_SIZE),
+                        blockedTileTint);
+            }
+        }
+    }
+
+    m_placementPreview->setPixmap(previewImage);
     m_placementPreview->setToolTip(m_brushMode == BrushMode::Prefab ? m_currentPrefab.name :
                                                                     QString());
     m_placementPreview->setPos(originX * EditorConfig::TILE_SIZE,
@@ -244,6 +265,11 @@ void MapScene::updatePlacementPreview(QPointF scenePos) {
     m_placementPreviewOutline->setPen(QPen(valid ? QColor(80, 230, 100) : QColor(240, 70, 70), 1));
     m_placementPreview->show();
     m_placementPreviewOutline->show();
+}
+
+bool MapScene::isTileOccupied(int gridX, int gridY) const {
+    const TileData& tile = m_tiles[m_currentLayer][gridX][gridY];
+    return tile.visualItem || tile.prefabPlacementId != 0;
 }
 
 void MapScene::placePrefab(QPointF scenePos) {
