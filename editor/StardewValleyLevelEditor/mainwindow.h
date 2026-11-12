@@ -62,9 +62,11 @@ private:
     // Asset-browser state
     bool m_isAssetBrowserOpen;
     QString m_currentAssetCategory;
+    bool m_hasCenteredMapView;
     int m_mapZoomPercent;
     int m_pendingWheelZoomDelta;
-    bool m_hasCenteredMapView;
+    bool m_isMapPanning;
+    QPoint m_lastMapPanPosition;
 
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override;

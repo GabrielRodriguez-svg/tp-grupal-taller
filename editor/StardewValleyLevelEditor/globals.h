@@ -8,6 +8,7 @@ constexpr int TILE_SIZE = 16;
 constexpr int MAP_WIDTH = 40;
 constexpr int MAP_HEIGHT = 30;
 constexpr int LAYER_COUNT = 3;
+constexpr int MARGIN_SIZE = 10;
 
 constexpr double UI_ZOOM = 3.0;
 

@@ -4,6 +4,7 @@
 #include <QFileDialog>
 #include <QFrame>
 #include <QMessageBox>
+#include <QMouseEvent>
 #include <QPixmap>
 #include <QScrollBar>
 #include <QWheelEvent>
@@ -18,7 +19,8 @@ MainWindow::MainWindow(QWidget* parent):
         ui(new Ui::MainWindow),
         m_mapZoomPercent(qRound(EditorConfig::UI_ZOOM * 100)),
         m_pendingWheelZoomDelta(0),
-        m_hasCenteredMapView(false) {
+        m_hasCenteredMapView(false),
+        m_isMapPanning(false) {
     ui->setupUi(this);
 
     // MapView
@@ -26,6 +28,7 @@ MainWindow::MainWindow(QWidget* parent):
     ui->mapView->setScene(m_mapScene);
     ui->mapView->setAlignment(Qt::AlignCenter);
     ui->mapView->setTransformationAnchor(QGraphicsView::NoAnchor);
+    ui->mapView->setResizeAnchor(QGraphicsView::AnchorViewCenter);
     ui->mapView->viewport()->installEventFilter(this);
 
     // Asset browser
@@ -113,6 +116,10 @@ void MainWindow::updateUIElementsGeometry() {
             width() - ui->mapViewZoomWidget->width() - rightScrollBarWidth,
             height() - ui->mapViewZoomWidget->height() - bottomScrollBarHeight,
             ui->mapViewZoomWidget->width(), ui->mapViewZoomWidget->height());
+
+    // Center map
+    QPointF sceneCenter = ui->mapView->mapToScene(ui->mapView->viewport()->rect().center());
+    ui->mapView->centerOn(sceneCenter);
 }
 
 void MainWindow::showEvent(QShowEvent* event) {
@@ -217,18 +224,60 @@ void MainWindow::setTilesetZoom(int zoomPercent) {
 
 bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
 
-    // Handle mouse wheel events for zooming the map view
-    if (watched == ui->mapView->viewport() && event->type() == QEvent::Wheel) {
-        QWheelEvent* wheelEvent = static_cast<QWheelEvent*>(event);
-        m_pendingWheelZoomDelta += wheelEvent->angleDelta().y();
-        int steps = m_pendingWheelZoomDelta / 120;
-        m_pendingWheelZoomDelta %= 120;
-        if (steps != 0) {
-            zoomMapBySteps(steps, wheelEvent->position().toPoint());
+    if (watched == ui->mapView->viewport()) {
+
+        // Handle mouse events for panning the map view
+        if (event->type() == QEvent::MouseButtonPress) {
+            QMouseEvent* mouseEvent = static_cast<QMouseEvent*>(event);
+            bool canScrollHorizontally = ui->mapView->horizontalScrollBar()->maximum() >
+                                         ui->mapView->horizontalScrollBar()->minimum();
+            bool canScrollVertically = ui->mapView->verticalScrollBar()->maximum() >
+                                       ui->mapView->verticalScrollBar()->minimum();
+
+            if (mouseEvent->button() == Qt::MiddleButton &&
+                (canScrollHorizontally || canScrollVertically)) {
+                m_isMapPanning = true;
+                m_lastMapPanPosition = mouseEvent->position().toPoint();
+                ui->mapView->viewport()->setCursor(Qt::ClosedHandCursor);
+            }
+
+        } else if (event->type() == QEvent::MouseMove && m_isMapPanning) {
+            QMouseEvent* mouseEvent = static_cast<QMouseEvent*>(event);
+            QPoint currentPosition = mouseEvent->position().toPoint();
+            QPoint movement = currentPosition - m_lastMapPanPosition;
+
+            ui->mapView->horizontalScrollBar()->setValue(
+                    ui->mapView->horizontalScrollBar()->value() - movement.x());
+            ui->mapView->verticalScrollBar()->setValue(ui->mapView->verticalScrollBar()->value() -
+                                                       movement.y());
+
+            m_lastMapPanPosition = currentPosition;
+            mouseEvent->accept();
+
+            return true;
+        } else if (event->type() == QEvent::MouseButtonRelease && m_isMapPanning) {
+            QMouseEvent* mouseEvent = static_cast<QMouseEvent*>(event);
+
+            if (mouseEvent->button() == Qt::MiddleButton) {
+                m_isMapPanning = false;
+                ui->mapView->viewport()->unsetCursor();
+            }
         }
-        wheelEvent->accept();
-        return true;
+
+        // Handle mouse wheel events for zooming the map view
+        if (event->type() == QEvent::Wheel) {
+            QWheelEvent* wheelEvent = static_cast<QWheelEvent*>(event);
+            m_pendingWheelZoomDelta += wheelEvent->angleDelta().y();
+            int steps = m_pendingWheelZoomDelta / 120;
+            m_pendingWheelZoomDelta %= 120;
+            if (steps != 0) {
+                zoomMapBySteps(steps, wheelEvent->position().toPoint());
+            }
+            wheelEvent->accept();
+            return true;
+        }
     }
+
 
     return QMainWindow::eventFilter(watched, event);
 }

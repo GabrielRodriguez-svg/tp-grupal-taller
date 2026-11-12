@@ -4,8 +4,12 @@
 
 MapScene::MapScene(QObject* parent):
         QGraphicsScene(parent), currentLayer(0), currentBrushSrcX(-1), currentBrushSrcY(-1) {
+    int margin = EditorConfig::MARGIN_SIZE * EditorConfig::TILE_SIZE;
     QRectF bounds = mapBounds();
-    setSceneRect(bounds);  // Set the scene rectangle to match the map bounds
+
+    // Set the scene rectangle to have a margin around the map so we can zoom and pan still seeing
+    // out of bound Right now it's: 10 x 16 = 160 pixels margin on each side of the map
+    setSceneRect(bounds.adjusted(-margin, -margin, margin, margin));
 }
 
 QRectF MapScene::mapBounds() const {
