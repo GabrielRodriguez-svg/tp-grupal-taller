@@ -6,21 +6,26 @@
 #include <QMessageBox>
 #include <QPixmap>
 #include <QScrollBar>
+#include <QWheelEvent>
 
 #include "globals.h"
 #include "mapscene.h"
 #include "tilesetscene.h"
 #include "ui_mainwindow.h"
 
-MainWindow::MainWindow(QWidget* parent): QMainWindow(parent), ui(new Ui::MainWindow) {
+MainWindow::MainWindow(QWidget* parent):
+        QMainWindow(parent),
+        ui(new Ui::MainWindow),
+        m_mapZoomPercent(qRound(EditorConfig::UI_ZOOM * 100)),
+        m_pendingWheelZoomDelta(0) {
     ui->setupUi(this);
 
     // MapView
     m_mapScene = new MapScene(this);
     ui->mapView->setScene(m_mapScene);
     ui->mapView->setAlignment(Qt::AlignLeft | Qt::AlignTop);
-
-    ui->mapView->scale(EditorConfig::UI_ZOOM, EditorConfig::UI_ZOOM);
+    ui->mapView->setTransformationAnchor(QGraphicsView::NoAnchor);
+    ui->mapView->viewport()->installEventFilter(this);
 
     // Asset browser
     ui->assetCategoryFrame->setMinimumWidth(360);
@@ -55,7 +60,20 @@ MainWindow::MainWindow(QWidget* parent): QMainWindow(parent), ui(new Ui::MainWin
     connect(ui->tilesetZoomSlider, &QSlider::valueChanged, this, &MainWindow::setTilesetZoom);
     connect(ui->layerComboBox, &QComboBox::currentIndexChanged, m_mapScene,
             &MapScene::setCurrentLayer);
+    connect(ui->btn25PercentMapViewZoom, &QPushButton::clicked, this,
+            [this]() { setMapZoomPreset(25); });
+    connect(ui->btn50PercentMapViewZoom, &QPushButton::clicked, this,
+            [this]() { setMapZoomPreset(50); });
+    connect(ui->btn100PercentMapViewZoom, &QPushButton::clicked, this,
+            [this]() { setMapZoomPreset(100); });
+    connect(ui->btn150PercentMapViewZoom, &QPushButton::clicked, this,
+            [this]() { setMapZoomPreset(150); });
+    connect(ui->btn200PercentMapViewZoom, &QPushButton::clicked, this,
+            [this]() { setMapZoomPreset(200); });
+    connect(ui->btnMapViewZoomIn, &QPushButton::clicked, this, &MainWindow::zoomMapIn);
+    connect(ui->btnMapViewZoomOut, &QPushButton::clicked, this, &MainWindow::zoomMapOut);
     setTilesetZoom(ui->tilesetZoomSlider->value());
+    setMapZoom(m_mapZoomPercent, ui->mapView->viewport()->rect().center());
     connect(ui->saveButton, &QPushButton::clicked, this, &MainWindow::on_saveButton_clicked);
 }
 
@@ -64,23 +82,42 @@ MainWindow::~MainWindow() { delete ui; }
 void MainWindow::resizeEvent(QResizeEvent* event) {
     QMainWindow::resizeEvent(event);
 
+    updateUIElementsGeometry();
+}
+
+void MainWindow::updateUIElementsGeometry() {
     ui->mapView->setGeometry(0, 0, width(), height());
-    ui->topBarWidget->setGeometry(0, 0, width(), ui->topBarWidget->height());
+
+    int rightScrollBarWidth = ui->mapView->verticalScrollBar()->isVisible() ?
+                                      ui->mapView->verticalScrollBar()->width() :
+                                      0;
+    int bottomScrollBarHeight = ui->mapView->horizontalScrollBar()->isVisible() ?
+                                        ui->mapView->horizontalScrollBar()->height() :
+                                        0;
+
+    ui->topBarWidget->setGeometry(0, 0, width() - rightScrollBarWidth, ui->topBarWidget->height());
 
     int stripY = ui->topBarWidget->height();
-    int drawerHeight = height() - stripY - 25;
+    int drawerHeight = height() - stripY - bottomScrollBarHeight;
 
     int drawerWidth = ui->assetCategoryFrame->width() + ui->leftStripWidget->width();
     ui->assetBrowserDrawer->resize(drawerWidth, drawerHeight);
     int targetX = m_isAssetBrowserOpen ? 0 : -ui->assetCategoryFrame->width();
     ui->assetBrowserDrawer->move(targetX, stripY);
 
-    ui->layersWidget->setGeometry(width() - ui->layersWidget->width(), stripY,
+    ui->layersWidget->setGeometry(width() - ui->layersWidget->width() - rightScrollBarWidth, stripY,
                                   ui->layersWidget->width(), ui->layersWidget->height());
+
+    ui->mapViewZoomWidget->setGeometry(
+            width() - ui->mapViewZoomWidget->width() - rightScrollBarWidth,
+            height() - ui->mapViewZoomWidget->height() - bottomScrollBarHeight,
+            ui->mapViewZoomWidget->width(), ui->mapViewZoomWidget->height());
 }
 
 void MainWindow::showEvent(QShowEvent* event) {
     QMainWindow::showEvent(event);
+
+    updateUIElementsGeometry();
 
     if (!m_isAssetBrowserOpen) {
         int targetX = -ui->assetCategoryFrame->width();
@@ -168,6 +205,55 @@ void MainWindow::setTilesetZoom(int zoomPercent) {
     ui->tilesetView->scale(scale, scale);
     ui->tilesetView->centerOn(sceneCenter);
     ui->tilesetZoomValue->setText(QString("%1%").arg(zoomPercent));
+}
+
+bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
+
+    // Handle mouse wheel events for zooming the map view
+    if (watched == ui->mapView->viewport() && event->type() == QEvent::Wheel) {
+        QWheelEvent* wheelEvent = static_cast<QWheelEvent*>(event);
+        m_pendingWheelZoomDelta += wheelEvent->angleDelta().y();
+        int steps = m_pendingWheelZoomDelta / 120;
+        m_pendingWheelZoomDelta %= 120;
+        if (steps != 0) {
+            zoomMapBySteps(steps, wheelEvent->position().toPoint());
+        }
+        wheelEvent->accept();
+        return true;
+    }
+
+    return QMainWindow::eventFilter(watched, event);
+}
+
+void MainWindow::setMapZoomPreset(int zoomPercent) {
+    setMapZoom(zoomPercent, ui->mapView->viewport()->rect().center());
+}
+
+void MainWindow::zoomMapIn() { zoomMapBySteps(1, ui->mapView->viewport()->rect().center()); }
+
+void MainWindow::zoomMapOut() { zoomMapBySteps(-1, ui->mapView->viewport()->rect().center()); }
+
+void MainWindow::zoomMapBySteps(int steps, const QPoint& anchorPosition) {
+    setMapZoom(m_mapZoomPercent + steps * 10, anchorPosition);
+}
+
+void MainWindow::setMapZoom(int zoomPercent, const QPoint& anchorPosition) {
+    constexpr int minimumZoomPercent = 25;
+    constexpr int maximumZoomPercent = 400;
+    m_mapZoomPercent = qBound(minimumZoomPercent, zoomPercent, maximumZoomPercent);
+
+    QGraphicsView* mapView = ui->mapView;
+    QPointF scenePosition = mapView->mapToScene(anchorPosition);
+    QPoint viewportCenter = mapView->viewport()->rect().center();
+    double scale = m_mapZoomPercent / 100.0;
+
+    mapView->resetTransform();
+    mapView->scale(scale, scale);
+
+    QPointF centerScenePosition =
+            scenePosition - (QPointF(anchorPosition - viewportCenter) / scale);
+    mapView->centerOn(centerScenePosition);
+    ui->mapViewZoomLabel->setText(QString("%1%").arg(m_mapZoomPercent));
 }
 
 void MainWindow::showAssetCategory(const QString& categoryName) {

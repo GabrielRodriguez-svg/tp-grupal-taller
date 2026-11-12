@@ -6,6 +6,7 @@
 #include <QMainWindow>
 #include <QMap>
 #include <QPair>
+#include <QPoint>
 #include <QPropertyAnimation>
 #include <QString>
 
@@ -35,6 +36,9 @@ private slots:
     void animateAssetBrowser(int targetX, QEasingCurve::Type easing);
     void showAssetCategory(const QString& categoryName);
     void setTilesetZoom(int zoomPercent);
+    void setMapZoomPreset(int zoomPercent);
+    void zoomMapIn();
+    void zoomMapOut();
 
     void on_btnCategoryGround_clicked();
     void on_btnCategoryVegetation_clicked();
@@ -43,6 +47,9 @@ private slots:
 
 private:
     void displayCategorySpritesheets(const QString& categoryName);
+    void updateUIElementsGeometry();
+    void setMapZoom(int zoomPercent, const QPoint& anchorPosition);
+    void zoomMapBySteps(int steps, const QPoint& anchorPosition);
 
     using TilesetSource = QPair<QString, QString>;
     using TilesetRow = QList<TilesetSource>;
@@ -55,8 +62,11 @@ private:
     // Asset-browser state
     bool m_isAssetBrowserOpen;
     QString m_currentAssetCategory;
+    int m_mapZoomPercent;
+    int m_pendingWheelZoomDelta;
 
 protected:
+    bool eventFilter(QObject* watched, QEvent* event) override;
     void resizeEvent(QResizeEvent* event)
             override;  // Protected event called when window is resized manually
     void showEvent(QShowEvent* event)
