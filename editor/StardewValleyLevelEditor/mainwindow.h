@@ -64,6 +64,7 @@ private:
     QString m_currentAssetCategory;
     int m_mapZoomPercent;
     int m_pendingWheelZoomDelta;
+    bool m_hasCenteredMapView;
 
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override;

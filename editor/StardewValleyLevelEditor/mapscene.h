@@ -9,6 +9,7 @@
 #include <QJsonObject>
 #include <QPainter>
 #include <QPixmap>
+#include <QRectF>
 
 #include "globals.h"
 
@@ -38,6 +39,7 @@ protected:
 
 private:
     int currentLayer;
+    QRectF mapBounds() const;
 
     // Current brush variables
     QPixmap currentBrush;

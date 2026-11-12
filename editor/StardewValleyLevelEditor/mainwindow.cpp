@@ -17,13 +17,14 @@ MainWindow::MainWindow(QWidget* parent):
         QMainWindow(parent),
         ui(new Ui::MainWindow),
         m_mapZoomPercent(qRound(EditorConfig::UI_ZOOM * 100)),
-        m_pendingWheelZoomDelta(0) {
+        m_pendingWheelZoomDelta(0),
+        m_hasCenteredMapView(false) {
     ui->setupUi(this);
 
     // MapView
     m_mapScene = new MapScene(this);
     ui->mapView->setScene(m_mapScene);
-    ui->mapView->setAlignment(Qt::AlignLeft | Qt::AlignTop);
+    ui->mapView->setAlignment(Qt::AlignCenter);
     ui->mapView->setTransformationAnchor(QGraphicsView::NoAnchor);
     ui->mapView->viewport()->installEventFilter(this);
 
@@ -118,6 +119,13 @@ void MainWindow::showEvent(QShowEvent* event) {
     QMainWindow::showEvent(event);
 
     updateUIElementsGeometry();
+
+    // Initially center the map view on the map's center when the window is first shown
+    if (!m_hasCenteredMapView) {
+        ui->mapView->centerOn(EditorConfig::MAP_WIDTH * EditorConfig::TILE_SIZE / 2.0,
+                              EditorConfig::MAP_HEIGHT * EditorConfig::TILE_SIZE / 2.0);
+        m_hasCenteredMapView = true;
+    }
 
     if (!m_isAssetBrowserOpen) {
         int targetX = -ui->assetCategoryFrame->width();

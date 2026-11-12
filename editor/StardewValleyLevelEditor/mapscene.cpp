@@ -1,10 +1,16 @@
 #include "mapscene.h"
 
+#include <cmath>
 
 MapScene::MapScene(QObject* parent):
         QGraphicsScene(parent), currentLayer(0), currentBrushSrcX(-1), currentBrushSrcY(-1) {
-    setSceneRect(0, 0, EditorConfig::MAP_WIDTH * EditorConfig::TILE_SIZE,
-                 EditorConfig::MAP_HEIGHT * EditorConfig::TILE_SIZE);
+    QRectF bounds = mapBounds();
+    setSceneRect(bounds);  // Set the scene rectangle to match the map bounds
+}
+
+QRectF MapScene::mapBounds() const {
+    return QRectF(0, 0, EditorConfig::MAP_WIDTH * EditorConfig::TILE_SIZE,
+                  EditorConfig::MAP_HEIGHT * EditorConfig::TILE_SIZE);
 }
 
 void MapScene::setCurrentBrush(const QPixmap& brush, const int srcX, const int srcY,
@@ -44,8 +50,8 @@ void MapScene::paintTile(QPointF scenePos) {
     if (currentBrush.isNull())
         return;
 
-    int gridX = static_cast<int>(scenePos.x()) / EditorConfig::TILE_SIZE;
-    int gridY = static_cast<int>(scenePos.y()) / EditorConfig::TILE_SIZE;
+    int gridX = static_cast<int>(std::floor(scenePos.x() / EditorConfig::TILE_SIZE));
+    int gridY = static_cast<int>(std::floor(scenePos.y() / EditorConfig::TILE_SIZE));
 
     if (!checkGridBounds(gridX, gridY))
         return;
@@ -68,8 +74,8 @@ void MapScene::paintTile(QPointF scenePos) {
 }
 
 void MapScene::eraseTile(QPointF scenePos) {
-    int gridX = static_cast<int>(scenePos.x()) / EditorConfig::TILE_SIZE;
-    int gridY = static_cast<int>(scenePos.y()) / EditorConfig::TILE_SIZE;
+    int gridX = static_cast<int>(std::floor(scenePos.x() / EditorConfig::TILE_SIZE));
+    int gridY = static_cast<int>(std::floor(scenePos.y() / EditorConfig::TILE_SIZE));
 
     if (!checkGridBounds(gridX, gridY))
         return;
@@ -95,28 +101,56 @@ void MapScene::mouseMoveEvent(QGraphicsSceneMouseEvent* event) {
     QGraphicsScene::mouseMoveEvent(event);
 }
 
+/*
+QT Docs:
+void QGraphicsScene::drawForeground ( QPainter * painter, const QRectF & rect ) [virtual protected]
+Draws the foreground of the scene using painter, after the background and all items have been drawn.
+Reimplement this function to provide a custom foreground for the scene.
+
+All painting is done in scene coordinates. The rect parameter is the exposed rectangle.
+*/
+
 void MapScene::drawForeground(QPainter* painter, const QRectF& rect) {
+    QRectF mapRect = mapBounds();
+    QRectF gridRect = rect.intersected(mapRect);
+    if (gridRect.isEmpty()) {
+        return;
+    }
+
+    painter->save();
+    painter->setClipRect(mapRect);
+
     // Pencil for grid lines
     QPen pen(QColor(255, 255, 255, 60));
     pen.setWidth(0);
     painter->setPen(pen);
 
-    int left = int(rect.left()) - (int(rect.left()) % EditorConfig::TILE_SIZE);
-    int top = int(rect.top()) - (int(rect.top()) % EditorConfig::TILE_SIZE);
+    int left = static_cast<int>(gridRect.left()) -
+               (static_cast<int>(gridRect.left()) % EditorConfig::TILE_SIZE);
+    int top = static_cast<int>(gridRect.top()) -
+              (static_cast<int>(gridRect.top()) % EditorConfig::TILE_SIZE);
 
     // Vertical lines
-    for (int x = left; x < rect.right(); x += EditorConfig::TILE_SIZE) {
-        painter->drawLine(x, rect.top(), x, rect.bottom());
+    for (int x = left; x <= gridRect.right() && x <= mapRect.right();
+         x += EditorConfig::TILE_SIZE) {
+        painter->drawLine(x, gridRect.top(), x, gridRect.bottom());
     }
 
     // Horizontal lines
-    for (int y = top; y < rect.bottom(); y += EditorConfig::TILE_SIZE) {
-        painter->drawLine(rect.left(), y, rect.right(), y);
+    for (int y = top; y <= gridRect.bottom() && y <= mapRect.bottom();
+         y += EditorConfig::TILE_SIZE) {
+        painter->drawLine(gridRect.left(), y, gridRect.right(), y);
     }
+
+    painter->restore();
 }
 
 void MapScene::drawBackground(QPainter* painter, const QRectF& rect) {
-    painter->fillRect(rect, Qt::gray);
+    QRectF mapRect = mapBounds();
+    painter->fillRect(rect,
+                      QColor(70, 70, 70));  // Fill the entire background with a dark gray color
+    painter->fillRect(rect.intersected(mapRect),
+                      Qt::gray);  // Fill the map area with a lighter gray color
 }
 
 QJsonDocument MapScene::generateMapJson() const {
