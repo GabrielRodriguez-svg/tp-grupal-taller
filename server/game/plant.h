@@ -1,14 +1,15 @@
 #ifndef __PLANT_H__
 #define __PLANT_H__
 
-#include "crop.h"
 #include <optional>
+
+#include "crop_data.h"
 
 // mas adelante decidimos la herencia
 class Plant {
 private:
 
-    Crop crop;
+    CropData crop;
     int times_watered_today = 0;
     int days_grown = 0;  // cuenta dias de crecimiento efectivo, los dias en los que se cumplió con el riego
     int lost_water = 0;
@@ -20,7 +21,7 @@ private:
 
 public:
 
-    explicit Plant(const Crop& crop);
+    explicit Plant(const CropData& crop);
     int get_lost_water() const;
     bool ready_to_harvest() const;
     void advance_day();

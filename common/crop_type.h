@@ -4,7 +4,12 @@
 #include <cstdint>
 
 
-enum class CropType : uint8_t { Strawberry, Onion, Potato, Pumpkin };
+enum class CropType : uint8_t { 
+    STRAWBERRY = 0x00, 
+    GREEN_ONION = 0x01, 
+    POTATO = 0x02, 
+    PUMPKIN = 0x03 
+};
 
 
 #endif

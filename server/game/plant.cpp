@@ -3,7 +3,7 @@
 
 #include <algorithm>
 
-Plant::Plant(const Crop& crop): crop(crop) {}
+Plant::Plant(const CropData& crop): crop(crop) {}
 
 int Plant::get_lost_water() const {
     return lost_water;
