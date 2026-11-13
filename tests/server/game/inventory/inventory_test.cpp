@@ -4,11 +4,10 @@
 #include <memory>
 #include <vector>
 
-//#include "gmock/gmock.h"
-#include "../../../../server/game/inventory/item/crop/crop_type.h"
+#include "../../../../common/protocol/inventory/crop_type.h"
+#include "../../../../common/protocol/inventory/item_type.h"
+#include "../../../../common/protocol/inventory/tool_type.h"
 #include "../../../../server/game/inventory/item/item.h"
-#include "../../../../server/game/inventory/item/item_type.h"
-#include "../../../../server/game/inventory/item/tool/tool_type.h"
 #include "gmock/gmock.h"
 #include "gtest/gtest.h"
 #include "item/fake_item.h"
@@ -16,9 +15,6 @@
 
 using ::testing::_;
 using ::testing::Return;
-
-using ::ItemTest::FakeItem;
-// using ::ItemTest::MockItem;
 
 namespace {
 

@@ -4,7 +4,13 @@
 #include <cstdint>
 
 
-enum class Quality : uint8_t { Base, Good, Excellent, Incredible, Perfect };
+enum class Quality : uint8_t {
+    Base = 0x00,
+    Good = 0x01,
+    Excellent = 0x02,
+    Incredible = 0x03,
+    Perfect = 0x04
+};
 
 
 constexpr double quality_multiplier(Quality quality) {

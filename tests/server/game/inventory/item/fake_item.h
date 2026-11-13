@@ -8,7 +8,6 @@
 
 #include "../../../../../server/game/inventory/item/item.h"
 
-namespace ItemTest {
 class FakeItem: public Item {
 private:
     ItemType type_;
@@ -29,6 +28,5 @@ public:
     bool use(Context&) override { return false; }
     std::unique_ptr<Item> clone() const override { return std::make_unique<FakeItem>(*this); }
 };
-}  // namespace ItemTest
 
 #endif  // __FAKE_ITEM_H__

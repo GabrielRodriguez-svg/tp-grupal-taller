@@ -1,8 +1,8 @@
 #include <gtest/gtest.h>
 
-#include "common/constants.h"
-#include "server/game/crop_data.h"
-#include "server/game/plant.h"
+#include "../../../common/constants.h"
+#include "../../../server/game/plant/crop_data.h"
+#include "../../../server/game/plant/plant.h"
 
 namespace {
 
@@ -20,7 +20,7 @@ void water_and_advance(Plant& plant, int day, int waterings_per_day) {
     plant.advance_day();
 }
 
-}
+}  // namespace
 
 TEST(CropTable, StrawberryMatchesSpec) {
     CropData strawberry = crop_data(CropType::STRAWBERRY);
@@ -91,7 +91,7 @@ TEST(CropCycle, OnionWateredForOneDayIsNotReady) {
 }
 
 TEST(CropCycle, OnionWateredTwiceADayNeverGrowsAndLosesOnePerDay) {
-    CropData onion = crop_data(CropType::GREEN_ONION);    // cebolla -> ventanas de 400 minutos
+    CropData onion = crop_data(CropType::GREEN_ONION);  // cebolla -> ventanas de 400 minutos
     Plant plant(onion);
     for (int day = 0; day < 5; day++) {
         EXPECT_TRUE(plant.water(day * DAY_LENGTH_MINUTES));

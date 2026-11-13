@@ -1,10 +1,10 @@
 #ifndef __CROP_H__
 #define __CROP_H__
 
-#include "../../../../common/quality.h"
-#include "../item.h"
 
-#include "crop_type.h"
+#include "../../../../../common/protocol/inventory/crop_type.h"
+#include "../../../../../common/protocol/inventory/quality.h"
+#include "../item.h"
 
 class Crop: public Item {
 private:

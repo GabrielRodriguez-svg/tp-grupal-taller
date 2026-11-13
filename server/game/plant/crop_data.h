@@ -1,7 +1,7 @@
 #ifndef __CROP_DATA_H__
 #define __CROP_DATA_H__
 
-#include "../../common/crop_type.h"
+#include "../../../common/protocol/inventory/crop_type.h"
 
 
 struct CropData {
@@ -25,4 +25,4 @@ constexpr CropData crop_data(CropType type) {
     return CropData{0, 0, 0};  // caso invalido
 }
 
-#endif // __CROP_DATA_H__
+#endif  // __CROP_DATA_H__

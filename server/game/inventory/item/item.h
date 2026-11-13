@@ -3,11 +3,10 @@
 
 #include <memory>
 
-#include "../../../../common/quality.h"
+#include "../../../../common/protocol/inventory/item_info.h"
+#include "../../../../common/protocol/inventory/item_type.h"
+#include "../../../../common/protocol/inventory/quality.h"
 #include "../../context.h"
-
-#include "item_info.h"
-#include "item_type.h"
 
 class Item {
 public:
