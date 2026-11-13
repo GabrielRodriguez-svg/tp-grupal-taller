@@ -6,7 +6,7 @@
 enum class CropType : uint8_t {
     STRAWBERRY = 0x00,
     GREEN_ONION = 0x01,
-    POTATOE = 0x02,
+    POTATO = 0x02,
     PUMPKIN = 0x03
 };
 
