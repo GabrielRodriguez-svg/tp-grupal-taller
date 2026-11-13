@@ -15,9 +15,11 @@ target_sources(taller_client
     image_button.cpp
     load_game_window.cpp
     lobby_frame.cpp
+    lobby_status.cpp
     lobby_window.cpp
     lobby.cpp
     main_menu_window.cpp
+    new_game_window.cpp
     option_selector.cpp
     receiver.cpp
     saved_games.cpp
@@ -42,9 +44,11 @@ target_sources(taller_client
     image_button.h
     load_game_window.h
     lobby_frame.h
+    lobby_status.h
     lobby_window.h
     lobby.h
     main_menu_window.h
+    new_game_window.h
     option_selector.h
     receiver.h
     saved_games.h

@@ -1,6 +1,7 @@
 #include "lobby.h"
 
 #include <QMessageBox>
+#include <memory>
 #include <string>
 #include <utility>
 #include <vector>
@@ -16,6 +17,7 @@ Lobby::Lobby():
         code_overlay(new CodeOverlay(&frame)),
         connect_page(new ConnectWindow()),
         main_menu(new MainMenuWindow()),
+        new_game_page(new NewGameWindow()),
         game_list_page(new GameListWindow()),
         load_game_page(new LoadGameWindow()),
         character_page(new CharacterWindow()),
@@ -25,6 +27,7 @@ Lobby::Lobby():
         connect_task() {
     frame.add_page(connect_page);
     frame.add_page(main_menu);
+    frame.add_page(new_game_page);
     frame.add_page(game_list_page);
     frame.add_page(load_game_page);
     frame.add_page(character_page);
@@ -37,6 +40,9 @@ Lobby::Lobby():
             &Lobby::on_list_games_requested);
     connect(main_menu, &MainMenuWindow::join_with_code_requested, code_overlay, &CodeOverlay::open);
     connect(code_overlay, &CodeOverlay::code_submitted, this, &Lobby::on_code_submitted);
+
+    connect(new_game_page, &NewGameWindow::back_requested, this, &Lobby::on_back_to_menu_requested);
+    connect(new_game_page, &NewGameWindow::new_game_confirmed, this, &Lobby::on_new_game_confirmed);
 
     connect(game_list_page, &GameListWindow::refresh_requested, this,
             &Lobby::on_list_games_requested);
@@ -99,9 +105,11 @@ void Lobby::on_connect_finished() {
 }
 
 void Lobby::on_new_game_requested() {
-    character_mode = CharacterWindow::Mode::NEW_GAME;
-    character_page->set_mode(character_mode);
-    frame.show_page(character_page);
+    // TODO (server): pedir LIST_MAPS
+    const std::vector<MapInfo> maps = {{1, "Granja"}, {2, "Bosque"}, {3, "Playa"}};
+    new_game_page->set_maps(maps);
+    new_game_page->reset();
+    frame.show_page(new_game_page);
 }
 
 void Lobby::on_load_game_requested() {
@@ -139,7 +147,11 @@ void Lobby::on_load_game_selected(uint32_t game_id) {
 void Lobby::on_character_confirmed(const QString& name, const Appearance& appearance) {
     // TODO (server): enviar CREATE_GAME o JOIN_GAME segun character_mode
     QString action = "Crear partida";
-    if (character_mode == CharacterWindow::Mode::JOIN_GAME) {
+    if (character_mode == CharacterWindow::NEW_GAME) {
+        action +=
+                QString("\nPartida: %1\nMapa (id): %2").arg(pending_game_name).arg(pending_map_id);
+    }
+    if (character_mode == CharacterWindow::JOIN_GAME) {
         action = QString("Unirse con el codigo %1").arg(pending_code);
     }
     QMessageBox::information(
@@ -158,3 +170,12 @@ void Lobby::on_character_back_requested() {
 }
 
 void Lobby::on_back_to_menu_requested() { frame.show_page(main_menu); }
+
+void Lobby::on_new_game_confirmed(const QString& game_name, uint16_t map_id) {
+    pending_game_name = game_name;
+    pending_map_id = map_id;
+    character_mode = CharacterWindow::NEW_GAME;
+    character_page->set_mode(character_mode);
+    character_return_page = new_game_page;
+    frame.show_page(character_page);
+}

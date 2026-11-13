@@ -11,6 +11,7 @@
 #include "connect_task.h"
 #include "connection.h"
 #include "lobby_frame.h"
+#include "new_game_window.h"
 #include "saved_games.h"
 
 class ConnectWindow;
@@ -28,11 +29,14 @@ private:
     CodeOverlay* code_overlay;
     ConnectWindow* connect_page;
     MainMenuWindow* main_menu;
+    NewGameWindow* new_game_page;
     GameListWindow* game_list_page;
     LoadGameWindow* load_game_page;
     CharacterWindow* character_page;
     CharacterWindow::Mode character_mode;
     QString pending_code;
+    QString pending_game_name;
+    uint16_t pending_map_id = 0;
     QWidget* character_return_page = nullptr;
     SavedGames saved_games;
     std::unique_ptr<ConnectTask> connect_task;
@@ -45,6 +49,8 @@ private slots:
     void on_new_game_requested();
     void on_load_game_requested();
     void on_list_games_requested();
+
+    void on_new_game_confirmed(const QString& game_name, uint16_t map_id);
 
     void on_code_submitted(const QString& code);
     void on_load_game_selected(uint32_t game_id);
