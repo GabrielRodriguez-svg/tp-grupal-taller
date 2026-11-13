@@ -8,9 +8,9 @@ class Printer {
 public:
     Printer();
 
-    void print_stdout(const std::string& line);
+    void stdout(const std::string& line);
 
-    void print_stderr(const std::string& line);
+    void stderr(const std::string& line);
 
     Printer(const Printer&) = delete;
     Printer& operator=(const Printer&) = delete;

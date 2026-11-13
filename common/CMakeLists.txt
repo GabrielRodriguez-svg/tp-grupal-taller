@@ -1,31 +1,18 @@
+# target_sources(taller_common
+#     PRIVATE
+#     # .cpp files
+#     main.cpp
+#     PUBLIC
+#     # .h files
+#     constants.h
+#     )
+
 target_sources(taller_common
     PRIVATE
     # .cpp files
-    input.cpp
     liberror.cpp
-    printer.cpp
-    protocol.cpp
-    resolver.cpp
     resolvererror.cpp
-    socket.cpp
     PUBLIC
     # .h files
-    code.h
     constants.h
-    game_id.h
-    game_requirements.h
-    input.h
-    liberror.h
-    player_id.h
-    printer.h
-    protocol.h
-    queue.h
-    request.h
-    resolver.h
-    resolvererror.h
-    snapshot.h
-    socket_closed_error.h
-    socket.h
-    thread.h
-    zone_id.h
     )

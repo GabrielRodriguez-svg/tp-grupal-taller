@@ -3,8 +3,6 @@
 
 #include <cstdint>
 
-// esto es provisional --> se va a tener que cambiar
-
 enum class Type : uint8_t {
     create = 0x01,
     join = 0x02,
