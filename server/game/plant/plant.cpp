@@ -1,0 +1,85 @@
+#include "plant.h"
+
+Plant::Plant(const CropData& crop): crop(crop) {}
+
+int Plant::get_lost_water() const { return lost_water; }
+
+int Plant::calculate_open_windows(int day_minutes_elapsed) const {
+
+    if (crop.water_per_day <= 0) {
+        return 0;
+    }
+
+    int window_length =
+            DAY_LENGTH_MINUTES / crop.water_per_day;  // ventana de cada cuanto tiene que ser regada
+    int open_windows = std::min(day_minutes_elapsed / window_length + 1, crop.water_per_day);
+    return open_windows;
+}
+
+bool Plant::ready_to_harvest() const { return days_grown >= crop.days_to_harvest; }
+
+void Plant::advance_day() {
+
+    int missed_waterings = std::max(0, crop.water_per_day - times_watered_today);
+
+    lost_water += missed_waterings;
+
+    if (missed_waterings == 0) {
+        days_grown += 1;
+    }
+
+    times_watered_today = 0;
+    day_start += DAY_LENGTH_MINUTES;
+
+    if (!ready_since.has_value() && ready_to_harvest()) {
+        ready_since = day_start;
+    }
+}
+
+bool Plant::needs_water(int now) const {
+
+    int day_minutes_elapsed = now - day_start;  // minutos desde que empezo el día
+
+    // por si now es anterior al day start
+    if (day_minutes_elapsed < 0) {
+        return false;
+    }
+
+    int open_windows = calculate_open_windows(day_minutes_elapsed);
+
+    return times_watered_today < open_windows;
+}
+
+bool Plant::water(int now) {
+    if (!needs_water(now)) {
+        return false;
+    }
+
+    int window_length = DAY_LENGTH_MINUTES / crop.water_per_day;
+    int current_window_start = day_start + times_watered_today * window_length;
+    water_delay += (now - current_window_start);
+
+    times_watered_today += 1;
+    return true;
+}
+
+int Plant::get_water_delay() const { return water_delay; }
+
+std::optional<int> Plant::get_ready_since() const { return ready_since; }
+
+int Plant::growth_stage() const {
+    // cada cultivo tiene 6 sprites de crecimiento, menos la papa que tiene 7
+    // mandamos etapa de 0 a 5 para que el cliente pueda dibujar el sprite correspondiente
+
+    if (ready_to_harvest()) {
+        return GROWTH_STAGES - 1;
+    }
+
+    int waterings_per_day = std::max(1, crop.water_per_day);
+    int progress = days_grown * waterings_per_day + times_watered_today;
+    int total = crop.days_to_harvest * waterings_per_day;
+
+    int stage = progress * (GROWTH_STAGES - 1) / total;
+
+    return std::min(stage, GROWTH_STAGES - 2);
+}

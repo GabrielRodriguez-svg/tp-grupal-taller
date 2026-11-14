@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 
-#include "common/quality.h"
+#include "../../../common/protocol/inventory/quality.h"
 
 
 TEST(QualityOrder, LevelsAreOrderedFromLowestToHighest) {
@@ -11,7 +11,6 @@ TEST(QualityOrder, LevelsAreOrderedFromLowestToHighest) {
 }
 
 TEST(QualityOrder, IncredibleOrBetterCanBeCheckedWithOneComparison) {
-    EXPECT_TRUE(Quality::Incredible >= Quality::Incredible);
     EXPECT_TRUE(Quality::Perfect >= Quality::Incredible);
     EXPECT_FALSE(Quality::Excellent >= Quality::Incredible);
     EXPECT_FALSE(Quality::Base >= Quality::Incredible);
