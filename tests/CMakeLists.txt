@@ -4,6 +4,7 @@ target_sources(taller_tests
 
     common/protocol/test_quality.cpp
     common/protocol/test_crop.cpp
+    common/loader/loader_test.cpp
     server/game/inventory/inventory_test.cpp
     server/game/plant/test_plant.cpp
 
