@@ -3,21 +3,18 @@
 
 #include <cstdint>
 
+#include "../../../../../common/protocol/inventory/item_type.h"
+#include "../../../../../common/protocol/inventory/seed_type.h"
 #include "../item.h"
-#include "../item_type.h"
-
-#include "seed_type.h"
 
 class Seed: public Item {
 private:
     SeedType seed_type;
     ItemType item_type = ItemType::SEED;
     Quality quality = Quality::Base;
-    uint8_t water_per_day;
-    uint8_t days_to_harvest;
 
 public:
-    explicit Seed(SeedType seed_type, uint8_t water_per_day, uint8_t days_to_harvest);
+    explicit Seed(SeedType seed_type);
 
     SeedType get_seed_type() const;
 
