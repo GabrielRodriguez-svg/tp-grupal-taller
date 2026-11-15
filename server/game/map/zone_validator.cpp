@@ -2,8 +2,8 @@
 
 #include <stdexcept>
 
-#include "tile_type.h"
-#include "zone_type.h"
+#include "../../../common/map/tile_type.h"
+#include "../../../common/map/zone_type.h"
 
 
 bool ZoneValidator::is_valid(const Zone& zone) const {
