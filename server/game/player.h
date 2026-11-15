@@ -5,11 +5,11 @@
 #include <string>
 
 #include "appearance.h"
-#include "position.h"
+// #include "position.h"
 
 class Player {
 private:
-    Position position;
+    // Position position;
     Appearance appearance;
     std::string name;
 

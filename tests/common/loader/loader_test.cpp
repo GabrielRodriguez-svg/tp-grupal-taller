@@ -100,15 +100,11 @@ std::string map_json(int id, const std::string& name, const std::vector<std::str
            join(zones) + "]}";
 }
 
-/*
-    Base común: cada test trabaja en un directorio temporal propio, donde escribe los
-    archivos que necesita. Se borra solo al terminar.
-*/
 class LoaderTest: public ::testing::Test {
 protected:
     fs::path dir;
     JsonManager json_manager;
-    Printer printer;  // AJUSTAR: si tu Printer necesita argumentos de construcción
+    Printer printer;
 
     void SetUp() override {
         const auto* info = ::testing::UnitTest::GetInstance()->current_test_info();
@@ -157,7 +153,7 @@ TEST_F(ZoneLoaderTest, ALoadedZoneKeepsItsTypeAndDimensions) {
 
     ASSERT_TRUE(zone.has_value());
     EXPECT_EQ(zone->get_type(), ZoneType::FARM);
-    EXPECT_EQ(zone->get_dimensions().get_width(), 4u);  // AJUSTAR nombres de Dimension
+    EXPECT_EQ(zone->get_dimensions().get_width(), 4u);
     EXPECT_EQ(zone->get_dimensions().get_height(), 3u);
 }
 
@@ -318,7 +314,6 @@ TEST_F(ZoneLoaderTest, DISABLED_ATriggerOutsideTheZoneIsRejected) {
 }
 
 TEST_F(ZoneLoaderTest, DISABLED_TwoTriggersOnTheSamePositionAreRejected) {
-    // hoy insert_or_assign pisa el primero en silencio
     EXPECT_FALSE(load(zone_json(FARM, 10, 8,
                                 {subzone_json(0, {layer_json(GROUND, rows_with(10, 8, GRASS))},
                                               {trigger_json(2, 2, HOUSE, 0, 1, 1),
@@ -441,7 +436,6 @@ TEST_F(MapLoaderTest, DISABLED_AMapWithNoZonesIsRejected) {
 }
 
 TEST_F(MapLoaderTest, DISABLED_AMapIdThatDoesNotFitInAMapIdIsRejected) {
-    // el loader lee uint16_t, pero MapID es uint8_t: 300 se trunca en silencio
     write("farm.json", simple_zone(FARM));
 
     EXPECT_FALSE(load(map_json(300, "Valle", {"farm.json"})).has_value());
