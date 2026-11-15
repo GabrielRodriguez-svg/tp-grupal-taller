@@ -35,9 +35,10 @@ public:
 
     const SubZone& get_subzone(const SubzoneID& subzone_id) const;
 
-    const Tile& get_tile(const LayerType type, const uint32_t x, const uint32_t y) const;
+    const Tile& get_tile(const SubzoneID& subzone_id, const LayerType type, const uint32_t x,
+                         const uint32_t y) const;
 
-    bool has_element(const TileType& tile_type) const;
+    // bool has_element(const TileType& tile_type) const;
 };
 
 #endif  // __ZONE_H__

@@ -29,7 +29,7 @@ public:
 
     std::optional<GameMap> load_map(const filesystem::path& map_path);
 
-    ~MapLoader();
+    ~MapLoader() = default;
 };
 
 #endif  // __MAP_LOADER_H__

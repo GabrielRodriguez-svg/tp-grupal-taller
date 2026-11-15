@@ -3,16 +3,16 @@
 
 #include <cstdint>
 
-#include "../../server/game/position.h"
+#include "../../server/game/map/position.h"
 #include "../map/zone_type.h"
 
 using SubzoneID = uint8_t;
 
 class TriggerTarget {
 private:
-    const ZoneType zone;
-    const SubzoneID subzone;
-    const Position pos;
+    ZoneType zone;
+    SubzoneID subzone;
+    Position pos;
 
 public:
     TriggerTarget(const ZoneType& zone, const SubzoneID& subzone, const uint32_t x_pos,

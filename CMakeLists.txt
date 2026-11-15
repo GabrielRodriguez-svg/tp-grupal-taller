@@ -17,8 +17,8 @@ project(taller_tp
     )
 
 option(TALLER_TESTS "Enable / disable tests." OFF)
-option(TALLER_CLIENT "Enable / disable client program." ON)
-option(TALLER_SERVER "Enable / disable server program." OFF)
+option(TALLER_CLIENT "Enable / disable client program." OFF)
+option(TALLER_SERVER "Enable / disable server program." ON)
 option(TALLER_EDITOR "Enable / disable editor program." OFF)
 option(TALLER_MAKE_WARNINGS_AS_ERRORS "Enable / disable warnings as errors." OFF)
 
@@ -27,10 +27,14 @@ message(CMAKE_CXX_COMPILER_ID="${CMAKE_CXX_COMPILER_ID}")
 # Define target: lib common between client, server and editor programs
 # HEY TODO XXX: change the name to something that you like
 add_library(taller_common STATIC)
+add_library(taller_server_lib STATIC)
+
+
 
 # add the source files that make the lib
 # HEY!! TODO XXX: add more subfolders here
 add_subdirectory(common/)
+add_subdirectory(server/)
 
 
 # set compiler warnings to the targets
@@ -41,6 +45,9 @@ set_project_warnings(taller_common ${TALLER_MAKE_WARNINGS_AS_ERRORS} FALSE)
 # Make this PUBLIC so any dependant linking lib will inherit this
 # location (so our dependants will not have to explicitly request this)
 target_include_directories(taller_common PUBLIC .)
+target_include_directories(taller_server_lib PUBLIC .)
+
+
 
 # HEY!! TODO XXX: you need to install some runtime and dev libraries *before*
 # compiling the client/editor code.
@@ -123,7 +130,7 @@ endif()
 
 if(TALLER_SERVER)
     # HEY!! TODO XXX: Change the name of the executable to the one you like!
-    add_executable(taller_server)
+    add_executable(taller_server server/main.cpp)
 
     # Make them depend on taller_common lib
     add_dependencies(taller_server taller_common)
@@ -135,7 +142,7 @@ if(TALLER_SERVER)
     set_project_warnings(taller_server ${TALLER_MAKE_WARNINGS_AS_ERRORS} FALSE)
 
     # Link the taller_common lib target
-    target_link_libraries(taller_server taller_common)
+    target_link_libraries(taller_server taller_common taller_server_lib)
 endif()
 
 if(TALLER_EDITOR)
@@ -182,7 +189,7 @@ if(TALLER_TESTS)
 
     # HEY!! TODO XXX: I'm assuming that the code under testing is in taller_common
     # Change this if you have to.
-    add_dependencies(taller_tests taller_common)
+    add_dependencies(taller_tests taller_common taller_server_lib)
 
     # Say where to find the xoz headers
     # HEY!! TODO XXX: add more subfolders here
@@ -206,6 +213,8 @@ if(TALLER_TESTS)
     # Change this if you have to.
     target_link_libraries(taller_tests
         taller_common
+        taller_server_lib
         GTest::gtest_main
+        GTest::gmock
     )
 endif()

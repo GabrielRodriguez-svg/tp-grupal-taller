@@ -3,7 +3,6 @@
   "type": 0,
   "width": 40,
   "height": 30,
-  "tile_size": 16,
   "subzones": [
     {
       "subzone": 0,
@@ -115,10 +114,10 @@
         }
       ],
       "triggers": [
-        {"x":8,"y":6,"to":{"type":1,"level":0,"x":7,"y":10}},
-        {"x":39,"y":13,"to":{"type":2,"level":0,"x":1,"y":13}},
-        {"x":39,"y":14,"to":{"type":2,"level":0,"x":1,"y":14}},
-        {"x":39,"y":15,"to":{"type":2,"level":0,"x":1,"y":15}}
+        {"x":8,"y":6,"to":{"type":1,"subzone":0,"x":7,"y":10}},
+        {"x":39,"y":13,"to":{"type":2,"subzone":0,"x":1,"y":13}},
+        {"x":39,"y":14,"to":{"type":2,"subzone":0,"x":1,"y":14}},
+        {"x":39,"y":15,"to":{"type":2,"subzone":0,"x":1,"y":15}}
       ]
     }
   ]
