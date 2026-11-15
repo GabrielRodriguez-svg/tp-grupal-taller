@@ -1,5 +1,7 @@
 #include "plant.h"
 
+#include <optional>
+
 Plant::Plant(const CropData& crop): crop(crop) {}
 
 int Plant::get_lost_water() const { return lost_water; }
@@ -82,4 +84,13 @@ int Plant::growth_stage() const {
     int stage = progress * (GROWTH_STAGES - 1) / total;
 
     return std::min(stage, GROWTH_STAGES - 2);
+}
+
+
+std::optional<Crop> Plant::harvest() {
+    if (!ready_to_harvest()) {
+        return std::nullopt;
+    }
+    // luego cambiar a la calidad correcta
+    return Crop(type, Quality::Base);
 }

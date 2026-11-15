@@ -3,17 +3,18 @@
 
 #include <cstdint>
 
+// guarda la posición en tiles
 class Position {
 private:
-    const uint32_t x;
-    const uint32_t y;
+    const float x;
+    const float y;
 
 public:
-    Position(const uint32_t x, const uint32_t y);
+    Position(const float x, const float y);
 
-    uint32_t get_x() const;
+    float get_x() const;
 
-    uint32_t get_y() const;
+    float get_y() const;
 
     bool operator==(const Position& other) const;
 

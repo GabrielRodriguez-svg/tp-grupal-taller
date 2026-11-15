@@ -2,6 +2,8 @@
 #define __CROP_H__
 
 
+#include <memory>
+
 #include "../../../../../common/protocol/inventory/crop_type.h"
 #include "../../../../../common/protocol/inventory/quality.h"
 #include "../item.h"
@@ -22,6 +24,10 @@ public:
     ItemInfo get_info() const override;
 
     Quality get_quality() const override;
+
+    bool use(Context& context) override;
+
+    std::unique_ptr<Item> clone() const override;
 };
 
 #endif  // __CROP_H__
