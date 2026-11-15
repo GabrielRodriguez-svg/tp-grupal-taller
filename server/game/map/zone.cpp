@@ -8,6 +8,17 @@ ZoneType Zone::get_type() const { return type; }
 
 const Dimension& Zone::get_dimensions() const { return dimensions; }
 
+const SubZone& Zone::get_subzone(const SubzoneID& subzone_id) const {
+    return subzones.at(subzone_id);
+}
+
+const Tile& Zone::get_tile(const SubzoneID& id, const LayerType layer_type, const uint32_t x,
+                           const uint32_t y) const {
+    return subzones.at(id)
+            .get_layer(layer_type)
+            .get_tile(static_cast<size_t>(y) * dimensions.get_width() + x);
+}
+
 // const Layer& Zone::get_layer(const LayerType type) const { return manager.get_layer(type); }
 
 // const Tile& Zone::get_tile(const LayerType layer_type, const uint32_t x, const uint32_t y) const

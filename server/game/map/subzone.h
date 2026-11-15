@@ -2,6 +2,7 @@
 #define __SUBZONE_H__
 
 #include <map>
+#include <utility>
 
 #include "../../../common/loader/trigger_target.h"
 #include "../../../common/map/layer_type.h"
