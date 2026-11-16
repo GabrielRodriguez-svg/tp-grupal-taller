@@ -5,8 +5,10 @@
 #include <cstdint>
 #include <vector>
 
+#include "../common/constants.h"
+
 struct SavedGame {
-    uint32_t game_id;
+    GameID game_id;
     uint8_t player_id;
 };
 
@@ -23,7 +25,7 @@ public:
     std::vector<SavedGame> load() const;
 
     bool add(const SavedGame& game);
-    bool remove(uint32_t game_id);
+    bool remove(GameID game_id);
 };
 
 #endif  // CLIENT_SAVED_GAMES_H_

@@ -2,11 +2,11 @@
 #define CLIENT_NEW_GAME_WINDOW_H_
 
 #include <QString>
-#include <cstdint>
 #include <vector>
 
+#include "../common/map/map_info.h"
+
 #include "lobby_window.h"
-#include "map_info.h"
 
 class ImageButton;
 class QLineEdit;
@@ -30,7 +30,7 @@ public:
     void reset();
 
 signals:
-    void new_game_confirmed(const QString& game_name, uint16_t map_id);
+    void new_game_confirmed(const QString& game_name, MapID map_id);
 };
 
 #endif  // CLIENT_NEW_GAME_WINDOW_H_

@@ -3,12 +3,14 @@
 #include <QLineEdit>
 #include <QVBoxLayout>
 
+#include "../common/constants.h"
+
 #include "image_button.h"
 
 namespace {
 constexpr int FIELD_WIDTH = 240;
 constexpr int INPUT_HEIGHT = 48;
-constexpr int BUTTON_WIDTH = 92;
+constexpr int BUTTON_WIDTH = 240;
 constexpr int BUTTON_HEIGHT = 64;
 constexpr int LOGO_FORM_SPACING = 14;
 constexpr int FORM_SPACING = 10;
@@ -17,15 +19,18 @@ constexpr int BUTTON_TOP_SPACING = 14;
 
 ConnectWindow::ConnectWindow(QWidget* parent):
         LobbyWindow(parent),
-        host_input(new QLineEdit("localhost", this)),
-        port_input(new QLineEdit("8080", this)),
+        host_input(new QLineEdit(this)),
+        port_input(new QLineEdit(this)),
         connect_button(new ImageButton(":/button.png", "OK", this)) {
     QVBoxLayout* inner = build_panel();
 
     host_input->setFixedSize(FIELD_WIDTH, INPUT_HEIGHT);
     host_input->setAlignment(Qt::AlignCenter);
+    host_input->setText(
+            QString::fromUtf8(DIRECCION.data(), static_cast<qsizetype>(DIRECCION.size())));
     port_input->setFixedSize(FIELD_WIDTH, INPUT_HEIGHT);
     port_input->setAlignment(Qt::AlignCenter);
+    port_input->setText(QString::fromUtf8(PUERTO.data(), static_cast<qsizetype>(PUERTO.size())));
     connect_button->setFixedSize(BUTTON_WIDTH, BUTTON_HEIGHT);
 
     inner->addSpacing(LOGO_FORM_SPACING);
@@ -44,5 +49,5 @@ void ConnectWindow::set_busy(bool busy) {
     host_input->setEnabled(!busy);
     port_input->setEnabled(!busy);
     connect_button->setEnabled(!busy);
-    connect_button->setText(busy ? "CONECTANDO..." : "CONECTARSE");
+    connect_button->setText(busy ? "CONECTANDO..." : "OK");
 }

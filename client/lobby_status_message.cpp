@@ -1,4 +1,4 @@
-#include "lobby_status.h"
+#include "lobby_status_message.h"
 
 QString lobby_status_message(LobbyStatus status) {
     switch (status) {
@@ -23,6 +23,5 @@ QString lobby_status_message(LobbyStatus status) {
         case LobbyStatus::INVALID_OPERATION:
             return "Error interno: el servidor no reconocio la operacion.";
     }
-
     return QString("Error desconocido del servidor (codigo %1).").arg(static_cast<int>(status));
 }

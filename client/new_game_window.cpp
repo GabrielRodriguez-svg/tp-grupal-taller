@@ -115,5 +115,5 @@ void NewGameWindow::submit() {
     }
     const QListWidgetItem* item = map_list->selectedItems().first();
     emit new_game_confirmed(name_input->text().trimmed(),
-                            static_cast<uint16_t>(item->data(Qt::UserRole).toUInt()));
+                            static_cast<MapID>(item->data(Qt::UserRole).toUInt()));
 }

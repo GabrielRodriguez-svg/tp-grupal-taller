@@ -43,7 +43,7 @@ std::vector<SavedGame> SavedGames::load() const {
         if (!object.contains(GAME_ID_KEY)) {
             continue;
         }
-        games.push_back({static_cast<uint32_t>(object[GAME_ID_KEY].toDouble()),
+        games.push_back({static_cast<GameID>(object[GAME_ID_KEY].toDouble()),
                          static_cast<uint8_t>(object[PLAYER_ID_KEY].toInt())});
     }
     return games;
@@ -82,7 +82,7 @@ bool SavedGames::add(const SavedGame& game) {
     return save(games);
 }
 
-bool SavedGames::remove(uint32_t game_id) {
+bool SavedGames::remove(GameID game_id) {
     std::vector<SavedGame> games = load();
     games.erase(
             std::remove_if(games.begin(), games.end(),

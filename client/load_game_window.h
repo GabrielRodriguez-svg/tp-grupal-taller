@@ -18,7 +18,7 @@ private:
     ImageButton* load_button;
 
 signals:
-    void load_requested(uint32_t game_id);
+    void load_requested(GameID game_id);
 
 public:
     explicit LoadGameWindow(QWidget* parent = nullptr);

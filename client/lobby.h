@@ -6,6 +6,8 @@
 #include <cstdint>
 #include <memory>
 
+#include "../common/constants.h"
+
 #include "character_window.h"
 #include "code_overlay.h"
 #include "connect_task.h"
@@ -36,7 +38,7 @@ private:
     CharacterWindow::Mode character_mode;
     QString pending_code;
     QString pending_game_name;
-    uint16_t pending_map_id = 0;
+    MapID pending_map_id = 0;
     QWidget* character_return_page = nullptr;
     SavedGames saved_games;
     std::unique_ptr<ConnectTask> connect_task;
@@ -50,10 +52,10 @@ private slots:
     void on_load_game_requested();
     void on_list_games_requested();
 
-    void on_new_game_confirmed(const QString& game_name, uint16_t map_id);
+    void on_new_game_confirmed(const QString& game_name, MapID map_id);
 
     void on_code_submitted(const QString& code);
-    void on_load_game_selected(uint32_t game_id);
+    void on_load_game_selected(GameID game_id);
 
     void on_character_confirmed(const QString& name, const Appearance& appearance);
     void on_character_back_requested();

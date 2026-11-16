@@ -15,7 +15,7 @@ target_sources(taller_client
     image_button.cpp
     load_game_window.cpp
     lobby_frame.cpp
-    lobby_status.cpp
+    lobby_status_message.cpp
     lobby_window.cpp
     lobby.cpp
     main_menu_window.cpp
@@ -44,7 +44,7 @@ target_sources(taller_client
     image_button.h
     load_game_window.h
     lobby_frame.h
-    lobby_status.h
+    lobby_status_message.h
     lobby_window.h
     lobby.h
     main_menu_window.h
@@ -55,3 +55,6 @@ target_sources(taller_client
     sender.h
     theme.h
     )
+
+file(GLOB COMMON_SOURCES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/common/*.cpp)
+target_sources(taller_client PRIVATE ${COMMON_SOURCES})

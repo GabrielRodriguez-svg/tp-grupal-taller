@@ -4,9 +4,12 @@
 #include <cstdint>
 #include <string>
 
+#include "../common/constants.h"
+
 struct GameInfo {
-    uint32_t id;
+    GameID id;
     std::string name;
+    bool multiplayer;
     uint8_t players;
     uint8_t max_players;
 };

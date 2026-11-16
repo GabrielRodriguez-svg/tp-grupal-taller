@@ -125,9 +125,9 @@ void Lobby::on_load_game_requested() {
 
 void Lobby::on_list_games_requested() {
     // TODO (server): reemplazar por el pedido real al server (LIST_GAMES)
-    game_list_page->set_games({{1, "Granja de Pepito", 1, 4},
-                               {2, "Valle compartido", 3, 4},
-                               {3, "Partida vieja", 0, 4}});
+    game_list_page->set_games({{1, "Granja de Pepito", true, 1, 4},
+                               {2, "Valle compartido", true, 3, 4},
+                               {3, "Partida vieja", true, 0, 4}});
     frame.show_page(game_list_page);
 }
 
@@ -138,7 +138,7 @@ void Lobby::on_code_submitted(const QString& code) {
     frame.show_page(character_page);
 }
 
-void Lobby::on_load_game_selected(uint32_t game_id) {
+void Lobby::on_load_game_selected(GameID game_id) {
     // TODO (server): pedirle al server retomar la partida
     QMessageBox::information(&frame, "Cargar partida",
                              QString("Cargaria la partida %1").arg(game_id));
@@ -148,8 +148,9 @@ void Lobby::on_character_confirmed(const QString& name, const Appearance& appear
     // TODO (server): enviar CREATE_GAME o JOIN_GAME segun character_mode
     QString action = "Crear partida";
     if (character_mode == CharacterWindow::NEW_GAME) {
-        action +=
-                QString("\nPartida: %1\nMapa (id): %2").arg(pending_game_name).arg(pending_map_id);
+        action += QString("\nPartida: %1\nMapa (id): %2")
+                          .arg(pending_game_name)
+                          .arg(static_cast<int>(pending_map_id));
     }
     if (character_mode == CharacterWindow::JOIN_GAME) {
         action = QString("Unirse con el codigo %1").arg(pending_code);
@@ -171,7 +172,7 @@ void Lobby::on_character_back_requested() {
 
 void Lobby::on_back_to_menu_requested() { frame.show_page(main_menu); }
 
-void Lobby::on_new_game_confirmed(const QString& game_name, uint16_t map_id) {
+void Lobby::on_new_game_confirmed(const QString& game_name, MapID map_id) {
     pending_game_name = game_name;
     pending_map_id = map_id;
     character_mode = CharacterWindow::NEW_GAME;
