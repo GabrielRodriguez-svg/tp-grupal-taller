@@ -40,7 +40,7 @@ void ImageButton::paintEvent(QPaintEvent* /* event */) {
     painter.drawPixmap(rect(), show_hover ? hover : normal);
 
     QFont label_font = font();
-    label_font.setBold(QFont::Bold);
+    label_font.setBold(true);
     label_font.setPixelSize(height() * TEXT_HEIGHT_PERCENT / 100);
     painter.setFont(label_font);
     painter.setPen(TEXT_COLOR);

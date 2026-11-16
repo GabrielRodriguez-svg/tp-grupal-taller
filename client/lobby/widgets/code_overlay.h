@@ -20,7 +20,6 @@ public:
     explicit CodeOverlay(QWidget* parent);
 
     void open();
-    void close_overlay();
 
 signals:
     void code_submitted(const QString& code);

@@ -48,12 +48,12 @@ QPixmap tinted(const QPixmap& cell, const QColor& tint) {
 
 CharacterPreview::CharacterPreview(QWidget* parent):
         QFrame(parent),
-        bodies(":bodies.png"),
-        hair(":hairstyles.png"),
-        hats(":hats.png"),
-        pants(":pants.png"),
-        shirts(":shirts.png"),
-        accessories(":accessories.png"),
+        bodies(":/bodies.png"),
+        hair(":/hairstyles.png"),
+        hats(":/hats.png"),
+        pants(":/pants.png"),
+        shirts(":/shirts.png"),
+        accessories(":/accessories.png"),
         background(":/background.png") {
     setObjectName("previewFrame");
 }

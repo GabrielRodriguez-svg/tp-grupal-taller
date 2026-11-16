@@ -5,7 +5,6 @@
 #include <QString>
 #include <QWidget>
 
-class QLabel;
 class QSlider;
 
 class ColorSelector: public QWidget {

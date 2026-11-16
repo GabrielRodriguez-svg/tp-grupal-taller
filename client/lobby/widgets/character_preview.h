@@ -1,5 +1,5 @@
-#ifndef CHARACTER_PREVIEW_H
-#define CHARACTER_PREVIEW_H
+#ifndef CLIENT_CHARACTER_PREVIEW_H_
+#define CLIENT_CHARACTER_PREVIEW_H_
 
 #include <QColor>
 #include <QFrame>
@@ -37,4 +37,4 @@ protected:
     void resizeEvent(QResizeEvent* event) override;
 };
 
-#endif
+#endif  // CLIENT_CHARACTER_PREVIEW_H_

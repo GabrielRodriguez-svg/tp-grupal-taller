@@ -27,7 +27,6 @@ constexpr int CODE_MAX_LENGTH = 32;
 CodeOverlay::CodeOverlay(QWidget* parent):
         QWidget(parent), panel(new QFrame(this)), code_input(new QLineEdit(panel)) {
     parent->installEventFilter(this);
-    setGeometry(parent->rect());
 
     panel->setObjectName("lobbyPanel");
     panel->setFixedSize(PANEL_WIDTH, PANEL_HEIGHT);
@@ -70,8 +69,6 @@ void CodeOverlay::open() {
     code_input->setFocus();
 }
 
-void CodeOverlay::close_overlay() { hide(); }
-
 void CodeOverlay::paintEvent(QPaintEvent* /*event*/) {
     QPainter painter(this);
     painter.fillRect(rect(), QColor(0, 0, 0, DIM_ALPHA));
@@ -79,13 +76,13 @@ void CodeOverlay::paintEvent(QPaintEvent* /*event*/) {
 
 void CodeOverlay::mousePressEvent(QMouseEvent* event) {
     if (!panel->geometry().contains(event->pos())) {
-        close_overlay();
+        hide();
     }
 }
 
 void CodeOverlay::keyPressEvent(QKeyEvent* event) {
     if (event->key() == Qt::Key_Escape) {
-        close_overlay();
+        hide();
         event->accept();
         return;
     }
@@ -105,5 +102,5 @@ void CodeOverlay::submit() {
         return;
     }
     emit code_submitted(code);
-    close_overlay();
+    hide();
 }

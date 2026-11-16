@@ -69,9 +69,9 @@ ColorSelector::ColorSelector(const QString& title, const QColor& initial, QWidge
         emit color_changed(color());
     };
 
-    connect(hue, &QSlider::valueChanged, this, on_change);
-    connect(saturation, &QSlider::valueChanged, this, on_change);
-    connect(brightness, &QSlider::valueChanged, this, on_change);
+    for (const QSlider* slider: {hue, saturation, brightness}) {
+        connect(slider, &QSlider::valueChanged, this, on_change);
+    }
 
     refresh_grooves();
 }

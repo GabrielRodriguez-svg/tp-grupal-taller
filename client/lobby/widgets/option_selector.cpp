@@ -50,9 +50,6 @@ int OptionSelector::value() const { return current; }
 
 void OptionSelector::step(int delta) {
     const int target = current + delta;
-    if (target < min_option || target > max_option) {
-        return;
-    }
     current = target;
     refresh();
     emit value_changed(current);
