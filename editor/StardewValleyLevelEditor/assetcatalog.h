@@ -11,6 +11,6 @@ using SpritesheetRow = QList<SpritesheetDefinition>;
 using CategoryMap = QMap<QString, QList<SpritesheetRow>>;
 
 CategoryMap createDefault();
-}
+}  // namespace AssetCatalog
 
 #endif  // ASSETCATALOG_H

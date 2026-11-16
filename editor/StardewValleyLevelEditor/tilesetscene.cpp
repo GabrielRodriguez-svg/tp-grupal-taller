@@ -129,9 +129,9 @@ void TilesetScene::selectPrefab(int spritesheetIndex, const PrefabDefinition& pr
     selectionBox->setPos(spritesheet.bounds.x() + sourcePixelX,
                          spritesheet.bounds.y() + sourcePixelY);
 
-    QPixmap prefabImage = spritesheet.data.image.copy(
-            sourcePixelX, sourcePixelY, prefab.widthTiles * EditorConfig::TILE_SIZE,
-            prefab.heightTiles * EditorConfig::TILE_SIZE);
+    QPixmap prefabImage = spritesheet.data.image.copy(sourcePixelX, sourcePixelY,
+                                                      prefab.widthTiles * EditorConfig::TILE_SIZE,
+                                                      prefab.heightTiles * EditorConfig::TILE_SIZE);
 
     emit prefabSelected(prefabImage, prefab.sourceX, prefab.sourceY, prefab.widthTiles,
                         prefab.heightTiles, spritesheet.data.logicalId, spritesheet.data.name,
