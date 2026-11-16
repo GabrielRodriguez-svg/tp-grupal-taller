@@ -6,11 +6,13 @@
 #include <QPoint>
 #include <QPropertyAnimation>
 #include <QString>
+#include <QVector>
 
 #include "assetcatalog.h"
 
 QT_BEGIN_NAMESPACE
 class MapScene;
+class QPushButton;
 class QWidget;
 class TilesetScene;
 namespace Ui {
@@ -53,11 +55,22 @@ private:
     void updateUIElementsGeometry();
     void setMapZoom(int zoomPercent, const QPoint& anchorPosition);
     void zoomMapBySteps(int steps, const QPoint& anchorPosition);
+    void initializeZone(const QString& name, QPushButton* button);
+    void selectZone(int index);
 
     Ui::MainWindow* ui;
     MapScene* m_mapScene;
     TilesetScene* m_tilesetScene;
     AssetCatalog::CategoryMap m_assetCatalog;
+
+    struct Zone {
+        QString name;
+        QString filePath;
+        MapScene* scene;
+        QPushButton* button;
+    };
+    QVector<Zone> m_zones;
+    int m_activeZoneIndex;
 
     // Asset-browser state
     bool m_isAssetBrowserOpen;

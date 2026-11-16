@@ -23,13 +23,13 @@ struct TileData {
     int srcY = -1;
     QString spriteSheetName = "";
     QString logicalId;
-    int prefabPlacementId = 0; // Used for identifying tiles that are part of a prefab placement
+    int prefabPlacementId = 0;  // Used for identifying tiles that are part of a prefab placement
 };
 
 class MapScene: public QGraphicsScene {
 public:
     explicit MapScene(QObject* parent = nullptr);
-    QJsonDocument generateMapJson() const;
+    QJsonDocument generateMapJson(const QString& mapId) const;
 public slots:
     void setCurrentBrush(const QPixmap& brush, const int srcX, const int srcY,
                          const QString& spriteSheetName);
@@ -67,7 +67,7 @@ private:
 
     QGraphicsPixmapItem* m_placementPreview;
     QGraphicsRectItem* m_placementPreviewOutline;
-    
+
     QPointF m_lastMousePosition;
     bool m_hasMousePosition;
 

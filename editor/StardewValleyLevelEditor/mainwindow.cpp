@@ -2,10 +2,12 @@
 
 #include <QFile>
 #include <QFileDialog>
+#include <QFileInfo>
 #include <QFrame>
 #include <QMessageBox>
 #include <QMouseEvent>
 #include <QPixmap>
+#include <QPushButton>
 #include <QScrollBar>
 #include <QWheelEvent>
 
@@ -17,6 +19,9 @@
 MainWindow::MainWindow(QWidget* parent):
         QMainWindow(parent),
         ui(new Ui::MainWindow),
+        m_mapScene(nullptr),
+        m_tilesetScene(nullptr),
+        m_activeZoneIndex(-1),
         m_mapZoomPercent(qRound(EditorConfig::UI_ZOOM * 100)),
         m_pendingWheelZoomDelta(0),
         m_hasCenteredMapView(false),
@@ -25,6 +30,12 @@ MainWindow::MainWindow(QWidget* parent):
 
     configureMapView();
     configureAssetBrowser();
+    initializeZone("Farm", ui->zoneFarmButton);
+    initializeZone("House", ui->zoneHouseButton);
+    initializeZone("Village", ui->zoneVillageButton);
+    initializeZone("Community center", ui->zoneCommunityCenterButton);
+    initializeZone("Dungeon", ui->zoneDungeonButton);
+    selectZone(0);  // Select the first zone (Farm) by default
 
     m_isAssetBrowserOpen = false;
     m_currentAssetCategory.clear();
@@ -35,8 +46,6 @@ MainWindow::MainWindow(QWidget* parent):
 }
 
 void MainWindow::configureMapView() {
-    m_mapScene = new MapScene(this);
-    ui->mapView->setScene(m_mapScene);           // Set the scene for the map view
     ui->mapView->setAlignment(Qt::AlignCenter);  // Allign the scene in the center of the view
     ui->mapView->setTransformationAnchor(
             QGraphicsView::NoAnchor);  // Prevent the view from automatically adjusting the scene
@@ -58,25 +67,33 @@ void MainWindow::configureAssetBrowser() {
     configureTilesetView();
 }
 
+
 void MainWindow::configureTilesetView() {
     m_tilesetScene = new TilesetScene(this);
-    ui->tilesetView->setScene(m_tilesetScene);                              // Set the scene for the tileset view
-    ui->tilesetView->setAlignment(Qt::AlignLeft | Qt::AlignTop);            // Align the scene to the top-left corner of the view
-    ui->tilesetView->setTransformationAnchor(QGraphicsView::NoAnchor);      // Prevent the view from automatically adjusting the scene when zooming
-    ui->tilesetView->setResizeAnchor(QGraphicsView::NoAnchor);              // Keep the scene aligned to the top-left corner when resizing the view
-    ui->tilesetView->setFrameShape(QFrame::NoFrame);                        // Remove the frame around the view for a cleaner look
-    ui->tilesetView->setDragMode(QGraphicsView::NoDrag);                    // Disable dragging of the view to prevent accidental movement of the tileset scene
-    ui->tilesetView->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);   // Show horizontal scroll bar only when necessary
-    ui->tilesetView->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);     // Show vertical scroll bar only when necessary
+    ui->tilesetView->setScene(m_tilesetScene);  // Set the scene for the tileset view
+    ui->tilesetView->setAlignment(
+            Qt::AlignLeft | Qt::AlignTop);  // Align the scene to the top-left corner of the view
+    ui->tilesetView->setTransformationAnchor(
+            QGraphicsView::NoAnchor);  // Prevent the view from automatically adjusting the scene
+                                       // when zooming
+    ui->tilesetView->setResizeAnchor(
+            QGraphicsView::NoAnchor);  // Keep the scene aligned to the top-left corner when
+                                       // resizing the view
+    ui->tilesetView->setFrameShape(
+            QFrame::NoFrame);  // Remove the frame around the view for a cleaner look
+    ui->tilesetView->setDragMode(
+            QGraphicsView::NoDrag);  // Disable dragging of the view to prevent accidental movement
+                                     // of the tileset scene
+    ui->tilesetView->setHorizontalScrollBarPolicy(
+            Qt::ScrollBarAsNeeded);  // Show horizontal scroll bar only when necessary
+    ui->tilesetView->setVerticalScrollBarPolicy(
+            Qt::ScrollBarAsNeeded);  // Show vertical scroll bar only when necessary
 
     m_isAssetBrowserOpen = false;
     m_currentAssetCategory = "";
 }
 
 void MainWindow::connectUiSignals() {
-    connect(m_tilesetScene, &TilesetScene::tileSelected, m_mapScene, &MapScene::setCurrentBrush);
-    connect(m_tilesetScene, &TilesetScene::prefabSelected, m_mapScene,
-            &MapScene::setCurrentPrefabBrush);
     connect(ui->tilesetZoomSlider, &QSlider::valueChanged, this, &MainWindow::setTilesetZoom);
     connect(ui->layerComboBox, &QComboBox::currentIndexChanged, m_mapScene,
             &MapScene::setCurrentLayer);
@@ -94,7 +111,6 @@ void MainWindow::connectUiSignals() {
     connect(ui->btnMapViewZoomOut, &QPushButton::clicked, this, &MainWindow::zoomMapOut);
     setTilesetZoom(ui->tilesetZoomSlider->value());
     setMapZoom(m_mapZoomPercent, ui->mapView->viewport()->rect().center());
-    connect(ui->saveButton, &QPushButton::clicked, this, &MainWindow::on_saveButton_clicked);
 }
 
 MainWindow::~MainWindow() { delete ui; }
@@ -128,6 +144,12 @@ void MainWindow::updateUIElementsGeometry() {
     ui->layersWidget->setGeometry(width() - ui->layersWidget->width() - rightScrollBarWidth, stripY,
                                   ui->layersWidget->width(), ui->layersWidget->height());
 
+    int zoneBarWidth = qMin(620, width() - 20);
+    ui->zoneSelectorWidget->setGeometry(
+            (width() - zoneBarWidth) / 2,
+            height() - bottomScrollBarHeight - ui->zoneSelectorWidget->height() - 12, zoneBarWidth,
+            ui->zoneSelectorWidget->height());
+
     ui->mapViewZoomWidget->setGeometry(
             width() - ui->mapViewZoomWidget->width() - rightScrollBarWidth,
             height() - ui->mapViewZoomWidget->height() - bottomScrollBarHeight,
@@ -157,12 +179,24 @@ void MainWindow::showEvent(QShowEvent* event) {
 }
 
 void MainWindow::on_saveButton_clicked() {
-    QString filePath =
-            QFileDialog::getSaveFileName(this, "Guardar Mapa JSON", "", "JSON Files (*.json)");
+    if (m_activeZoneIndex < 0 || m_activeZoneIndex >= m_zones.size()) {
+        return;
+    }
+
+    Zone& zone = m_zones[m_activeZoneIndex];
+    QString suggestedPath = zone.filePath;
+    if (suggestedPath.isEmpty()) {
+        suggestedPath = zone.name + ".json";
+    }
+    QString filePath = QFileDialog::getSaveFileName(this, "Guardar " + zone.name, suggestedPath,
+                                                    "JSON Files (*.json)");
     if (filePath.isEmpty()) {
         return;
     }
-    QJsonDocument jsonDoc = m_mapScene->generateMapJson();
+    if (QFileInfo(filePath).suffix().isEmpty()) {
+        filePath += ".json";
+    }
+    QJsonDocument jsonDoc = zone.scene->generateMapJson(zone.name);
 
     QFile file(filePath);
 
@@ -171,11 +205,43 @@ void MainWindow::on_saveButton_clicked() {
         return;
     }
 
-    file.write(jsonDoc.toJson(
-            QJsonDocument::Indented));  // We can use "Compact" instead if we want smaller files
+    const QByteArray jsonData = jsonDoc.toJson(
+            QJsonDocument::Indented);  // We can use "Compact" instead if we want smaller file size,
+                                       // but it's less human-readable.
+    if (file.write(jsonData) != jsonData.size()) {
+        QMessageBox::critical(this, "Error", "No se pudo guardar el archivo completo.");
+        return;
+    }
     file.close();
 
-    QMessageBox::information(this, "Éxito", "El mapa se ha guardado correctamente.");
+    zone.filePath = filePath;
+    QMessageBox::information(
+            this, "Éxito", QString("La zona \"%1\" se ha guardado correctamente.").arg(zone.name));
+}
+
+void MainWindow::initializeZone(const QString& name, QPushButton* button) {
+    MapScene* scene = new MapScene(this);
+    connect(m_tilesetScene, &TilesetScene::tileSelected, scene, &MapScene::setCurrentBrush);
+    connect(m_tilesetScene, &TilesetScene::prefabSelected, scene, &MapScene::setCurrentPrefabBrush);
+
+    int index = m_zones.size();
+    m_zones.append({name, QString(), scene, button});
+    connect(button, &QPushButton::clicked, this, [this, index]() { selectZone(index); });
+}
+
+void MainWindow::selectZone(int index) {
+    if (index < 0 || index >= m_zones.size()) {
+        return;
+    }
+
+    m_activeZoneIndex = index;
+    m_mapScene = m_zones[index].scene;
+    ui->mapView->setScene(m_mapScene);
+    m_mapScene->setCurrentLayer(ui->layerComboBox->currentIndex());
+
+    for (int zoneIndex = 0; zoneIndex < m_zones.size(); ++zoneIndex) {
+        m_zones[zoneIndex].button->setChecked(zoneIndex == index);
+    }
 }
 
 void MainWindow::animateAssetBrowser(int targetX, QEasingCurve::Type easing) {
@@ -227,11 +293,11 @@ void MainWindow::displayCategorySpritesheets(const QString& categoryName) {
             QList<PrefabDefinition> validPrefabs;
             for (PrefabDefinition& prefab: definition.prefabs) {
                 bool validBounds = prefab.sourceX >= 0 && prefab.sourceY >= 0 &&
-                                         prefab.widthTiles > 0 && prefab.heightTiles > 0 &&
-                                         prefab.sourceX + prefab.widthTiles <=
-                                                 spritesheet.width() / EditorConfig::TILE_SIZE &&
-                                         prefab.sourceY + prefab.heightTiles <=
-                                                 spritesheet.height() / EditorConfig::TILE_SIZE;
+                                   prefab.widthTiles > 0 && prefab.heightTiles > 0 &&
+                                   prefab.sourceX + prefab.widthTiles <=
+                                           spritesheet.width() / EditorConfig::TILE_SIZE &&
+                                   prefab.sourceY + prefab.heightTiles <=
+                                           spritesheet.height() / EditorConfig::TILE_SIZE;
                 bool validLogicalIds =
                         !definition.logicalId.isEmpty() &&
                         (prefab.logicalTileIds.isEmpty() ||

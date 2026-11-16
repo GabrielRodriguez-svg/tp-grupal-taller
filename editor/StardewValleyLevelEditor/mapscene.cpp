@@ -43,12 +43,13 @@ MapScene::MapScene(QObject* parent):
     m_placementPreview = addPixmap(QPixmap());
     m_placementPreview->setOpacity(0.45);
     m_placementPreview->setZValue(10000);
-    m_placementPreview->setAcceptedMouseButtons(Qt::NoButton); // Ignore mouse events for the preview
+    m_placementPreview->setAcceptedMouseButtons(
+            Qt::NoButton);  // Ignore mouse events for the preview
 
     m_placementPreviewOutline = new QGraphicsRectItem();
     m_placementPreviewOutline->setZValue(10001);
     m_placementPreviewOutline->setAcceptedMouseButtons(Qt::NoButton);
-    m_placementPreviewOutline->setBrush(Qt::NoBrush); // Transparent fill
+    m_placementPreviewOutline->setBrush(Qt::NoBrush);  // Transparent fill
     addItem(m_placementPreviewOutline);
 
     m_placementPreview->hide();
@@ -90,7 +91,7 @@ void MapScene::setCurrentPrefabBrush(const QPixmap& image, int sourceX, int sour
     m_currentBrushSpriteSheetName = spriteSheetName;
     m_currentPrefab = {prefabName, sourceX, sourceY, widthTiles, heightTiles, logicalTileIds};
     m_currentPrefabLogicalSheetId = logicalSheetId;
-    
+
     if (m_hasMousePosition) {
         updatePlacementPreview(m_lastMousePosition);
     }
@@ -201,7 +202,8 @@ bool MapScene::canPlacePrefab(int originX, int originY) const {
         return false;
     }
 
-    // Check if any of the tiles in the prefab placement area are already occupied by a tile or another prefab
+    // Check if any of the tiles in the prefab placement area are already occupied by a tile or
+    // another prefab
     for (int x = originX; x < originX + m_currentPrefab.widthTiles; ++x) {
         for (int y = originY; y < originY + m_currentPrefab.heightTiles; ++y) {
             if (isTileOccupied(x, y)) {
@@ -255,7 +257,7 @@ void MapScene::updatePlacementPreview(QPointF scenePos) {
 
     m_placementPreview->setPixmap(previewImage);
     m_placementPreview->setToolTip(m_brushMode == BrushMode::Prefab ? m_currentPrefab.name :
-                                                                    QString());
+                                                                      QString());
     m_placementPreview->setPos(originX * EditorConfig::TILE_SIZE,
                                originY * EditorConfig::TILE_SIZE);
     m_placementPreviewOutline->setRect(0, 0, widthTiles * EditorConfig::TILE_SIZE,
@@ -296,7 +298,9 @@ void MapScene::placePrefab(QPointF scenePos) {
             tile.prefabPlacementId = placementId;
 
             // bool isTransparent = isFullyTransparent(tileImage);
-            // TODO: Consider whether we want to allow placing fully transparent tiles as part of a prefab.
+            // TODO: Consider whether we want to allow placing fully transparent tiles as part of a
+            // prefab.
+            //
             // if (isTransparent) {
             //     continue;
             // }
@@ -307,7 +311,9 @@ void MapScene::placePrefab(QPointF scenePos) {
             visualItem->setZValue(m_currentLayer);
             addItem(visualItem);
 
-            // TODO: Review the logic for generating logical IDs for prefab tiles. Currently, it uses the logicalTileIds list if provided. Instea it will generate a default ID based on the logical sheet ID and source coordinates.
+            // TODO: Review the logic for generating logical IDs for prefab tiles. Currently, it
+            // uses the logicalTileIds list if provided. Instea it will generate a default ID based
+            // on the logical sheet ID and source coordinates.
             int localIndex = y * m_currentPrefab.widthTiles + x;
             QString explicitId = m_currentPrefab.logicalTileIds.value(localIndex);
             tile.visualItem = visualItem;
@@ -413,11 +419,11 @@ void MapScene::drawBackground(QPainter* painter, const QRectF& rect) {
                       Qt::gray);  // Fill the map area with a lighter gray color
 }
 
-QJsonDocument MapScene::generateMapJson() const {
+QJsonDocument MapScene::generateMapJson(const QString& mapId) const {
     // Root object
     QJsonObject rootObj;
     rootObj["format_version"] = 1;
-    rootObj["id"] = "granja";
+    rootObj["id"] = mapId;
     rootObj["type"] = "farm";
     rootObj["width"] = EditorConfig::MAP_WIDTH;
     rootObj["height"] = EditorConfig::MAP_HEIGHT;
