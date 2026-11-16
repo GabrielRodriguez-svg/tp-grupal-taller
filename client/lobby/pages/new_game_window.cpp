@@ -13,7 +13,6 @@ namespace {
 constexpr int NAME_MAX_LENGTH = 32;
 constexpr int NAME_INPUT_WIDTH = 264;
 constexpr int NAME_INPUT_HEIGHT = 52;
-constexpr int LABEL_GAP = 4;
 constexpr int SECTION_SPACING = 16;
 constexpr int MAP_LIST_WIDTH = 420;
 constexpr int MAP_LIST_HEIGHT = 240;
@@ -41,29 +40,18 @@ NewGameWindow::NewGameWindow(QWidget* parent):
     header->addWidget(create_title("NUEVA PARTIDA"), 0, 1, Qt::AlignCenter);
     inner->addLayout(header);
 
-    auto* name_label = new QLabel("Nombre de la partida", this);
-    name_label->setAlignment(Qt::AlignCenter);
     name_input->setFixedSize(NAME_INPUT_WIDTH, NAME_INPUT_HEIGHT);
     name_input->setMaxLength(NAME_MAX_LENGTH);
-    name_input->setPlaceholderText("Mi granja");
     name_input->setAlignment(Qt::AlignCenter);
-
     inner->addSpacing(SECTION_SPACING);
-    inner->addWidget(name_label, 0, Qt::AlignHCenter);
-    inner->addSpacing(LABEL_GAP);
-    inner->addWidget(name_input, 0, Qt::AlignHCenter);
+    add_field(inner, "Nombre de la partida", name_input);
 
-    auto* map_label = new QLabel("Mapa", this);
-    map_label->setAlignment(Qt::AlignCenter);
-    map_list->setObjectName("gameList");
     map_list->setFixedSize(MAP_LIST_WIDTH, MAP_LIST_HEIGHT);
     map_list->setSelectionMode(QAbstractItemView::SingleSelection);
     map_list->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-
     inner->addSpacing(SECTION_SPACING);
-    inner->addWidget(map_label, 0, Qt::AlignHCenter);
-    inner->addSpacing(LABEL_GAP);
-    inner->addWidget(map_list, 0, Qt::AlignHCenter);
+    add_field(inner, "Mapa", map_list);
+
     inner->addStretch();
 
     continue_button->setFixedSize(CONTINUE_BUTTON_WIDTH, CONTINUE_BUTTON_HEIGHT);

@@ -13,7 +13,6 @@
 #include "lobby/widgets/option_selector.h"
 
 namespace {
-// TODO(assets): cantidades reales segun los sprites disponibles
 constexpr int HAIR_COUNT = CharacterPreview::OPTIONS_COUNT;
 constexpr int ACCESSORY_COUNT = CharacterPreview::OPTIONS_COUNT;
 constexpr int HAT_COUNT = CharacterPreview::OPTIONS_COUNT;
@@ -23,7 +22,6 @@ constexpr int SHIRT_COUNT = CharacterPreview::OPTIONS_COUNT;
 constexpr int NAME_MAX_LENGTH = 16;
 constexpr int NAME_INPUT_WIDTH = 264;
 constexpr int NAME_INPUT_HEIGHT = 52;
-constexpr int NAME_LABEL_GAP = 4;
 constexpr int SECTION_SPACING = 16;
 constexpr int SELECTORS_SPACING = 6;
 constexpr int PREVIEW_WIDTH = 220;
@@ -62,17 +60,11 @@ CharacterWindow::CharacterWindow(QWidget* parent):
     header->addWidget(title, 0, 1, Qt::AlignCenter);
     inner->addLayout(header);
 
-    auto* name_label = new QLabel("Nombre del personaje", this);
-    name_label->setAlignment(Qt::AlignCenter);
-
     name_input->setFixedSize(NAME_INPUT_WIDTH, NAME_INPUT_HEIGHT);
     name_input->setMaxLength(NAME_MAX_LENGTH);
     name_input->setAlignment(Qt::AlignCenter);
-
     inner->addSpacing(SECTION_SPACING);
-    inner->addWidget(name_label, 0, Qt::AlignHCenter);
-    inner->addSpacing(NAME_LABEL_GAP);
-    inner->addWidget(name_input, 0, Qt::AlignHCenter);
+    add_field(inner, "Nombre del personaje", name_input);
 
     auto* selectors_column = new QVBoxLayout();
     selectors_column->setSpacing(SELECTORS_SPACING);

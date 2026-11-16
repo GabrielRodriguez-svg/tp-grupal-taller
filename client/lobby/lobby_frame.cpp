@@ -8,6 +8,7 @@
 #include <QStackedWidget>
 #include <QVBoxLayout>
 
+#include "common/constants.h"
 #include "lobby/widgets/image_button.h"
 
 namespace {
@@ -24,11 +25,11 @@ LobbyFrame::LobbyFrame(QWidget* parent):
         background(),
         stack(new QStackedWidget(this)),
         toolbar(new QWidget(this)) {
-    setWindowTitle("Stardew Valley");
+    setWindowTitle(GAME_NAME.data());
 
-    QVBoxLayout* layout = new QVBoxLayout(this);
-    layout->setContentsMargins(0, 0, 0, 0);
-    layout->addWidget(stack);
+    QVBoxLayout* main_layout = new QVBoxLayout(this);
+    main_layout->setContentsMargins(0, 0, 0, 0);
+    main_layout->addWidget(stack);
 
     QHBoxLayout* toolbar_layout = new QHBoxLayout(toolbar);
     toolbar_layout->setContentsMargins(0, 0, 0, 0);

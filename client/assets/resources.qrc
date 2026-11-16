@@ -1,5 +1,6 @@
 <RCC>
     <qresource prefix="/">
+        <file alias="theme.qss">theme.qss</file>
         <file alias="PixelifySans-Regular.ttf">fonts/PixelifySans-Regular.ttf</file>
         <file alias="PixelifySans-Medium.ttf">fonts/PixelifySans-Medium.ttf</file>
         <file alias="PixelifySans-SemiBold.ttf">fonts/PixelifySans-SemiBold.ttf</file>

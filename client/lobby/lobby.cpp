@@ -10,6 +10,8 @@
 #include "lobby/pages/game_list_window.h"
 #include "lobby/pages/load_game_window.h"
 #include "lobby/pages/main_menu_window.h"
+#include "lobby/pages/new_game_window.h"
+#include "lobby/widgets/code_overlay.h"
 
 Lobby::Lobby():
         connection(),
@@ -39,7 +41,6 @@ Lobby::Lobby():
     connect(main_menu, &MainMenuWindow::list_games_requested, this,
             &Lobby::on_list_games_requested);
     connect(main_menu, &MainMenuWindow::join_with_code_requested, code_overlay, &CodeOverlay::open);
-    connect(code_overlay, &CodeOverlay::code_submitted, this, &Lobby::on_code_submitted);
 
     connect(new_game_page, &NewGameWindow::back_requested, this, &Lobby::on_back_to_menu_requested);
     connect(new_game_page, &NewGameWindow::new_game_confirmed, this, &Lobby::on_new_game_confirmed);
@@ -61,6 +62,7 @@ Lobby::Lobby():
         character_return_page = main_menu;
         on_code_submitted(code);
     });
+
     connect(character_page, &CharacterWindow::character_confirmed, this,
             &Lobby::on_character_confirmed);
     connect(character_page, &CharacterWindow::back_requested, this,
@@ -117,7 +119,7 @@ void Lobby::on_load_game_requested() {
     for (const SavedGame& saved: saved_games.load()) {
         // falta hacer hydrate: pedir al server los datos actuales de esta partida
         // cppcheck-suppress useStlAlgorithm
-        games.push_back({saved.game_id, "Partida " + std::to_string(saved.game_id), 1, 4});
+        games.push_back({saved.game_id, "Partida " + std::to_string(saved.game_id), true, 1, 4});
     }
     load_game_page->set_games(games);
     frame.show_page(load_game_page);

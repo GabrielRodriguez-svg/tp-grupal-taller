@@ -12,7 +12,7 @@ int main(int argc, char* argv[]) {
         std::cerr << e.what() << std::endl;
         return EXIT_FAILURE;
     } catch (...) {
-        std::cerr << "Unexpected error has ocurred!" << std::endl;
+        std::cerr << "Unexpected error has occurred!" << std::endl;
         return EXIT_FAILURE;
     }
 }

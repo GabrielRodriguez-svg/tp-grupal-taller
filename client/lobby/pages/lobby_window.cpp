@@ -50,15 +50,12 @@ QVBoxLayout* LobbyWindow::build_panel(bool with_logo) {
     return inner;
 }
 
-void LobbyWindow::add_field(QVBoxLayout* inner, const QString& text, QLineEdit* input,
-                            bool framed) {
+void LobbyWindow::add_field(QVBoxLayout* inner, const QString& text, QWidget* input, bool framed) {
     QLabel* label = new QLabel(text, inner->parentWidget());
     label->setFixedWidth(input->width());
+    label->setAlignment(Qt::AlignCenter);
     if (framed) {
         label->setObjectName("framedLabel");
-        label->setAlignment(Qt::AlignCenter);
-    } else {
-        label->setAlignment(Qt::AlignCenter | Qt::AlignVCenter);
     }
 
     QVBoxLayout* field = new QVBoxLayout();

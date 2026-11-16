@@ -3,7 +3,6 @@
 
 #include <QWidget>
 
-class QLineEdit;
 class QString;
 class QVBoxLayout;
 class QLabel;
@@ -16,7 +15,7 @@ signals:
 
 protected:
     QVBoxLayout* build_panel(bool with_logo = true);
-    void add_field(QVBoxLayout* inner, const QString& text, QLineEdit* input, bool framed = false);
+    void add_field(QVBoxLayout* inner, const QString& text, QWidget* input, bool framed = false);
     QLabel* create_title(const QString& text);
 
 public:
