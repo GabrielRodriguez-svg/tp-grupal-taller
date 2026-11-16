@@ -1,4 +1,4 @@
-#include "lobby/pages/connect_window.h"
+#include "lobby/pages/connect_page.h"
 
 #include <QLineEdit>
 #include <QVBoxLayout>
@@ -16,8 +16,8 @@ constexpr int FORM_SPACING = 10;
 constexpr int BUTTON_TOP_SPACING = 14;
 }  // namespace
 
-ConnectWindow::ConnectWindow(QWidget* parent):
-        LobbyWindow(parent),
+ConnectPage::ConnectPage(QWidget* parent):
+        LobbyPage(parent),
         host_input(new QLineEdit(this)),
         port_input(new QLineEdit(this)),
         connect_button(new ImageButton(":/button.png", "OK", this)) {
@@ -25,11 +25,10 @@ ConnectWindow::ConnectWindow(QWidget* parent):
 
     host_input->setFixedSize(FIELD_WIDTH, INPUT_HEIGHT);
     host_input->setAlignment(Qt::AlignCenter);
-    host_input->setText(
-            QString::fromUtf8(DIRECCION.data(), static_cast<qsizetype>(DIRECCION.size())));
+    host_input->setText(QString::fromUtf8(DIRECCION));
     port_input->setFixedSize(FIELD_WIDTH, INPUT_HEIGHT);
     port_input->setAlignment(Qt::AlignCenter);
-    port_input->setText(QString::fromUtf8(PUERTO.data(), static_cast<qsizetype>(PUERTO.size())));
+    port_input->setText(QString::fromUtf8(PUERTO));
     connect_button->setFixedSize(BUTTON_WIDTH, BUTTON_HEIGHT);
 
     inner->addSpacing(LOGO_FORM_SPACING);
@@ -40,13 +39,17 @@ ConnectWindow::ConnectWindow(QWidget* parent):
     inner->addWidget(connect_button, 0, Qt::AlignHCenter);
     inner->addStretch();
 
+    connect(host_input, &QLineEdit::returnPressed, this, &ConnectPage::submit);
+    connect(port_input, &QLineEdit::returnPressed, this, &ConnectPage::submit);
     connect(connect_button, &ImageButton::clicked, this,
             [this]() { emit connect_requested(host_input->text(), port_input->text()); });
 }
 
-void ConnectWindow::set_busy(bool busy) {
+void ConnectPage::set_busy(bool busy) {
     host_input->setEnabled(!busy);
     port_input->setEnabled(!busy);
     connect_button->setEnabled(!busy);
     connect_button->setText(busy ? "CONECTANDO..." : "OK");
 }
+
+void ConnectPage::submit() { emit connect_requested(host_input->text(), port_input->text()); }

@@ -1,4 +1,4 @@
-#include "lobby/pages/main_menu_window.h"
+#include "lobby/pages/main_menu_page.h"
 
 #include <QVBoxLayout>
 
@@ -11,7 +11,7 @@ constexpr int BUTTON_SPACING = 8;
 constexpr int LOGO_BUTTONS_SPACING = 24;
 }  // namespace
 
-MainMenuWindow::MainMenuWindow(QWidget* parent): LobbyWindow(parent) {
+MainMenuPage::MainMenuPage(QWidget* parent): LobbyPage(parent) {
     QVBoxLayout* inner = build_panel();
     QWidget* panel = inner->parentWidget();
 
@@ -30,9 +30,9 @@ MainMenuWindow::MainMenuWindow(QWidget* parent): LobbyWindow(parent) {
     }
     inner->addStretch();
 
-    connect(new_game_button, &ImageButton::clicked, this, &MainMenuWindow::new_game_requested);
-    connect(load_game_button, &ImageButton::clicked, this, &MainMenuWindow::load_game_requested);
-    connect(list_games_button, &ImageButton::clicked, this, &MainMenuWindow::list_games_requested);
+    connect(new_game_button, &ImageButton::clicked, this, &MainMenuPage::new_game_requested);
+    connect(load_game_button, &ImageButton::clicked, this, &MainMenuPage::load_game_requested);
+    connect(list_games_button, &ImageButton::clicked, this, &MainMenuPage::list_games_requested);
     connect(join_with_code_button, &ImageButton::clicked, this,
-            &MainMenuWindow::join_with_code_requested);
+            &MainMenuPage::join_with_code_requested);
 }

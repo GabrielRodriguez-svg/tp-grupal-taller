@@ -1,12 +1,20 @@
-#include "lobby/pages/lobby_window.h"
+#include "lobby/pages/lobby_page.h"
 
 #include <QFrame>
+#include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
 #include <QPixmap>
 #include <QVBoxLayout>
 
+#include "lobby/widgets/image_button.h"
+
 namespace {
+constexpr int BACK_BUTTON_WIDTH = 92;
+constexpr int BACK_BUTTON_HEIGHT = 48;
+constexpr const char* BACK_BUTTON_PATH = ":/back_button.png";
+constexpr int FOOTER_BUTTON_WIDTH = 164;
+constexpr int FOOTER_BUTTON_HEIGHT = 56;
 constexpr int MARGIN = 30;
 constexpr int PANEL_WIDTH = 860;
 constexpr int PANEL_HEIGHT = 680;
@@ -16,12 +24,12 @@ constexpr int FIELD_LABEL_SPACING = 4;
 constexpr const char* LOGO_PATH = ":/logo.png";
 }  // namespace
 
-LobbyWindow::LobbyWindow(QWidget* parent): QWidget(parent) {
+LobbyPage::LobbyPage(QWidget* parent): QWidget(parent) {
     QVBoxLayout* content = new QVBoxLayout(this);
     content->setContentsMargins(MARGIN, MARGIN, MARGIN, MARGIN);
 }
 
-QVBoxLayout* LobbyWindow::build_panel(bool with_logo) {
+QVBoxLayout* LobbyPage::build_panel(bool with_logo) {
     QVBoxLayout* content = static_cast<QVBoxLayout*>(layout());
 
     QFrame* panel = new QFrame(this);
@@ -50,7 +58,7 @@ QVBoxLayout* LobbyWindow::build_panel(bool with_logo) {
     return inner;
 }
 
-void LobbyWindow::add_field(QVBoxLayout* inner, const QString& text, QWidget* input, bool framed) {
+void LobbyPage::add_field(QVBoxLayout* inner, const QString& text, QWidget* input, bool framed) {
     QLabel* label = new QLabel(text, inner->parentWidget());
     label->setFixedWidth(input->width());
     label->setAlignment(Qt::AlignCenter);
@@ -65,9 +73,37 @@ void LobbyWindow::add_field(QVBoxLayout* inner, const QString& text, QWidget* in
     inner->addLayout(field);
 }
 
-QLabel* LobbyWindow::create_title(const QString& text) {
+QLabel* LobbyPage::create_title(const QString& text) {
     QLabel* title = new QLabel(text, this);
     title->setObjectName("pageTitle");
     title->setAlignment(Qt::AlignCenter);
     return title;
+}
+
+QLabel* LobbyPage::build_header(QVBoxLayout* inner, const QString& title_text,
+                                QWidget* right_widget) {
+    ImageButton* back_button = new ImageButton(BACK_BUTTON_PATH, "ATRÁS", inner->parentWidget());
+    back_button->setFixedSize(BACK_BUTTON_WIDTH, BACK_BUTTON_HEIGHT);
+    connect(back_button, &ImageButton::clicked, this, &LobbyPage::back_requested);
+
+    QLabel* title = create_title(title_text);
+
+    QGridLayout* header = new QGridLayout();
+    header->setColumnStretch(0, 1);
+    header->setColumnStretch(2, 1);
+    header->addWidget(back_button, 0, 0, Qt::AlignLeft | Qt::AlignVCenter);
+    header->addWidget(title, 0, 1, Qt::AlignCenter);
+    if (right_widget != nullptr) {
+        header->addWidget(right_widget, 0, 2, Qt::AlignRight | Qt::AlignVCenter);
+    }
+    inner->addLayout(header);
+    return title;
+}
+
+void LobbyPage::add_footer_button(QVBoxLayout* inner, QWidget* button) {
+    button->setFixedSize(FOOTER_BUTTON_WIDTH, FOOTER_BUTTON_HEIGHT);
+    QHBoxLayout* footer = new QHBoxLayout();
+    footer->addStretch();
+    footer->addWidget(button);
+    inner->addLayout(footer);
 }

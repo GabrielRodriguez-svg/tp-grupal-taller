@@ -1,8 +1,6 @@
-#include "lobby/pages/new_game_window.h"
+#include "lobby/pages/new_game_page.h"
 
-#include <QGridLayout>
 #include <QHBoxLayout>
-#include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QVBoxLayout>
@@ -16,35 +14,23 @@ constexpr int NAME_INPUT_HEIGHT = 52;
 constexpr int SECTION_SPACING = 16;
 constexpr int MAP_LIST_WIDTH = 420;
 constexpr int MAP_LIST_HEIGHT = 240;
-constexpr int BACK_BUTTON_WIDTH = 92;
-constexpr int BACK_BUTTON_HEIGHT = 48;
 constexpr int CONTINUE_BUTTON_WIDTH = 164;
 constexpr int CONTINUE_BUTTON_HEIGHT = 56;
 }  // namespace
 
-NewGameWindow::NewGameWindow(QWidget* parent):
-        LobbyWindow(parent),
+NewGamePage::NewGamePage(QWidget* parent):
+        LobbyPage(parent),
         name_input(new QLineEdit(this)),
         map_list(new QListWidget(this)),
         continue_button(new ImageButton(":/forward_button.png", "CONTINUAR", this)) {
     QVBoxLayout* inner = build_panel(false);
-
-    auto* back_button = new ImageButton(":/back_button.png", "ATRÁS", this);
-    back_button->setFixedSize(BACK_BUTTON_WIDTH, BACK_BUTTON_HEIGHT);
-    connect(back_button, &QAbstractButton::clicked, this, &NewGameWindow::back_requested);
-
-    auto* header = new QGridLayout();
-    header->setColumnStretch(0, 1);
-    header->setColumnStretch(2, 1);
-    header->addWidget(back_button, 0, 0, Qt::AlignLeft);
-    header->addWidget(create_title("NUEVA PARTIDA"), 0, 1, Qt::AlignCenter);
-    inner->addLayout(header);
+    build_header(inner, "NUEVA PARTIDA");
 
     name_input->setFixedSize(NAME_INPUT_WIDTH, NAME_INPUT_HEIGHT);
     name_input->setMaxLength(NAME_MAX_LENGTH);
     name_input->setAlignment(Qt::AlignCenter);
     inner->addSpacing(SECTION_SPACING);
-    add_field(inner, "Nombre de la partida", name_input);
+    add_field(inner, "Nombre", name_input);
 
     map_list->setFixedSize(MAP_LIST_WIDTH, MAP_LIST_HEIGHT);
     map_list->setSelectionMode(QAbstractItemView::SingleSelection);
@@ -54,22 +40,18 @@ NewGameWindow::NewGameWindow(QWidget* parent):
 
     inner->addStretch();
 
-    continue_button->setFixedSize(CONTINUE_BUTTON_WIDTH, CONTINUE_BUTTON_HEIGHT);
-    auto* footer = new QHBoxLayout();
-    footer->addStretch();
-    footer->addWidget(continue_button);
-    inner->addLayout(footer);
+    add_footer_button(inner, continue_button);
 
-    connect(name_input, &QLineEdit::textChanged, this, &NewGameWindow::update_continue_enabled);
-    connect(name_input, &QLineEdit::returnPressed, this, &NewGameWindow::submit);
+    connect(name_input, &QLineEdit::textChanged, this, &NewGamePage::update_continue_enabled);
+    connect(name_input, &QLineEdit::returnPressed, this, &NewGamePage::submit);
     connect(map_list, &QListWidget::itemSelectionChanged, this,
-            &NewGameWindow::update_continue_enabled);
-    connect(continue_button, &QAbstractButton::clicked, this, &NewGameWindow::submit);
+            &NewGamePage::update_continue_enabled);
+    connect(continue_button, &QAbstractButton::clicked, this, &NewGamePage::submit);
 
     update_continue_enabled();
 }
 
-void NewGameWindow::set_maps(const std::vector<MapInfo>& maps) {
+void NewGamePage::set_maps(const std::vector<MapInfo>& maps) {
     map_list->clear();
 
     if (maps.empty()) {
@@ -89,16 +71,16 @@ void NewGameWindow::set_maps(const std::vector<MapInfo>& maps) {
     update_continue_enabled();
 }
 
-void NewGameWindow::reset() { name_input->clear(); }
+void NewGamePage::reset() { name_input->clear(); }
 
-void NewGameWindow::update_continue_enabled() {
+void NewGamePage::update_continue_enabled() {
     const bool has_name = !name_input->text().trimmed().isEmpty();
     const bool has_map = !map_list->selectedItems().isEmpty();
     continue_button->setEnabled(has_name && has_map);
 }
 
-void NewGameWindow::submit() {
-    if (!continue_button->isEnabled()) {
+void NewGamePage::submit() {
+    if (!continue_button->isEnabled() || map_list->selectedItems().isEmpty()) {
         return;
     }
     const QListWidgetItem* item = map_list->selectedItems().first();

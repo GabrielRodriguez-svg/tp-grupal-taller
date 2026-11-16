@@ -10,15 +10,15 @@
 #include "common/map/map_info.h"
 #include "lobby/lobby_frame.h"
 #include "lobby/model/saved_games.h"
-#include "lobby/pages/character_window.h"
+#include "lobby/pages/character_page.h"
 #include "net/connect_task.h"
 #include "net/connection.h"
 
-class ConnectWindow;
-class MainMenuWindow;
-class NewGameWindow;
-class LoadGameWindow;
-class GameListWindow;
+class ConnectPage;
+class MainMenuPage;
+class NewGamePage;
+class LoadGamePage;
+class GameListPage;
 class CodeOverlay;
 
 
@@ -26,16 +26,18 @@ class Lobby: public QObject {
     Q_OBJECT
 
 private:
+    enum class CharacterMode { NEW_GAME, JOIN_GAME };
+
     std::unique_ptr<Connection> connection;
     LobbyFrame frame;
     CodeOverlay* code_overlay;
-    ConnectWindow* connect_page;
-    MainMenuWindow* main_menu;
-    NewGameWindow* new_game_page;
-    GameListWindow* game_list_page;
-    LoadGameWindow* load_game_page;
-    CharacterWindow* character_page;
-    CharacterWindow::Mode character_mode;
+    ConnectPage* connect_page;
+    MainMenuPage* main_menu;
+    NewGamePage* new_game_page;
+    GameListPage* game_list_page;
+    LoadGamePage* load_game_page;
+    CharacterPage* character_page;
+    CharacterMode character_mode;
     QString pending_code;
     QString pending_game_name;
     MapID pending_map_id = 0;

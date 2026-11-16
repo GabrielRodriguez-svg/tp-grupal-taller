@@ -1,8 +1,6 @@
-#include "lobby/pages/character_window.h"
+#include "lobby/pages/character_page.h"
 
-#include <QGridLayout>
 #include <QHBoxLayout>
-#include <QLabel>
 #include <QLineEdit>
 #include <QVBoxLayout>
 #include <cstdint>
@@ -13,12 +11,7 @@
 #include "lobby/widgets/option_selector.h"
 
 namespace {
-constexpr int HAIR_COUNT = CharacterPreview::OPTIONS_COUNT;
-constexpr int ACCESSORY_COUNT = CharacterPreview::OPTIONS_COUNT;
-constexpr int HAT_COUNT = CharacterPreview::OPTIONS_COUNT;
-constexpr int PANTS_COUNT = CharacterPreview::OPTIONS_COUNT;
-constexpr int SHIRT_COUNT = CharacterPreview::OPTIONS_COUNT;
-
+constexpr int OPTIONS = CharacterPreview::OPTIONS_COUNT;
 constexpr int NAME_MAX_LENGTH = 16;
 constexpr int NAME_INPUT_WIDTH = 264;
 constexpr int NAME_INPUT_HEIGHT = 52;
@@ -26,8 +19,6 @@ constexpr int SECTION_SPACING = 16;
 constexpr int SELECTORS_SPACING = 6;
 constexpr int PREVIEW_WIDTH = 220;
 constexpr int PREVIEW_HEIGHT = 300;
-constexpr int BACK_BUTTON_WIDTH = 92;
-constexpr int BACK_BUTTON_HEIGHT = 48;
 constexpr int OK_BUTTON_WIDTH = 164;
 constexpr int OK_BUTTON_HEIGHT = 56;
 
@@ -35,36 +26,25 @@ const QColor DEFAULT_HAIR_COLOR(122, 74, 33);
 const QColor DEFAULT_PANTS_COLOR(70, 90, 150);
 }  // namespace
 
-CharacterWindow::CharacterWindow(QWidget* parent):
-        LobbyWindow(parent),
-        title(create_title("")),
+CharacterPage::CharacterPage(QWidget* parent):
+        LobbyPage(parent),
         name_input(new QLineEdit(this)),
-        hair(new OptionSelector("Pelo", HAIR_COUNT, true, this)),
-        accessory(new OptionSelector("Accesorio", ACCESSORY_COUNT, true, this)),
-        hat(new OptionSelector("Sombrero", HAT_COUNT, true, this)),
-        pants(new OptionSelector("Pantalón", PANTS_COUNT, false, this)),
-        shirt(new OptionSelector("Remera", SHIRT_COUNT, false, this)),
+        hair(new OptionSelector("Pelo", OPTIONS, true, this)),
+        accessory(new OptionSelector("Accesorio", OPTIONS, true, this)),
+        hat(new OptionSelector("Sombrero", OPTIONS, true, this)),
+        pants(new OptionSelector("Pantalón", OPTIONS, false, this)),
+        shirt(new OptionSelector("Remera", OPTIONS, false, this)),
         hair_color(new ColorSelector("Color de pelo", DEFAULT_HAIR_COLOR, this)),
         pants_color(new ColorSelector("Color de pantalón", DEFAULT_PANTS_COLOR, this)),
         preview(new CharacterPreview(this)) {
     QVBoxLayout* inner = build_panel(false);
-
-    auto* back_button = new ImageButton(":/back_button.png", "ATRÁS", this);
-    back_button->setFixedSize(BACK_BUTTON_WIDTH, BACK_BUTTON_HEIGHT);
-    connect(back_button, &QAbstractButton::clicked, this, &CharacterWindow::back_requested);
-
-    auto* header = new QGridLayout();
-    header->setColumnStretch(0, 1);
-    header->setColumnStretch(2, 1);
-    header->addWidget(back_button, 0, 0, Qt::AlignLeft);
-    header->addWidget(title, 0, 1, Qt::AlignCenter);
-    inner->addLayout(header);
+    build_header(inner, "TU PERSONAJE");
 
     name_input->setFixedSize(NAME_INPUT_WIDTH, NAME_INPUT_HEIGHT);
     name_input->setMaxLength(NAME_MAX_LENGTH);
     name_input->setAlignment(Qt::AlignCenter);
     inner->addSpacing(SECTION_SPACING);
-    add_field(inner, "Nombre del personaje", name_input);
+    add_field(inner, "Nombre", name_input);
 
     auto* selectors_column = new QVBoxLayout();
     selectors_column->setSpacing(SELECTORS_SPACING);
@@ -91,28 +71,20 @@ CharacterWindow::CharacterWindow(QWidget* parent):
     inner->addLayout(columns, 1);
 
     auto* ok_button = new ImageButton(":/forward_button.png", "CONTINUAR", this);
-    ok_button->setFixedSize(OK_BUTTON_WIDTH, OK_BUTTON_HEIGHT);
-    connect(ok_button, &QAbstractButton::clicked, this, &CharacterWindow::confirm);
-
-    auto* footer = new QHBoxLayout();
-    footer->addStretch();
-    footer->addWidget(ok_button);
-    inner->addLayout(footer);
+    add_footer_button(inner, ok_button);
+    connect(ok_button, &QAbstractButton::clicked, this, &CharacterPage::confirm);
 
     for (const OptionSelector* selector: {hair, accessory, hat, pants, shirt}) {
-        connect(selector, &OptionSelector::value_changed, this, &CharacterWindow::update_preview);
+        connect(selector, &OptionSelector::value_changed, this, &CharacterPage::update_preview);
     }
-    connect(hair_color, &ColorSelector::color_changed, this, &CharacterWindow::update_preview);
-    connect(pants_color, &ColorSelector::color_changed, this, &CharacterWindow::update_preview);
+    connect(hair_color, &ColorSelector::color_changed, this, &CharacterPage::update_preview);
+    connect(pants_color, &ColorSelector::color_changed, this, &CharacterPage::update_preview);
+    connect(name_input, &QLineEdit::returnPressed, this, &CharacterPage::confirm);
+
     update_preview();
 }
 
-void CharacterWindow::set_mode(Mode mode) {
-    // TODO: en NEW_GAME pedir tambien nombre de la partida y mapa (LIST_MAPS)
-    title->setText(mode == NEW_GAME ? "NUEVA PARTIDA" : "UNIRSE A UNA PARTIDA");
-}
-
-void CharacterWindow::confirm() {
+void CharacterPage::confirm() {
     // TODO(server): enviar hair_color->color() y pants_color->color() cuando el
     // protocolo incluya el color en Appearance
     const QString name = name_input->text().trimmed();
@@ -123,12 +95,12 @@ void CharacterWindow::confirm() {
     emit character_confirmed(name, current_appearance());
 }
 
-Appearance CharacterWindow::current_appearance() const {
+Appearance CharacterPage::current_appearance() const {
     return Appearance{static_cast<uint8_t>(hair->value()), static_cast<uint8_t>(accessory->value()),
                       static_cast<uint8_t>(hat->value()), static_cast<uint8_t>(pants->value()),
                       static_cast<uint8_t>(shirt->value())};
 }
 
-void CharacterWindow::update_preview() {
+void CharacterPage::update_preview() {
     preview->set_appearance(current_appearance(), hair_color->color(), pants_color->color());
 }

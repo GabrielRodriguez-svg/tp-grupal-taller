@@ -1,17 +1,17 @@
-#ifndef CLIENT_GAME_LIST_WINDOW_H_
-#define CLIENT_GAME_LIST_WINDOW_H_
+#ifndef CLIENT_GAME_LIST_PAGE_H_
+#define CLIENT_GAME_LIST_PAGE_H_
 
 #include <QString>
 #include <vector>
 
-#include "lobby/pages/lobby_window.h"
-#include "lobby/widgets/game_info.h"
+#include "lobby/model/game_info.h"
+#include "lobby/pages/lobby_page.h"
 
 class ImageButton;
 class QLineEdit;
 class QListWidget;
 
-class GameListWindow: public LobbyWindow {
+class GameListPage: public LobbyPage {
     Q_OBJECT
 
 private:
@@ -27,10 +27,10 @@ signals:
     void refresh_requested();
 
 public:
-    explicit GameListWindow(QWidget* parent = nullptr);
+    explicit GameListPage(QWidget* parent = nullptr);
 
     void set_games(const std::vector<GameInfo>& games);
     void set_busy(bool busy);
 };
 
-#endif  // CLIENT_GAME_LIST_WINDOW_H_
+#endif  // CLIENT_GAME_LIST_PAGE_H_

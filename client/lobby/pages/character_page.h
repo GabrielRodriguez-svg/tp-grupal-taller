@@ -1,25 +1,20 @@
-#ifndef CLIENT_CHARACTER_WINDOW_H_
-#define CLIENT_CHARACTER_WINDOW_H_
+#ifndef CLIENT_CHARACTER_PAGE_H_
+#define CLIENT_CHARACTER_PAGE_H_
 
 #include <QString>
 
 #include "lobby/model/appearance.h"
-#include "lobby/pages/lobby_window.h"
+#include "lobby/pages/lobby_page.h"
 
-class QLabel;
 class QLineEdit;
 class OptionSelector;
 class ColorSelector;
 class CharacterPreview;
 
-class CharacterWindow: public LobbyWindow {
+class CharacterPage: public LobbyPage {
     Q_OBJECT
 
-public:
-    enum Mode { NEW_GAME, JOIN_GAME };
-
 private:
-    QLabel* title;
     QLineEdit* name_input;
     OptionSelector* hair;
     OptionSelector* accessory;
@@ -38,9 +33,7 @@ signals:
     void character_confirmed(const QString& name, const Appearance& appearance);
 
 public:
-    explicit CharacterWindow(QWidget* parent = nullptr);
-
-    void set_mode(Mode mode);
+    explicit CharacterPage(QWidget* parent = nullptr);
 };
 
-#endif  // CLIENT_CHARACTER_WINDOW_H_
+#endif  // CLIENT_CHARACTER_PAGE_H_
