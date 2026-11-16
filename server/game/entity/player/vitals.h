@@ -24,6 +24,8 @@ public:
     double speed_multiplier() const;
     double attack_multiplier() const;
 
+    void set_life(int value);
+    void set_energy(int value);
 
 };
 

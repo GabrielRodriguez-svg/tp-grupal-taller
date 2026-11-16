@@ -66,3 +66,25 @@ void Vitals::wake_up(bool slept_in_bed) {
     life = max_life / 2;
     energy = max_energy / 2;
 }
+
+void Vitals::set_life(int value) {
+    if (value >= max_life) {
+        life = max_life;
+        return;
+    } else if (value <=0 ){
+        life = 0;
+        return;
+    }
+    life = value;
+}
+
+void Vitals::set_energy(int value) {
+    if (value >= max_energy) {
+        energy = max_energy;
+        return;
+    } else if (value <= 0) {
+        energy = 0;
+        return;
+    }
+    energy = value;
+}

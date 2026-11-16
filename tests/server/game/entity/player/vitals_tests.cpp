@@ -139,20 +139,41 @@ TEST(VitalsWakeUp, HalfOfAnOddMaximumRoundsDown) {
 }
 
 
+/*******/
 
 
-/*
+TEST(VitalsCheats, SettingEnergyChangesIt) {
+    Vitals vitals(100, 100);
+    vitals.set_energy(40);
+    EXPECT_EQ(vitals.get_energy(), 40);
+}
 
-Despertar
+TEST(VitalsCheats, SettingEnergyAboveTheMaximumSetsLifeToMaximum) {
+    Vitals vitals(100, 100);
+    vitals.set_energy(500);
+    EXPECT_EQ(vitals.get_energy(), 100);
+}
 
-[ ] wake_up(true) (durmió en la cama): vida y energía al máximo
-[ ] wake_up(false) (no llegó a la cama, o cayó inconsciente): la mitad del máximo
-[ ] Después de despertar ya no está inconsciente
-[ ] Máximo impar: decidí cómo redondear la mitad y dejalo en un test
+TEST(VitalsCheats, SettingEnergyBelowZeroSetsEnergyToZero) {
+    Vitals vitals(100, 100);
+    vitals.set_energy(-5);
+    EXPECT_EQ(vitals.get_energy(), 0);
+}
 
+TEST(VitalsCheats, SettingLifeChangesIt) {
+    Vitals vitals(100, 100);
+    vitals.set_life(40);
+    EXPECT_EQ(vitals.get_life(), 40);
+}
 
-Para los cheats (el enunciado pide poder fijar vida y energía a un valor)
+TEST(VitalsCheats, SettingLifeAboveTheMaximumSetsLifeToMaximum) {
+    Vitals vitals(100, 100);
+    vitals.set_life(500);
+    EXPECT_EQ(vitals.get_life(), 100);
+}
 
-[ ] set_energy(n) y set_health(n), que respetan el rango entre 0 y el máximo
-
-*/
+TEST(VitalsCheats, SettingLifeBelowZeroSetsLifeToZero) {
+    Vitals vitals(100, 100);
+    vitals.set_life(-5);
+    EXPECT_EQ(vitals.get_life(), 0);
+}
