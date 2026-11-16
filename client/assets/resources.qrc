@@ -1,0 +1,26 @@
+<RCC>
+    <qresource prefix="/">
+        <file alias="PixelifySans-Regular.ttf">fonts/PixelifySans-Regular.ttf</file>
+        <file alias="PixelifySans-Medium.ttf">fonts/PixelifySans-Medium.ttf</file>
+        <file alias="PixelifySans-SemiBold.ttf">fonts/PixelifySans-SemiBold.ttf</file>
+        <file alias="PixelifySans-Bold.ttf">fonts/PixelifySans-Bold.ttf</file>
+        <file alias="background.png">ui/background.png</file>
+        <file alias="logo.png">ui/logo.png</file>
+        <file alias="panel.png">ui/panel.png</file>
+        <file alias="input.png">ui/input.png</file>
+        <file alias="button.png">ui/button.png</file>
+        <file alias="back_button.png">ui/back_button.png</file>
+        <file alias="forward_button.png">ui/forward_button.png</file>
+        <file alias="refresh_button.png">ui/refresh_button.png</file>
+        <file alias="left_arrow_button.png">ui/left_arrow_button.png</file>
+        <file alias="right_arrow_button.png">ui/right_arrow_button.png</file>
+        <file alias="close_button.png">ui/cancel_button.png</file>
+        <file alias="title_frame.png">ui/title_frame.png</file>
+        <file alias="bodies.png">../../assets/Characters/StardewValley/bodies.png</file>
+        <file alias="hairstyles.png">../../assets/Characters/StardewValley/hairstyles.png</file>
+        <file alias="hats.png">../../assets/Characters/StardewValley/hats.png</file>
+        <file alias="pants.png">../../assets/Characters/StardewValley/pants.png</file>
+        <file alias="shirts.png">../../assets/Characters/StardewValley/shirts.png</file>
+        <file alias="accessories.png">../../assets/Characters/StardewValley/accessories.png</file>
+    </qresource>
+</RCC>

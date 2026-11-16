@@ -1,11 +1,10 @@
 #ifndef CLIENT_SENDER_H_
 #define CLIENT_SENDER_H_
 
-#include "../common/queue.h"
-#include "../common/request.h"
-#include "../common/thread.h"
-
-#include "client_protocol.h"
+#include "common/queue.h"
+#include "common/request.h"
+#include "common/thread.h"
+#include "net/client_protocol.h"
 
 class Sender: public Thread {
 private:
