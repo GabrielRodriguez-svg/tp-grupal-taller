@@ -21,6 +21,25 @@ void water_and_advance(Plant& plant, int day, int waterings_per_day) {
     plant.advance_day();
 }
 
+void grow_one_day(Plant& plant, int day) {
+    plant.water(day * DAY_LENGTH_MINUTES);
+    plant.advance_day();
+}
+
+Plant ready_pumpkin(bool skip_first_day) {
+    Plant plant(crop_data(CropType::PUMPKIN));
+    int first = 0;
+    if (skip_first_day) {
+        plant.advance_day();
+        first = 1;
+    }
+    for (int day = first; day < first + 7; day++) {
+        plant.water(day * DAY_LENGTH_MINUTES);
+        plant.advance_day();
+    }
+    return plant;
+}
+
 }  // namespace
 
 TEST(PlantGrowth, NewPlantIsNotReady) {
@@ -47,12 +66,13 @@ TEST(PlantGrowth, SevenWateredDaysReady) {
     EXPECT_TRUE(plant.ready_to_harvest());
 }
 
-TEST(PlantGrowth, EightWateredDaysStillReady) {
+TEST(PlantGrowth, AReadyPlantStaysReadyAsDaysPass) {
     CropData pumpkin{1, 7, 50};
     Plant plant(pumpkin);
-    for (int day = 0; day < 8; day++) {
+    for (int day = 0; day < 7; day++) {
         water_and_advance(plant, day, pumpkin.water_per_day);
     }
+    plant.advance_day();   // cuando ya esta lista no se riega
     EXPECT_TRUE(plant.ready_to_harvest());
 }
 
@@ -255,6 +275,29 @@ TEST(PlantWatering, PumpkinWateredEveryOtherDayHasLostWaterOnlyOnSkippedDays) {
     EXPECT_EQ(plant.get_lost_water(), 2);
 }
 
+TEST(PlantWatering, AReadyPlantDoesNotNeedWater) {
+    Plant plant(crop_data(CropType::PUMPKIN));
+    for (int day = 0; day < 7; day++) {
+        grow_one_day(plant, day);
+    }
+    ASSERT_TRUE(plant.ready_to_harvest());
+
+    EXPECT_FALSE(plant.needs_water(7 * DAY_LENGTH_MINUTES));
+}
+
+TEST(PlantWatering, AReadyPlantDoesNotLoseWater) {
+    Plant plant(crop_data(CropType::PUMPKIN));
+    for (int day = 0; day < 7; day++) {
+        grow_one_day(plant, day);
+    }
+    ASSERT_TRUE(plant.ready_to_harvest());
+
+    plant.advance_day();   // dos días más sin regar, ya está lista
+    plant.advance_day();
+
+    EXPECT_EQ(plant.get_lost_water(), 0);
+}
+
 
 /***********/
 
@@ -350,8 +393,11 @@ TEST(PlantReadyInstant, ReadyInstantIsStartOfTheDayAfterTheLastGrowthDay) {
 TEST(PlantReadyInstant, ReadyInstantIsNotOverwrittenOnLaterDays) {
     CropData pumpkin{1, 7, 50};
     Plant plant(pumpkin);
-    for (int day = 0; day < 10; day++) {
+    for (int day = 0; day < 7; day++) {
         water_and_advance(plant, day, pumpkin.water_per_day);
+    }
+    for (int day = 7; day < 10; day++) {
+        plant.advance_day();
     }
     ASSERT_TRUE(plant.get_ready_since().has_value());
     EXPECT_EQ(*plant.get_ready_since(), 7 * DAY_LENGTH_MINUTES);
@@ -431,8 +477,11 @@ TEST(PlantGrowthStage, PlantOneDayAwayIsNotInLastStage) {
 TEST(PlantGrowthStage, StageDoesNotExceedLastStage) {
     CropData pumpkin{1, 7, 50};
     Plant plant(pumpkin);
-    for (int day = 0; day < 12; day++) {
+    for (int day = 0; day < 7; day++) {
         water_and_advance(plant, day, pumpkin.water_per_day);
+    }
+    for (int day = 7; day < 12; day++) {
+        plant.advance_day();
     }
     EXPECT_EQ(plant.growth_stage(), GROWTH_STAGES - 1);
 }
@@ -508,4 +557,117 @@ TEST(PlantGrowthStageInDay, CropWithoutWateringProgressesByDays) {
     plant.advance_day();
     plant.advance_day();
     EXPECT_EQ(plant.growth_stage(), 2);
+}
+
+TEST(PlantWaterFactor, AFreshPlantHasFullWaterFactor) {
+    Plant plant(crop_data(CropType::PUMPKIN));
+    EXPECT_DOUBLE_EQ(plant.water_factor(), 1.0);
+}
+
+TEST(PlantWaterFactor, OneLostWateringCostsOneWindow) {
+    Plant plant(crop_data(CropType::PUMPKIN));
+    plant.advance_day();   // pasó un día sin regar => lost_water = 1
+    EXPECT_DOUBLE_EQ(plant.water_factor(), 6.0 / 7.0);
+}
+
+
+/*******/
+
+
+TEST(PlantWaterFactor, LateWateringCostsPartOfAWindow) {
+    Plant plant(crop_data(CropType::PUMPKIN));
+    plant.water(600);   // se riega 600 minutos tarde
+                        // un dia representa 1/7 de los riegos
+                        // como se rego a la mitad, se pierde 1/14
+                        // por eso esperamos 13/14
+    EXPECT_DOUBLE_EQ(plant.water_factor(), 13.0 / 14.0);
+}
+
+TEST(PlantWaterFactor, NeverWateredPlantHasZeroWaterFactor) {
+    Plant plant(crop_data(CropType::PUMPKIN));
+    for (int i = 0; i < 7; i++) {
+        plant.advance_day();
+    }
+    EXPECT_DOUBLE_EQ(plant.water_factor(), 0.0);
+}
+
+TEST(PlantWaterFactor, WaterFactorCantBeNegative) {
+    Plant plant(crop_data(CropType::PUMPKIN));
+    for (int i = 0; i < 15; i++) {
+        plant.advance_day();
+    }
+    EXPECT_DOUBLE_EQ(plant.water_factor(), 0.0);
+}
+
+TEST(PlantWaterFactor, StrawberryWindowIsHalfADay) {
+    Plant plant(crop_data(CropType::STRAWBERRY));
+    plant.water(0);       // primer riego a tiempo
+    plant.advance_day();  // segundo riego perdido
+    EXPECT_DOUBLE_EQ(plant.water_factor(), 7.0 / 8.0);
+}
+
+TEST(PlantWaterFactor, ACropThatNeedsNoWaterHasFullFactor) {
+    Plant plant(CropData{0, 5, 10});
+    EXPECT_DOUBLE_EQ(plant.water_factor(), 1.0);
+}
+
+
+/********/
+
+
+TEST(PlantHarvest, NotReadyPlantCantBeHarvested) {
+    Plant plant(crop_data(CropType::PUMPKIN));
+    EXPECT_FALSE(plant.harvest(0, 1.0).has_value());
+}
+
+TEST(PlantHarvest, AReadyPlantWateredOnTimeAndHarvestedOnTimeIsPerfect) {
+    Plant plant(crop_data(CropType::PUMPKIN));
+    for (int day = 0; day < 7; day++) {
+        plant.water(day * DAY_LENGTH_MINUTES);
+        plant.advance_day();
+    }
+    ASSERT_TRUE(plant.ready_to_harvest());
+
+    auto result = plant.harvest(7 * DAY_LENGTH_MINUTES, 1.0);
+
+    ASSERT_TRUE(result.has_value());
+    EXPECT_EQ(*result, Quality::Perfect);
+}
+
+TEST(PlantHarvest, LateHarvestLowersQuality) {
+    Plant plant(crop_data(CropType::PUMPKIN));
+    for (int day = 0; day < 10; day++) {
+        plant.water(day * DAY_LENGTH_MINUTES);
+        plant.advance_day();
+    }
+    ASSERT_TRUE(plant.ready_to_harvest());
+    
+    auto result = plant.harvest(10*DAY_LENGTH_MINUTES, 1.0);
+
+    ASSERT_TRUE(result.has_value());
+    EXPECT_EQ(*result, Quality::Incredible);
+}
+
+TEST(PlantHarvest, BadWateringLowersTheQuality) {
+    Plant plant = ready_pumpkin(true);
+
+    // un dia sin regar entonces factor de riego 6/7, cosecha a tiempo, suerte 0: puntaje = 0.84
+    auto result = plant.harvest(8 * DAY_LENGTH_MINUTES, 0.0);
+
+    ASSERT_TRUE(result.has_value());
+    EXPECT_EQ(*result, Quality::Incredible);
+}
+
+TEST(PlantHarvest, LuckCanChangeTheLevel) {
+    // riego 6/7 y 3 días tarde: puntaje = 0.39 + 0.1 * suerte
+    Plant lucky = ready_pumpkin(true);
+    Plant unlucky = ready_pumpkin(true);
+
+    auto with_luck = lucky.harvest(11 * DAY_LENGTH_MINUTES, 1.0);     // 0.49
+    auto without_luck = unlucky.harvest(11 * DAY_LENGTH_MINUTES, 0.0);  // 0.39
+
+    ASSERT_TRUE(with_luck.has_value());
+    ASSERT_TRUE(without_luck.has_value());
+    EXPECT_EQ(*with_luck, Quality::Incredible);
+    EXPECT_EQ(*without_luck, Quality::Excellent);
 }
