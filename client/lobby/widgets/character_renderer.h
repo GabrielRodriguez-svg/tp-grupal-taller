@@ -20,7 +20,7 @@ private:
 public:
     static constexpr int OPTIONS_COUNT = 10;
     static constexpr int WIDTH = 32;
-    static constexpr int HEIGHT = 48;
+    static constexpr int HEIGHT = 40;
 
     CharacterRenderer();
 

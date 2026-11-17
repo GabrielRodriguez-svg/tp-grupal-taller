@@ -7,7 +7,7 @@
 
 namespace {
 constexpr int BODY_X = 8;
-constexpr int BODY_Y = 12;
+constexpr int BODY_Y = 4;
 constexpr int BODY_W = 16;
 constexpr int BODY_H = 32;
 

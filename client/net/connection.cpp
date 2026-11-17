@@ -1,15 +1,16 @@
 #include "net/connection.h"
 
-#include <optional>
+#include <stdexcept>
+#include <utility>
+#include <vector>
 
 Connection::Connection(Socket&& skt):
+        snapshot_queue(),
+        request_queue(),
         protocol(std::move(skt)),
-        queueReceiver(),
-        queueSender(),
-        receiver(protocol, queueReceiver),
-        sender(protocol, queueSender),
+        receiver(protocol, snapshot_queue),
+        sender(protocol, request_queue),
         started(false) {}
-void Connection::process(const Request& rqst) { queueSender.push(rqst); }
 
 void Connection::start() {
     receiver.start();
@@ -19,13 +20,39 @@ void Connection::start() {
 
 void Connection::stop() { shutdown(); }
 
+std::vector<GameInfo> Connection::list_games() {
+    require_lobby_phase();
+    return protocol.list_games();
+}
+
+std::vector<MapInfo> Connection::list_maps() {
+    require_lobby_phase();
+    return protocol.list_maps();
+}
+
+LobbyStatus Connection::create_game(const CreateRequestDTO& request, GameID& game_id) {
+    require_lobby_phase();
+    return protocol.create_game(request, game_id);
+}
+
+LobbyStatus Connection::join_game(const JoinRequestDTO& request, GameID& game_id) {
+    require_lobby_phase();
+    return protocol.join_game(request, game_id);
+}
+
+LobbyStatus Connection::resume_game(const ResumeRequestDTO& request) {
+    require_lobby_phase();
+    return protocol.resume_game(request);
+}
+
+void Connection::send_request(const Request& request) { request_queue.push(request); }
+
 std::optional<Snapshot> Connection::recv_snapshot() {
-    Snapshot snap;
-    auto is_received = queueReceiver.try_pop(snap);
-    if (!is_received) {
+    Snapshot snapshot;
+    if (!snapshot_queue.try_pop(snapshot)) {
         return std::nullopt;
     }
-    return snap;
+    return snapshot;
 }
 
 void Connection::shutdown() {
@@ -33,9 +60,16 @@ void Connection::shutdown() {
         return;
     }
     protocol.close();
+    request_queue.close();
     receiver.join();
     sender.join();
     started = false;
+}
+
+void Connection::require_lobby_phase() const {
+    if (started) {
+        throw std::logic_error("Las operaciones del lobby solo se pueden usar antes de start()");
+    }
 }
 
 Connection::~Connection() { shutdown(); }

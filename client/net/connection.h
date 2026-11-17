@@ -2,39 +2,44 @@
 #define CLIENT_CONNECTION_H_
 
 #include <optional>
-#include <utility>
+#include <vector>
 
 #include "common/queue.h"
 #include "common/request.h"
 #include "common/snapshot.h"
 #include "net/client_protocol.h"
-
-#include "receiver.h"
-#include "sender.h"
-
+#include "net/receiver.h"
+#include "net/sender.h"
 
 class Connection {
 private:
-    Queue<Snapshot> queueReceiver;
-    Queue<Request> queueSender;
+    Queue<Snapshot> snapshot_queue;
+    Queue<Request> request_queue;
     ClientProtocol protocol;
     Receiver receiver;
     Sender sender;
     bool started;
 
     void shutdown();
+    void require_lobby_phase() const;
 
 public:
     explicit Connection(Socket&& skt);
 
-    // starts the conection (needed for start the receiver and sender threads)
     void start();
 
-    // stops the connection
     void stop();
 
-    void process(const Request& rqst);
+    // lobby operations
+    std::vector<GameInfo> list_games();
+    std::vector<MapInfo> list_maps();
+    LobbyStatus create_game(const CreateRequestDTO& request, GameID& game_id);
+    LobbyStatus join_game(const JoinRequestDTO& request, GameID& game_id);
+    LobbyStatus resume_game(const ResumeRequestDTO& request);
 
+
+    // game operations
+    void send_request(const Request& request);
     std::optional<Snapshot> recv_snapshot();
 
     Connection(const Connection&) = delete;

@@ -1,5 +1,6 @@
 #include "lobby/lobby.h"
 
+#include <QApplication>
 #include <QMessageBox>
 #include <memory>
 #include <optional>
@@ -17,27 +18,27 @@
 QString Lobby::status_message(LobbyStatus status) {
     switch (status) {
         case LobbyStatus::SUCCESS:
-            return "La operacion se realizo correctamente.";
+            return "La operación se realizó correctamente.";
         case LobbyStatus::INVALID_CODE:
-            return "El codigo no corresponde a ninguna partida.";
+            return "El código no corresponde a ninguna partida.";
         case LobbyStatus::GAME_FULL:
-            return "La partida esta llena.";
+            return "La partida está llena.";
         case LobbyStatus::NAME_TAKEN:
             return "Ya hay un personaje con ese nombre en la partida.";
         case LobbyStatus::GAME_NOT_FOUND:
-            return "No se encontro la partida.";
+            return "No se encontró la partida.";
         case LobbyStatus::PLAYER_NOT_FOUND:
-            return "No se encontro tu personaje en esa partida.";
+            return "No se encontró tu personaje en esa partida.";
         case LobbyStatus::PLAYER_ALREADY_CONNECTED:
-            return "Ese personaje ya esta conectado.";
+            return "Ese personaje ya está conectado.";
         case LobbyStatus::MAP_NOT_FOUND:
             return "El mapa elegido ya no existe.";
         case LobbyStatus::INVALID_DATA:
-            return "Los datos ingresados no son validos.";
+            return "Los datos ingresados no son válidos.";
         case LobbyStatus::INVALID_OPERATION:
-            return "Error interno: el servidor no reconocio la operacion.";
+            return "Error interno: el servidor no reconoció la operación.";
     }
-    return QString("Error desconocido del servidor (codigo %1).").arg(static_cast<int>(status));
+    return QString("Error desconocido del servidor (código %1).").arg(static_cast<int>(status));
 }
 
 Lobby::Lobby():
@@ -54,7 +55,7 @@ Lobby::Lobby():
         character_mode(CharacterMode::NEW_GAME),
         pending_code(),
         saved_games(),
-        connect_task() {
+        task() {
     frame.add_page(connect_page);
     frame.add_page(main_menu);
     frame.add_page(new_game_page);
@@ -95,8 +96,8 @@ Lobby::Lobby():
 }
 
 Lobby::~Lobby() {
-    if (connect_task) {
-        connect_task->join();
+    if (task) {
+        task->join();
     }
 }
 
@@ -105,58 +106,88 @@ void Lobby::start() {
     frame.showFullScreen();
 }
 
-void Lobby::on_connect_requested(const QString& host, const QString& port) {
-    if (connect_task) {
+void Lobby::run_async(std::function<void()> work, std::function<void()> on_success) {
+    if (task) {
         return;
     }
-    connect_page->set_busy(true);
-    connect_task = std::make_unique<ConnectTask>(host.toStdString(), port.toStdString(), [this]() {
-        QMetaObject::invokeMethod(this, &Lobby::on_connect_finished, Qt::QueuedConnection);
+    task_done = std::move(on_success);
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    task = std::make_unique<AsyncTask>(std::move(work), [this]() {
+        QMetaObject::invokeMethod(this, &Lobby::on_task_finished, Qt::QueuedConnection);
     });
-    connect_task->start();
+    task->start();
 }
 
-void Lobby::on_connect_finished() {
-    connect_task->join();
-    const std::unique_ptr<ConnectTask> task = std::move(connect_task);
+void Lobby::on_task_finished() {
+    task->join();
+    const std::unique_ptr<AsyncTask> finished = std::move(task);
+    const std::function<void()> done = std::move(task_done);
 
+    QApplication::restoreOverrideCursor();
     connect_page->set_busy(false);
-    if (task->failed()) {
+
+    if (finished->failed()) {
         QMessageBox::critical(&frame, "Error de conexion",
-                              QString::fromStdString(task->error_message()));
+                              QString::fromStdString(finished->error_message()));
+        if (connection) {
+            connection.reset();
+            frame.show_page(connect_page);
+        }
         return;
     }
+    done();
+}
 
-    connection = task->take_connection();
-    frame.show_page(main_menu);
+void Lobby::on_connect_requested(const QString& host, const QString& port) {
+    connect_page->set_busy(true);
+
+    const std::string host_name = host.toStdString();
+    const std::string service = port.toStdString();
+    const auto created = std::make_shared<std::unique_ptr<Connection>>();
+
+    run_async(
+            [host_name, service, created]() {
+                *created = std::make_unique<Connection>(Socket(host_name.c_str(), service.c_str()));
+            },
+            [this, created]() {
+                connection = std::move(*created);
+                frame.show_page(main_menu);
+            });
 }
 
 void Lobby::on_new_game_requested() {
-    // TODO(server): pedir LIST_MAPS
-    const std::vector<MapInfo> maps = {{1, "Granja"}, {2, "Bosque"}, {3, "Playa"}};
-    new_game_page->set_maps(maps);
-    new_game_page->reset();
-    frame.show_page(new_game_page);
+    Connection* conn = connection.get();
+    const auto maps = std::make_shared<std::vector<MapInfo>>();
+
+    run_async([conn, maps]() { *maps = conn->list_maps(); },
+              [this, maps]() {
+                  new_game_page->set_maps(*maps);
+                  new_game_page->reset();
+                  frame.show_page(new_game_page);
+              });
 }
 
 void Lobby::on_load_game_requested() {
+    Connection* conn = connection.get();
     const std::vector<SavedGame> saved = saved_games.load();
-    std::vector<GameInfo> infos;
-    for (const SavedGame& game: saved) {
-        // TODO(server): reemplazar por LIST_GAMES filtrando por los ids guardados
-        // cppcheck-suppress useStlAlgorithm
-        infos.push_back({game.game_id, "Partida " + std::to_string(game.game_id), true, 1, 4});
-    }
-    load_game_page->set_games(saved, infos);
-    frame.show_page(load_game_page);
+    const auto games = std::make_shared<std::vector<GameInfo>>();
+
+    run_async([conn, games]() { *games = conn->list_games(); },
+              [this, saved, games]() {
+                  load_game_page->set_games(saved, *games);
+                  frame.show_page(load_game_page);
+              });
 }
 
 void Lobby::on_list_games_requested() {
-    // TODO(server): reemplazar por el pedido real al server (LIST_GAMES)
-    game_list_page->set_games({{1, "Granja de Pepito", true, 1, 4},
-                               {2, "Valle compartido", true, 3, 4},
-                               {3, "Partida vieja", true, 0, 4}});
-    frame.show_page(game_list_page);
+    Connection* conn = connection.get();
+    const auto games = std::make_shared<std::vector<GameInfo>>();
+
+    run_async([conn, games]() { *games = conn->list_games(); },
+              [this, games]() {
+                  game_list_page->set_games(*games);
+                  frame.show_page(game_list_page);
+              });
 }
 
 void Lobby::on_code_submitted(const QString& code) {
@@ -168,38 +199,52 @@ void Lobby::on_code_submitted(const QString& code) {
 void Lobby::on_load_game_selected(GameID game_id) {
     const std::optional<SavedGame> saved = saved_games.find(game_id);
     if (!saved) {
-        return;  // la partida ya no esta en el archivo
+        return;
     }
-    // TODO(server): enviar RESUME_GAME con game_id y saved->character_name
-    QMessageBox::information(&frame, "Cargar partida",
-                             QString("Cargaria la partida %1 con el personaje %2")
-                                     .arg(game_id)
-                                     .arg(QString::fromStdString(saved->character_name)));
+
+    Connection* conn = connection.get();
+    const ResumeRequestDTO request(game_id, saved->character_name);
+    const auto status = std::make_shared<LobbyStatus>(LobbyStatus::SUCCESS);
+
+    run_async([conn, request, status]() { *status = conn->resume_game(request); },
+              [this, status, game_id]() { enter_game(*status, game_id); });
 }
 
 void Lobby::on_character_confirmed(const QString& name, const Appearance& appearance) {
-    // TEMP: borrar al implementar el protocolo (se guardara con el game_id real del server)
-    saved_games.add({1, name.toStdString(), appearance});
+    Connection* conn = connection.get();
+    const auto result = std::make_shared<EnterResult>();
 
-    // TODO(server): enviar CREATE_GAME o JOIN_GAME segun character_mode
-    QString action = "Crear partida";
+    std::function<void()> work;
     if (character_mode == CharacterMode::NEW_GAME) {
-        action += QString("\nPartida: %1\nMapa (id): %2")
-                          .arg(pending_game_name)
-                          .arg(static_cast<int>(pending_map_id));
+        const CreateRequestDTO request(pending_game_name.toStdString(), name.toStdString(),
+                                       MapID(pending_map_id), to_dto(appearance));
+        work = [conn, request, result]() {
+            result->status = conn->create_game(request, result->game_id);
+        };
+    } else {
+        const JoinRequestDTO request(pending_code.toStdString(), name.toStdString(),
+                                     to_dto(appearance));
+        work = [conn, request, result]() {
+            result->status = conn->join_game(request, result->game_id);
+        };
     }
-    if (character_mode == CharacterMode::JOIN_GAME) {
-        action = QString("Unirse con el codigo %1").arg(pending_code);
+
+    run_async(std::move(work), [this, result, name, appearance]() {
+        if (result->status == LobbyStatus::SUCCESS) {
+            saved_games.add({result->game_id, name.toStdString(), appearance});
+        }
+        enter_game(result->status, result->game_id);
+    });
+}
+
+void Lobby::enter_game(LobbyStatus status, GameID game_id) {
+    if (status != LobbyStatus::SUCCESS) {
+        QMessageBox::warning(&frame, "No se pudo entrar a la partida", status_message(status));
+        return;
     }
-    QMessageBox::information(
-            &frame, "Pendiente",
-            QString("%1\nNombre: %2\nPelo %3, accesorio %4, sombrero %5, pantalon %6, remera %7")
-                    .arg(action, name)
-                    .arg(static_cast<int>(appearance.hair))
-                    .arg(static_cast<int>(appearance.accessory))
-                    .arg(static_cast<int>(appearance.hat))
-                    .arg(static_cast<int>(appearance.pants))
-                    .arg(static_cast<int>(appearance.shirt)));
+    // TODO(game): connection->start() y abrir la ventana de SDL. Todavia no se arrancan los
+    // hilos porque el protocolo del juego esta sin implementar.
+    QMessageBox::information(&frame, "Partida", QString("Entraste a la partida %1").arg(game_id));
 }
 
 void Lobby::on_character_back_requested() {

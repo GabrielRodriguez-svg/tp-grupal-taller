@@ -2,7 +2,6 @@
 #define CLIENT_RECEIVER_H_
 
 #include "common/queue.h"
-#include "common/request.h"
 #include "common/snapshot.h"
 #include "common/thread.h"
 #include "net/client_protocol.h"

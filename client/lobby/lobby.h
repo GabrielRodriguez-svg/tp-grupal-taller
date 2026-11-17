@@ -3,6 +3,7 @@
 
 #include <QObject>
 #include <QString>
+#include <functional>
 #include <memory>
 
 #include "common/constants.h"
@@ -12,7 +13,7 @@
 #include "lobby/model/saved_games.h"
 #include "lobby/pages/character_page.h"
 #include "lobby/widgets/character_renderer.h"
-#include "net/connect_task.h"
+#include "net/async_task.h"
 #include "net/connection.h"
 
 class ConnectPage;
@@ -27,6 +28,11 @@ class Lobby: public QObject {
 
 private:
     enum class CharacterMode { NEW_GAME, JOIN_GAME };
+
+    struct EnterResult {
+        LobbyStatus status = LobbyStatus::SUCCESS;
+        GameID game_id = 0;
+    };
 
     std::unique_ptr<Connection> connection;
     CharacterRenderer character_renderer;
@@ -44,9 +50,12 @@ private:
     MapID pending_map_id = 0;
     QWidget* character_return_page = nullptr;
     SavedGames saved_games;
-    std::unique_ptr<ConnectTask> connect_task;
+    std::unique_ptr<AsyncTask> task;
+    std::function<void()> task_done;
 
-    void on_connect_finished();
+    void run_async(std::function<void()> work, std::function<void()> on_success);
+    void on_task_finished();
+    void enter_game(LobbyStatus status, GameID game_id);
     static QString status_message(LobbyStatus status);
 
 private slots:

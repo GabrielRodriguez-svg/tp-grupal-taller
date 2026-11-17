@@ -1,15 +1,20 @@
-#include "sender.h"
+#include "net/sender.h"
+
+#include <exception>
+#include <iostream>
 
 Sender::Sender(ClientProtocol& protocol, Queue<Request>& queue): protocol(protocol), queue(queue) {}
 
 void Sender::run() {
-    while (should_keep_running()) {
-        try {
-            auto rqst = queue.pop();  // for sending, se queda bloqueado esperando
-            protocol.send_request(rqst);
-        } catch (const SocketClosedError& se) {
-            stop();
-            queue.close();
+    try {
+        while (should_keep_running()) {
+            protocol.send_request(queue.pop());
         }
+    } catch (const ClosedQueue&) {
+        // Connection cerro la cola de requests: es el cierre normal
+    } catch (const SocketClosedError&) {
+        // el servidor corto la conexion
+    } catch (const std::exception& e) {
+        std::cerr << "Sender: " << e.what() << '\n';
     }
 }

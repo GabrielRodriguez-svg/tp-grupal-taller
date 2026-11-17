@@ -54,10 +54,10 @@ void LoadGamePage::set_games(const std::vector<SavedGame>& saved,
         }
 
         const QString text =
-                QString("%1\nPersonaje: %2\n%3")
+                QString("Nombre de la partida: %1\nNombre del personaje: %2\nMultijugador: %3")
                         .arg(QString::fromStdString(info->name),
                              QString::fromStdString(save.character_name),
-                             QString(info->multiplayer ? "Multijugador" : "Un jugador"));
+                             QString(info->multiplayer ? "Sí" : "No"));
         auto* item = new QListWidgetItem(text, list);
         item->setIcon(QIcon(
                 renderer.render(save.appearance)
