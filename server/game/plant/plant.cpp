@@ -105,3 +105,19 @@ double Plant::water_factor() const {
 
     return std::clamp(factor, 0.0, 1.0);
 }
+
+std::optional<Quality> Plant::harvest(int now, double luck, const QualityRules& rules) {
+    if (!ready_to_harvest()) {
+        return std::nullopt;
+    }
+
+    int days_of_delay = (now - ready_since.value_or(0)) / DAY_LENGTH_MINUTES;
+
+    double water_score = water_factor();
+    double harvest_score = harvest_factor(days_of_delay, rules);
+
+    double score = quality_score(water_score, harvest_score, luck, rules);
+
+    return quality_from_score(score, rules);
+    
+}

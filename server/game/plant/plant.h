@@ -37,7 +37,7 @@ public:
 
     double water_factor() const;    
 
-    // std::optional<Quality> harvest(int now, double luck, const QualityRules& rules = QualityRules{});
+    std::optional<Quality> harvest(int now, double luck, const QualityRules& rules = QualityRules{});
 };
 
 #endif  // __PLANT_H__

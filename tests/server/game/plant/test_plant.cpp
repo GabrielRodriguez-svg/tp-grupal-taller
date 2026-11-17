@@ -26,6 +26,20 @@ void grow_one_day(Plant& plant, int day) {
     plant.advance_day();
 }
 
+Plant ready_pumpkin(bool skip_first_day) {
+    Plant plant(crop_data(CropType::PUMPKIN));
+    int first = 0;
+    if (skip_first_day) {
+        plant.advance_day();
+        first = 1;
+    }
+    for (int day = first; day < first + 7; day++) {
+        plant.water(day * DAY_LENGTH_MINUTES);
+        plant.advance_day();
+    }
+    return plant;
+}
+
 }  // namespace
 
 TEST(PlantGrowth, NewPlantIsNotReady) {
@@ -595,4 +609,65 @@ TEST(PlantWaterFactor, StrawberryWindowIsHalfADay) {
 TEST(PlantWaterFactor, ACropThatNeedsNoWaterHasFullFactor) {
     Plant plant(CropData{0, 5, 10});
     EXPECT_DOUBLE_EQ(plant.water_factor(), 1.0);
+}
+
+
+/********/
+
+
+TEST(PlantHarvest, NotReadyPlantCantBeHarvested) {
+    Plant plant(crop_data(CropType::PUMPKIN));
+    EXPECT_FALSE(plant.harvest(0, 1.0).has_value());
+}
+
+TEST(PlantHarvest, AReadyPlantWateredOnTimeAndHarvestedOnTimeIsPerfect) {
+    Plant plant(crop_data(CropType::PUMPKIN));
+    for (int day = 0; day < 7; day++) {
+        plant.water(day * DAY_LENGTH_MINUTES);
+        plant.advance_day();
+    }
+    ASSERT_TRUE(plant.ready_to_harvest());
+
+    auto result = plant.harvest(7 * DAY_LENGTH_MINUTES, 1.0);
+
+    ASSERT_TRUE(result.has_value());
+    EXPECT_EQ(*result, Quality::Perfect);
+}
+
+TEST(PlantHarvest, LateHarvestLowersQuality) {
+    Plant plant(crop_data(CropType::PUMPKIN));
+    for (int day = 0; day < 10; day++) {
+        plant.water(day * DAY_LENGTH_MINUTES);
+        plant.advance_day();
+    }
+    ASSERT_TRUE(plant.ready_to_harvest());
+    
+    auto result = plant.harvest(10*DAY_LENGTH_MINUTES, 1.0);
+
+    ASSERT_TRUE(result.has_value());
+    EXPECT_EQ(*result, Quality::Incredible);
+}
+
+TEST(PlantHarvest, BadWateringLowersTheQuality) {
+    Plant plant = ready_pumpkin(true);
+
+    // un dia sin regar entonces factor de riego 6/7, cosecha a tiempo, suerte 0: puntaje = 0.84
+    auto result = plant.harvest(8 * DAY_LENGTH_MINUTES, 0.0);
+
+    ASSERT_TRUE(result.has_value());
+    EXPECT_EQ(*result, Quality::Incredible);
+}
+
+TEST(PlantHarvest, LuckCanChangeTheLevel) {
+    // riego 6/7 y 3 días tarde: puntaje = 0.39 + 0.1 * suerte
+    Plant lucky = ready_pumpkin(true);
+    Plant unlucky = ready_pumpkin(true);
+
+    auto with_luck = lucky.harvest(11 * DAY_LENGTH_MINUTES, 1.0);     // 0.49
+    auto without_luck = unlucky.harvest(11 * DAY_LENGTH_MINUTES, 0.0);  // 0.39
+
+    ASSERT_TRUE(with_luck.has_value());
+    ASSERT_TRUE(without_luck.has_value());
+    EXPECT_EQ(*with_luck, Quality::Incredible);
+    EXPECT_EQ(*without_luck, Quality::Excellent);
 }
