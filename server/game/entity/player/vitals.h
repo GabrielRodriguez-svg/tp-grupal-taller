@@ -4,7 +4,6 @@
 
 class Vitals {
 private:
-
     int life;
     int energy;
     int max_life;
@@ -26,7 +25,6 @@ public:
 
     void set_life(int value);
     void set_energy(int value);
-
 };
 
 #endif  // __VITALS_H__

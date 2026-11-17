@@ -8,6 +8,6 @@
         { "file": "house.json" },
         { "file": "village.json" },
         { "file": "dungeon.json" },
-        { "file": "comunity_center.json" }
+        { "file": "community_center.json" }
     ]
 }

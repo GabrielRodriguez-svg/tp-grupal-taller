@@ -11,8 +11,8 @@ Server::Server(const std::string& port):
         maps_loader(std::filesystem::path(MAPS_DIR), map_loader),
         catalog(std::move(maps_loader.load())),
         monitor(catalog),
-        factory(),
-        acceptor(Socket(port.c_str()), catalog, monitor, factory) {}
+        // factory(),
+        acceptor(Socket(port.c_str()), catalog, monitor) {}
 
 void Server::run() try {
     acceptor.start();

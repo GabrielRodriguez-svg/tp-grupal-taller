@@ -24,7 +24,7 @@ private:
     Socket skt;
     MapCatalog& catalog;
     GamesMonitor& monitor;
-    CommandFactory& factory;
+    // CommandFactory& factory;
 
     // borra los handlers de los clientes que estén vivos.
     void reap();
@@ -36,7 +36,7 @@ private:
     void clear();
 
 public:
-    Acceptor(Socket&& skt, MapCatalog& catalog, GamesMonitor& monitor, CommandFactory& factory);
+    Acceptor(Socket&& skt, MapCatalog& catalog, GamesMonitor& monitor);
 
     void run() override;
 

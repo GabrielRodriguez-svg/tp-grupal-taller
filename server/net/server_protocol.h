@@ -9,11 +9,11 @@
 #include "../../common/constants.h"
 #include "../../common/map/map_info.h"
 #include "../../common/protocol.h"
-#include "../../common/protocol/appearance_dto.h"
-#include "../../common/protocol/create_request.h"
 #include "../../common/protocol/game_operations.h"
-#include "../../common/protocol/join_request.h"
-#include "../../common/protocol/resume_request.h"
+#include "../../common/protocol/lobby/appearance_dto.h"
+#include "../../common/protocol/lobby/create_request.h"
+#include "../../common/protocol/lobby/join_request.h"
+#include "../../common/protocol/lobby/resume_request.h"
 #include "../../common/request.h"
 #include "../../common/snapshot.h"
 #include "../game/game_info.h"
@@ -22,13 +22,14 @@ class ServerProtocol: public SVYProtocol {
 private:
     // all lobby operations
 
+    AppearanceDTO recv_appearance_dto();
 
     // all game operations
 
 public:
     explicit ServerProtocol(Socket&& skt);
 
-    // explicit; lobby operations section
+    // lobby operations section
 
     std::optional<LobbyOperation> recv_lobby_operation();
 
@@ -46,9 +47,10 @@ public:
 
     // all game operations
 
-    std::optional<GameOperation> recv_game_operation();
+    // por el momento desactivados
+    // std::optional<GameOperation> recv_game_operation();
 
-    void send_snapshot(const Snapshot& snpt);
+    // void send_snapshot(const Snapshot& snpt);
 };
 
 #endif  // __SERVER_PROTOCOL_H__

@@ -7,9 +7,9 @@ Sender::Sender(ServerProtocol& protocol, ClientQueue client_queue):
 void Sender::run() {
     while (should_keep_running()) {
         try {
-            auto snp = client_queue->pop();  // bloqueado hasta que reciba estados
-            protocol.send_snapshot(snp);     // puede fallar si el socket estaba cerrado
-        } catch (const ClosedQueue& cq) {    // nos cerraron la queue (probablemente el handler)
+            // auto snp = client_queue->pop();  // bloqueado hasta que reciba estados
+            // protocol.send_snapshot(snp);     // puede fallar si el socket estaba cerrado
+        } catch (const ClosedQueue& cq) {  // nos cerraron la queue (probablemente el handler)
             stop();
             break;
         } catch (const SocketClosedError& se) {

@@ -3,7 +3,7 @@
 
 #include <string>
 
-#include "../constants.h"
+#include "../../constants.h"
 
 struct ResumeRequestDTO {
     GameID game_id;

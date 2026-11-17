@@ -21,7 +21,7 @@ private:
     ServerProtocol& protocol;  // por referencia
     GamesMonitor& monitor;
     MapCatalog& catalog;
-    CommandFactory& factory;
+    // CommandFactory& factory;
 
     GameQueue game_queue;  // esta queue se conecta/crea una vez se haya unido a una partida
     ClientQueue client_queue;
@@ -37,7 +37,7 @@ private:
 
     void lobby_operation(const LobbyOperation& oper);
 
-    void game_operation(const GameOperation& oper);
+    // void game_operation(const GameOperation& oper);
 
     void close_client_queue();
 
@@ -45,7 +45,7 @@ private:
 
 public:
     Receiver(ServerProtocol& protocol, MapCatalog& catalog, GamesMonitor& monitor,
-             CommandFactory& factory, ClientQueue client_queue);
+             ClientQueue client_queue);
 
     void run() override;
 

@@ -6,7 +6,7 @@
 #include <utility>
 #include <vector>
 
-#include "../map/map_info.h"
+#include "../../constants.h"
 
 #include "appearance_dto.h"
 #include "lobby_protocol.h"

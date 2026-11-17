@@ -1,11 +1,11 @@
 #include "receiver.h"
 
 Receiver::Receiver(ServerProtocol& protocol, MapCatalog& catalog, GamesMonitor& monitor,
-                   CommandFactory& factory, ClientQueue client_queue):
+                   ClientQueue client_queue):
         protocol(protocol),
         catalog(catalog),
         monitor(monitor),
-        factory(factory),
+        // factory(factory),
         game_queue(),
         client_queue(client_queue) {
     joined = false;
@@ -102,13 +102,13 @@ void Receiver::lobby_operation(const LobbyOperation& oper) {
     }
 }
 
-void Receiver::game_operation(const GameOperation& rqst) {
-    try {
-        // to do
-    } catch (const ClosedQueue& cq) {
-        leave_game();  // nos salimos de ese game porque ya está cerrada la queue de la partida
-    }
-}
+// void Receiver::game_operation(const GameOperation& rqst) {
+//     try {
+//         // to do
+//     } catch (const ClosedQueue& cq) {
+//         leave_game();  // nos salimos de ese game porque ya está cerrada la queue de la partida
+//     }
+// }
 
 void Receiver::run() {
     while (should_keep_running()) {
@@ -122,14 +122,14 @@ void Receiver::run() {
                     stop();
                     break;
                 }
-            } else {  // game operations
-                auto is_oper = protocol.recv_game_operation();
-                if (is_oper) {
-                    game_operation(is_oper.value());
-                } else {  // socket cerrado
-                    stop();
-                    break;
-                }
+            } else {  // game operations; por el momento desactivados
+                // auto is_oper = protocol.recv_game_operation();
+                //  if (is_oper) {
+                //      game_operation(is_oper.value());
+                //  } else {  // socket cerrado
+                //      stop();
+                //      break;
+                //  }
             }
         } catch (const std::exception& e) {
             std::cerr << e.what() << std::endl;
