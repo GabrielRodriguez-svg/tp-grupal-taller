@@ -6,12 +6,14 @@
 #include <cstdint>
 
 #include "lobby/widgets/character_preview.h"
+#include "lobby/widgets/character_renderer.h"
 #include "lobby/widgets/color_selector.h"
 #include "lobby/widgets/image_button.h"
 #include "lobby/widgets/option_selector.h"
 
 namespace {
-constexpr int OPTIONS = CharacterPreview::OPTIONS_COUNT;
+constexpr int OPTIONS = CharacterRenderer::OPTIONS_COUNT;
+
 constexpr int NAME_MAX_LENGTH = 16;
 constexpr int NAME_INPUT_WIDTH = 264;
 constexpr int NAME_INPUT_HEIGHT = 52;
@@ -26,7 +28,7 @@ const QColor DEFAULT_HAIR_COLOR(122, 74, 33);
 const QColor DEFAULT_PANTS_COLOR(70, 90, 150);
 }  // namespace
 
-CharacterPage::CharacterPage(QWidget* parent):
+CharacterPage::CharacterPage(const CharacterRenderer& renderer, QWidget* parent):
         LobbyPage(parent),
         name_input(new QLineEdit(this)),
         hair(new OptionSelector("Pelo", OPTIONS, true, this)),
@@ -36,7 +38,7 @@ CharacterPage::CharacterPage(QWidget* parent):
         shirt(new OptionSelector("Remera", OPTIONS, false, this)),
         hair_color(new ColorSelector("Color de pelo", DEFAULT_HAIR_COLOR, this)),
         pants_color(new ColorSelector("Color de pantalón", DEFAULT_PANTS_COLOR, this)),
-        preview(new CharacterPreview(this)) {
+        preview(new CharacterPreview(renderer, this)) {
     QVBoxLayout* inner = build_panel(false);
     build_header(inner, "TU PERSONAJE");
 
@@ -44,7 +46,7 @@ CharacterPage::CharacterPage(QWidget* parent):
     name_input->setMaxLength(NAME_MAX_LENGTH);
     name_input->setAlignment(Qt::AlignCenter);
     inner->addSpacing(SECTION_SPACING);
-    add_field(inner, "Nombre", name_input);
+    add_field(inner, "Nombre del personaje", name_input);
 
     auto* selectors_column = new QVBoxLayout();
     selectors_column->setSpacing(SELECTORS_SPACING);
@@ -71,22 +73,25 @@ CharacterPage::CharacterPage(QWidget* parent):
     inner->addLayout(columns, 1);
 
     auto* ok_button = new ImageButton(":/forward_button.png", "CONTINUAR", this);
-    add_footer_button(inner, ok_button);
-    connect(ok_button, &QAbstractButton::clicked, this, &CharacterPage::confirm);
+    ok_button->setFixedSize(OK_BUTTON_WIDTH, OK_BUTTON_HEIGHT);
 
+    auto* footer = new QHBoxLayout();
+    footer->addStretch();
+    footer->addWidget(ok_button);
+    inner->addLayout(footer);
+
+    connect(ok_button, &QAbstractButton::clicked, this, &CharacterPage::confirm);
+    connect(name_input, &QLineEdit::returnPressed, this, &CharacterPage::confirm);
     for (const OptionSelector* selector: {hair, accessory, hat, pants, shirt}) {
         connect(selector, &OptionSelector::value_changed, this, &CharacterPage::update_preview);
     }
     connect(hair_color, &ColorSelector::color_changed, this, &CharacterPage::update_preview);
     connect(pants_color, &ColorSelector::color_changed, this, &CharacterPage::update_preview);
-    connect(name_input, &QLineEdit::returnPressed, this, &CharacterPage::confirm);
-
     update_preview();
 }
 
 void CharacterPage::confirm() {
-    // TODO(server): enviar hair_color->color() y pants_color->color() cuando el
-    // protocolo incluya el color en Appearance
+    // TODO(server): enviar los colores cuando el protocolo los incluya en Appearance
     const QString name = name_input->text().trimmed();
     if (name.isEmpty()) {
         name_input->setFocus();
@@ -96,11 +101,13 @@ void CharacterPage::confirm() {
 }
 
 Appearance CharacterPage::current_appearance() const {
-    return Appearance{static_cast<uint8_t>(hair->value()), static_cast<uint8_t>(accessory->value()),
-                      static_cast<uint8_t>(hat->value()), static_cast<uint8_t>(pants->value()),
-                      static_cast<uint8_t>(shirt->value())};
+    return Appearance{static_cast<uint8_t>(hair->value()),
+                      static_cast<uint8_t>(accessory->value()),
+                      static_cast<uint8_t>(hat->value()),
+                      static_cast<uint8_t>(pants->value()),
+                      static_cast<uint8_t>(shirt->value()),
+                      hair_color->color(),
+                      pants_color->color()};
 }
 
-void CharacterPage::update_preview() {
-    preview->set_appearance(current_appearance(), hair_color->color(), pants_color->color());
-}
+void CharacterPage::update_preview() { preview->set_appearance(current_appearance()); }

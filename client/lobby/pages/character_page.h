@@ -10,6 +10,7 @@ class QLineEdit;
 class OptionSelector;
 class ColorSelector;
 class CharacterPreview;
+class CharacterRenderer;
 
 class CharacterPage: public LobbyPage {
     Q_OBJECT
@@ -33,7 +34,7 @@ signals:
     void character_confirmed(const QString& name, const Appearance& appearance);
 
 public:
-    explicit CharacterPage(QWidget* parent = nullptr);
+    explicit CharacterPage(const CharacterRenderer& renderer, QWidget* parent = nullptr);
 };
 
 #endif  // CLIENT_CHARACTER_PAGE_H_

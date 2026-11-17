@@ -1,22 +1,18 @@
 #ifndef CLIENT_CHARACTER_PREVIEW_H_
 #define CLIENT_CHARACTER_PREVIEW_H_
 
-#include <QColor>
 #include <QFrame>
 #include <QPixmap>
 
 #include "lobby/model/appearance.h"
 
+class CharacterRenderer;
+
 class CharacterPreview: public QFrame {
     Q_OBJECT
 
 private:
-    QPixmap bodies;
-    QPixmap hair;
-    QPixmap hats;
-    QPixmap pants;
-    QPixmap shirts;
-    QPixmap accessories;
+    const CharacterRenderer& renderer;
     QPixmap background;
     QPixmap backdrop;
     QPixmap character;
@@ -25,12 +21,9 @@ private:
     void rebuild_backdrop();
 
 public:
-    static constexpr int OPTIONS_COUNT = 10;
+    explicit CharacterPreview(const CharacterRenderer& renderer, QWidget* parent = nullptr);
 
-    explicit CharacterPreview(QWidget* parent = nullptr);
-
-    void set_appearance(const Appearance& appearance, const QColor& hair_color,
-                        const QColor& pants_color);
+    void set_appearance(const Appearance& appearance);
 
 protected:
     void paintEvent(QPaintEvent* event) override;

@@ -1,5 +1,6 @@
 #include "lobby/model/saved_games.h"
 
+#include <QColor>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -9,16 +10,40 @@
 #include <QSaveFile>
 #include <QStandardPaths>
 #include <algorithm>
+#include <cstdint>
 
 namespace {
 constexpr const char* FILE_NAME = "saved_games.json";
-constexpr const char* GAME_ID_KEY = "game_id";
-constexpr const char* PLAYER_ID_KEY = "player_id";
+}  // namespace
 
-QString default_path() {
+QString SavedGames::default_path() {
     return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/" + FILE_NAME;
 }
-}  // namespace
+
+QJsonObject SavedGames::to_json(const SavedGame& game) {
+    const Appearance& a = game.appearance;
+    return QJsonObject{{"game_id", static_cast<int>(game.game_id)},
+                       {"character_name", QString::fromStdString(game.character_name)},
+                       {"hair", static_cast<int>(a.hair)},
+                       {"accessory", static_cast<int>(a.accessory)},
+                       {"hat", static_cast<int>(a.hat)},
+                       {"pants", static_cast<int>(a.pants)},
+                       {"shirt", static_cast<int>(a.shirt)},
+                       {"hair_color", a.hair_color.name()},
+                       {"pants_color", a.pants_color.name()}};
+}
+
+SavedGame SavedGames::from_json(const QJsonObject& object) {
+    return SavedGame{static_cast<GameID>(object["game_id"].toInt()),
+                     object["character_name"].toString().toStdString(),
+                     Appearance{static_cast<uint8_t>(object["hair"].toInt()),
+                                static_cast<uint8_t>(object["accessory"].toInt()),
+                                static_cast<uint8_t>(object["hat"].toInt()),
+                                static_cast<uint8_t>(object["pants"].toInt()),
+                                static_cast<uint8_t>(object["shirt"].toInt()),
+                                QColor(object["hair_color"].toString()),
+                                QColor(object["pants_color"].toString())}};
+}
 
 SavedGames::SavedGames(): path(default_path()) {}
 
@@ -39,23 +64,31 @@ std::vector<SavedGame> SavedGames::load() const {
 
     const QJsonArray entries = document.array();
     for (const QJsonValue& entry: entries) {
-        const QJsonObject object = entry.toObject();
-        if (!object.contains(GAME_ID_KEY)) {
+        const SavedGame game = from_json(entry.toObject());
+        if (game.character_name.empty() || game.appearance.pants == 0 ||
+            game.appearance.shirt == 0) {
             continue;
         }
-        games.push_back({static_cast<GameID>(object[GAME_ID_KEY].toDouble()),
-                         static_cast<uint8_t>(object[PLAYER_ID_KEY].toInt())});
+        games.push_back(game);
     }
     return games;
+}
+
+std::optional<SavedGame> SavedGames::find(GameID game_id) const {
+    const std::vector<SavedGame> games = load();
+    const auto it = std::find_if(games.begin(), games.end(), [game_id](const SavedGame& game) {
+        return game.game_id == game_id;
+    });
+    if (it == games.end()) {
+        return std::nullopt;
+    }
+    return *it;
 }
 
 bool SavedGames::save(const std::vector<SavedGame>& games) const {
     QJsonArray entries;
     for (const SavedGame& game: games) {
-        QJsonObject object;
-        object[GAME_ID_KEY] = static_cast<double>(game.game_id);
-        object[PLAYER_ID_KEY] = static_cast<int>(game.player_id);
-        entries.append(object);
+        entries.append(to_json(game));
     }
 
     QDir().mkpath(QFileInfo(path).absolutePath());

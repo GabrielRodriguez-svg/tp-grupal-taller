@@ -15,21 +15,21 @@ constexpr int ROW_SPACING = 6;
 constexpr int HUE_MAX = 359;
 constexpr int CHANNEL_MAX = 255;
 
-QString groove_style(const QString& stops) {
+const char* const HUE_STOPS =
+        "stop:0 #ff0000, stop:0.17 #ffff00, stop:0.33 #00ff00, stop:0.5 #00ffff, "
+        "stop:0.67 #0000ff, stop:0.83 #ff00ff, stop:1 #ff0000";
+}  // namespace
+
+QString ColorSelector::groove_style(const QString& stops) {
     return QString("QSlider::groove:horizontal {"
                    " height: 6px; border: 1px solid #2E1608; border-radius: 3px;"
                    " background: qlineargradient(x1:0, y1:0, x2:1, y2:0, %1); }")
             .arg(stops);
 }
 
-QString two_stops(const QColor& from, const QColor& to) {
+QString ColorSelector::two_stops(const QColor& from, const QColor& to) {
     return QString("stop:0 %1, stop:1 %2").arg(from.name(), to.name());
 }
-
-const char* const HUE_STOPS =
-        "stop:0 #ff0000, stop:0.17 #ffff00, stop:0.33 #00ff00, stop:0.5 #00ffff, "
-        "stop:0.67 #0000ff, stop:0.83 #ff00ff, stop:1 #ff0000";
-}  // namespace
 
 ColorSelector::ColorSelector(const QString& title, const QColor& initial, QWidget* parent):
         QWidget(parent),

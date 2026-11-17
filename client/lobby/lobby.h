@@ -3,14 +3,15 @@
 
 #include <QObject>
 #include <QString>
-#include <cstdint>
 #include <memory>
 
 #include "common/constants.h"
 #include "common/map/map_info.h"
+#include "common/protocol/lobby_protocol.h"
 #include "lobby/lobby_frame.h"
 #include "lobby/model/saved_games.h"
 #include "lobby/pages/character_page.h"
+#include "lobby/widgets/character_renderer.h"
 #include "net/connect_task.h"
 #include "net/connection.h"
 
@@ -21,7 +22,6 @@ class LoadGamePage;
 class GameListPage;
 class CodeOverlay;
 
-
 class Lobby: public QObject {
     Q_OBJECT
 
@@ -29,6 +29,7 @@ private:
     enum class CharacterMode { NEW_GAME, JOIN_GAME };
 
     std::unique_ptr<Connection> connection;
+    CharacterRenderer character_renderer;
     LobbyFrame frame;
     CodeOverlay* code_overlay;
     ConnectPage* connect_page;
@@ -46,6 +47,7 @@ private:
     std::unique_ptr<ConnectTask> connect_task;
 
     void on_connect_finished();
+    static QString status_message(LobbyStatus status);
 
 private slots:
     void on_connect_requested(const QString& host, const QString& port);

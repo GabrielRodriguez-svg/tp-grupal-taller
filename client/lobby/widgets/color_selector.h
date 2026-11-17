@@ -16,6 +16,8 @@ private:
     QSlider* brightness;
 
     void refresh_grooves();
+    static QString groove_style(const QString& stops);
+    static QString two_stops(const QColor& from, const QColor& to);
 
 public:
     ColorSelector(const QString& title, const QColor& initial, QWidget* parent = nullptr);
