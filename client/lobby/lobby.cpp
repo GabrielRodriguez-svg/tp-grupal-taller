@@ -207,7 +207,17 @@ void Lobby::on_load_game_selected(GameID game_id) {
     const auto status = std::make_shared<LobbyStatus>(LobbyStatus::SUCCESS);
 
     run_async([conn, request, status]() { *status = conn->resume_game(request); },
-              [this, status, game_id]() { enter_game(*status, game_id); });
+              [this, status, game_id]() {
+                  const bool stale = *status == LobbyStatus::GAME_NOT_FOUND ||
+                                     *status == LobbyStatus::PLAYER_NOT_FOUND;
+                  if (stale) {
+                      saved_games.remove(game_id);
+                  }
+                  enter_game(*status, game_id);
+                  if (stale) {
+                      on_load_game_requested();
+                  }
+              });
 }
 
 void Lobby::on_character_confirmed(const QString& name, const Appearance& appearance) {
