@@ -3,6 +3,13 @@
 #include <QGraphicsPixmapItem>
 #include <QPen>
 
+namespace {
+bool containsScenePoint(const QRectF& bounds, const QPointF& point) {
+    return point.x() >= bounds.left() && point.x() < bounds.right() && point.y() >= bounds.top() &&
+           point.y() < bounds.bottom();
+}
+}  // namespace
+
 TilesetScene::TilesetScene(QObject* parent):
         QGraphicsScene(parent), selectedTileX(0), selectedTileY(0), selectionBox(nullptr) {}
 
@@ -67,40 +74,44 @@ void TilesetScene::setSpritesheetRows(const QList<QList<SpritesheetViewData>>& s
 }
 
 void TilesetScene::mousePressEvent(QGraphicsSceneMouseEvent* event) {
+    if (event->button() != Qt::LeftButton) {
+        QGraphicsScene::mousePressEvent(event);
+        return;
+    }
+
     QPointF clickPos = event->scenePos();
 
     if (selectionBox) {
         for (int i = 0; i < m_spritesheets.size(); ++i) {
             Spritesheet& spritesheet = m_spritesheets[i];
-            if (spritesheet.bounds.contains(clickPos)) {
-                bool selectedPrefab = false;
-                for (PrefabDefinition& prefab: spritesheet.data.prefabs) {
-                    QRectF prefabBounds(
-                            spritesheet.bounds.x() + prefab.sourceX * EditorConfig::TILE_SIZE,
-                            spritesheet.bounds.y() + prefab.sourceY * EditorConfig::TILE_SIZE,
-                            prefab.widthTiles * EditorConfig::TILE_SIZE,
-                            prefab.heightTiles * EditorConfig::TILE_SIZE);
-                    if (prefabBounds.contains(clickPos)) {
-                        selectPrefab(i, prefab);
-                        selectedPrefab = true;
-                        break;
-                    }
-                }
-                if (selectedPrefab) {
-                    break;
-                }
-
-                int tileX = static_cast<int>(clickPos.x() - spritesheet.bounds.x()) /
-                            EditorConfig::TILE_SIZE;
-                int tileY = static_cast<int>(clickPos.y() - spritesheet.bounds.y()) /
-                            EditorConfig::TILE_SIZE;
-                selectTile(i, tileX, tileY);
-                break;
+            if (!containsScenePoint(spritesheet.bounds, clickPos)) {
+                continue;
             }
+
+            for (PrefabDefinition& prefab: spritesheet.data.prefabs) {
+                QRectF prefabBounds(
+                        spritesheet.bounds.x() + prefab.sourceX * EditorConfig::TILE_SIZE,
+                        spritesheet.bounds.y() + prefab.sourceY * EditorConfig::TILE_SIZE,
+                        prefab.widthTiles * EditorConfig::TILE_SIZE,
+                        prefab.heightTiles * EditorConfig::TILE_SIZE);
+                if (containsScenePoint(prefabBounds, clickPos)) {
+                    selectPrefab(i, prefab);
+                    event->accept();
+                    return;
+                }
+            }
+
+            int tileX = static_cast<int>(clickPos.x() - spritesheet.bounds.x()) /
+                        EditorConfig::TILE_SIZE;
+            int tileY = static_cast<int>(clickPos.y() - spritesheet.bounds.y()) /
+                        EditorConfig::TILE_SIZE;
+            selectTile(i, tileX, tileY);
+            event->accept();
+            return;
         }
     }
 
-    QGraphicsScene::mousePressEvent(event);
+    event->accept();
 }
 
 void TilesetScene::selectTile(int spritesheetIndex, int tileX, int tileY) {
