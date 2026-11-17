@@ -29,7 +29,7 @@ struct TileData {
 class MapScene: public QGraphicsScene {
 public:
     explicit MapScene(QObject* parent = nullptr);
-    QJsonDocument generateMapJson(const QString& mapId) const;
+    QJsonObject generateSubZoneJson(int subZoneId) const;
 public slots:
     void setCurrentBrush(const QPixmap& brush, const int srcX, const int srcY,
                          const QString& spriteSheetName);

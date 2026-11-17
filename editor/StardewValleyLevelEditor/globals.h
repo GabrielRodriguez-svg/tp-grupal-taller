@@ -5,8 +5,8 @@
 
 namespace EditorConfig {
 constexpr int TILE_SIZE = 16;
-constexpr int MAP_WIDTH = 40;
-constexpr int MAP_HEIGHT = 30;
+constexpr int MAP_WIDTH = 50;
+constexpr int MAP_HEIGHT = 50;
 constexpr int LAYER_COUNT = 3;
 constexpr int MARGIN_SIZE = 10;
 

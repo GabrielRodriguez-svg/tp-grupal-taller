@@ -5,6 +5,7 @@
 #include <QMainWindow>
 #include <QPoint>
 #include <QPropertyAnimation>
+#include <QRect>
 #include <QString>
 #include <QVector>
 
@@ -13,6 +14,7 @@
 QT_BEGIN_NAMESPACE
 class MapScene;
 class QPushButton;
+class QTimer;
 class QWidget;
 class TilesetScene;
 namespace Ui {
@@ -28,7 +30,7 @@ public:
     ~MainWindow() override;
 
 private slots:
-    void on_saveButton_clicked();
+    void saveActiveZone();
 
     // Asset browser
     void openAssetBrowser();
@@ -48,6 +50,7 @@ private slots:
 
 private:
     void configureMapView();
+    void configureSubZoneDrawer();
     void configureAssetBrowser();
     void configureTilesetView();
     void connectUiSignals();
@@ -55,22 +58,46 @@ private:
     void updateUIElementsGeometry();
     void setMapZoom(int zoomPercent, const QPoint& anchorPosition);
     void zoomMapBySteps(int steps, const QPoint& anchorPosition);
-    void initializeZone(const QString& name, QPushButton* button);
+
+    void initializeZone(const QString& name, int type, const QString& fileName,
+                        QPushButton* button);
     void selectZone(int index);
+
+    void createSubZone(int zoneIndex, bool activate = true);
+    void selectSubZone(int zoneIndex, int subZoneId);
+
+    void populateSubZoneButtons(int zoneIndex);
+    void showSubZoneDrawer(int zoneIndex);
+    void hideSubZoneDrawer();
+    void hideSubZoneDrawerIfPointerOutside();
+    QRect subZoneDrawerGeometry(int zoneIndex) const;
 
     Ui::MainWindow* ui;
     MapScene* m_mapScene;
     TilesetScene* m_tilesetScene;
     AssetCatalog::CategoryMap m_assetCatalog;
 
+    struct SubZone {
+        int id;
+        MapScene* scene;
+    };
     struct Zone {
         QString name;
-        QString filePath;
-        MapScene* scene;
+        int type;
+        QString fileName;
         QPushButton* button;
+        QVector<SubZone> subZones;
     };
     QVector<Zone> m_zones;
     int m_activeZoneIndex;
+
+    int m_activeSubZoneId;
+    int m_subZoneDrawerZoneIndex;
+    bool m_isSubZoneDrawerOpen;
+    QPropertyAnimation* m_subZoneDrawerAnimation;
+    QTimer* m_subZoneDrawerCloseTimer;
+
+    QString m_lastZoneSaveDirectory;
 
     // Asset-browser state
     bool m_isAssetBrowserOpen;

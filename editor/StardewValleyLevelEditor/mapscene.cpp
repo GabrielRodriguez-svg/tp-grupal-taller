@@ -419,28 +419,15 @@ void MapScene::drawBackground(QPainter* painter, const QRectF& rect) {
                       Qt::gray);  // Fill the map area with a lighter gray color
 }
 
-QJsonDocument MapScene::generateMapJson(const QString& mapId) const {
-    // Root object
-    QJsonObject rootObj;
-    rootObj["format_version"] = 1;
-    rootObj["id"] = mapId;
-    rootObj["type"] = "farm";
-    rootObj["width"] = EditorConfig::MAP_WIDTH;
-    rootObj["height"] = EditorConfig::MAP_HEIGHT;
-    rootObj["tile_size"] = EditorConfig::TILE_SIZE;
+QJsonObject MapScene::generateSubZoneJson(int subZoneId) const {
+    QJsonObject subZoneObject;
+    subZoneObject["subzone"] = subZoneId;
 
-    // Levels
-    QJsonArray levelsArray;
-    QJsonObject level0;
-    level0["level"] = 0;
-
-    // Layers
     QJsonArray layersArray;
 
-    // Matrix
     for (int l = 0; l < EditorConfig::LAYER_COUNT; ++l) {
         QJsonObject layerObject;
-        layerObject["id"] = EditorConfig::LAYER_NAMES[l];
+        layerObject["type"] = l;
 
         QJsonArray tiles2DArray;
 
@@ -467,12 +454,8 @@ QJsonDocument MapScene::generateMapJson(const QString& mapId) const {
         layersArray.append(layerObject);
     }
 
-    level0["layers"] = layersArray;
+    subZoneObject["layers"] = layersArray;
+    subZoneObject["triggers"] = QJsonArray();
 
-    level0["triggers"] = QJsonArray();
-
-    levelsArray.append(level0);
-    rootObj["levels"] = levelsArray;
-
-    return QJsonDocument(rootObj);
+    return subZoneObject;
 }

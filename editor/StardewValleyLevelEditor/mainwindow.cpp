@@ -1,14 +1,21 @@
 #include "mainwindow.h"
 
-#include <QFile>
+#include <QCursor>
+#include <QDir>
 #include <QFileDialog>
-#include <QFileInfo>
 #include <QFrame>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QLayoutItem>
 #include <QMessageBox>
 #include <QMouseEvent>
 #include <QPixmap>
 #include <QPushButton>
+#include <QSaveFile>
 #include <QScrollBar>
+#include <QTimer>
+#include <QVBoxLayout>
 #include <QWheelEvent>
 
 #include "globals.h"
@@ -22,19 +29,26 @@ MainWindow::MainWindow(QWidget* parent):
         m_mapScene(nullptr),
         m_tilesetScene(nullptr),
         m_activeZoneIndex(-1),
+        m_activeSubZoneId(-1),
+        m_subZoneDrawerZoneIndex(-1),
+        m_lastZoneSaveDirectory(),
+        m_isSubZoneDrawerOpen(false),
+        m_subZoneDrawerAnimation(nullptr),
+        m_subZoneDrawerCloseTimer(nullptr),
         m_mapZoomPercent(qRound(EditorConfig::UI_ZOOM * 100)),
         m_pendingWheelZoomDelta(0),
         m_hasCenteredMapView(false),
         m_isMapPanning(false) {
     ui->setupUi(this);
 
+    configureSubZoneDrawer();
     configureMapView();
     configureAssetBrowser();
-    initializeZone("Farm", ui->zoneFarmButton);
-    initializeZone("House", ui->zoneHouseButton);
-    initializeZone("Village", ui->zoneVillageButton);
-    initializeZone("Community center", ui->zoneCommunityCenterButton);
-    initializeZone("Dungeon", ui->zoneDungeonButton);
+    initializeZone("Farm", 0, "farm.json", ui->zoneFarmButton);
+    initializeZone("House", 1, "house.json", ui->zoneHouseButton);
+    initializeZone("Village", 2, "village.json", ui->zoneVillageButton);
+    initializeZone("Dungeon", 3, "dungeon.json", ui->zoneDungeonButton);
+    initializeZone("Community center", 4, "community_center.json", ui->zoneCommunityCenterButton);
     selectZone(0);  // Select the first zone (Farm) by default
 
     m_isAssetBrowserOpen = false;
@@ -59,6 +73,28 @@ void MainWindow::configureMapView() {
     ui->mapView->viewport()->setMouseTracking(
             true);  // Enable mouse tracking on the viewport to receive mouse move events even when
                     // no buttons are pressed
+}
+
+void MainWindow::configureSubZoneDrawer() {
+    ui->subZoneDrawerWidget->hide();
+    ui->subZoneDrawerWidget->setFixedWidth(210);
+    m_subZoneDrawerAnimation = new QPropertyAnimation(ui->subZoneDrawerWidget, "geometry", this);
+    m_subZoneDrawerAnimation->setDuration(180);
+    m_subZoneDrawerAnimation->setEasingCurve(QEasingCurve::OutCubic);
+    connect(m_subZoneDrawerAnimation, &QPropertyAnimation::finished, this, [this]() {
+        if (!m_isSubZoneDrawerOpen) {
+            ui->subZoneDrawerWidget->hide();
+        }
+    });
+
+    m_subZoneDrawerCloseTimer = new QTimer(this);
+    m_subZoneDrawerCloseTimer->setSingleShot(true);
+    m_subZoneDrawerCloseTimer->setInterval(160);
+    connect(m_subZoneDrawerCloseTimer, &QTimer::timeout, this,
+            &MainWindow::hideSubZoneDrawerIfPointerOutside);
+    ui->subZoneDrawerWidget->installEventFilter(this);
+    ui->subZoneButtonsWidget->installEventFilter(this);
+    ui->addSubZoneButton->installEventFilter(this);
 }
 
 void MainWindow::configureAssetBrowser() {
@@ -109,6 +145,12 @@ void MainWindow::connectUiSignals() {
             [this]() { setMapZoomPreset(200); });
     connect(ui->btnMapViewZoomIn, &QPushButton::clicked, this, &MainWindow::zoomMapIn);
     connect(ui->btnMapViewZoomOut, &QPushButton::clicked, this, &MainWindow::zoomMapOut);
+    connect(ui->saveButton, &QPushButton::clicked, this, &MainWindow::saveActiveZone);
+    connect(ui->addSubZoneButton, &QPushButton::clicked, this, [this]() {
+        if (m_subZoneDrawerZoneIndex >= 0) {
+            createSubZone(m_subZoneDrawerZoneIndex);
+        }
+    });
     setTilesetZoom(ui->tilesetZoomSlider->value());
     setMapZoom(m_mapZoomPercent, ui->mapView->viewport()->rect().center());
 }
@@ -150,6 +192,11 @@ void MainWindow::updateUIElementsGeometry() {
             height() - bottomScrollBarHeight - ui->zoneSelectorWidget->height() - 12, zoneBarWidth,
             ui->zoneSelectorWidget->height());
 
+    if (m_isSubZoneDrawerOpen) {
+        m_subZoneDrawerAnimation->stop();
+        ui->subZoneDrawerWidget->setGeometry(subZoneDrawerGeometry(m_subZoneDrawerZoneIndex));
+    }
+
     ui->mapViewZoomWidget->setGeometry(
             width() - ui->mapViewZoomWidget->width() - rightScrollBarWidth,
             height() - ui->mapViewZoomWidget->height() - bottomScrollBarHeight,
@@ -178,55 +225,96 @@ void MainWindow::showEvent(QShowEvent* event) {
     }
 }
 
-void MainWindow::on_saveButton_clicked() {
+void MainWindow::saveActiveZone() {
     if (m_activeZoneIndex < 0 || m_activeZoneIndex >= m_zones.size()) {
         return;
     }
 
-    Zone& zone = m_zones[m_activeZoneIndex];
-    QString suggestedPath = zone.filePath;
-    if (suggestedPath.isEmpty()) {
-        suggestedPath = zone.name + ".json";
-    }
-    QString filePath = QFileDialog::getSaveFileName(this, "Guardar " + zone.name, suggestedPath,
-                                                    "JSON Files (*.json)");
-    if (filePath.isEmpty()) {
-        return;
-    }
-    if (QFileInfo(filePath).suffix().isEmpty()) {
-        filePath += ".json";
-    }
-    QJsonDocument jsonDoc = zone.scene->generateMapJson(zone.name);
-
-    QFile file(filePath);
-
-    if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
-        QMessageBox::critical(this, "Error", "No se pudo crear el archivo.");
+    QString initialDirectory =
+            m_lastZoneSaveDirectory.isEmpty() ? QDir::currentPath() : m_lastZoneSaveDirectory;
+    QString outputDirectory = QFileDialog::getExistingDirectory(
+            this, "Seleccionar carpeta para guardar la zona", initialDirectory,
+            QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);
+    if (outputDirectory.isEmpty()) {
         return;
     }
 
-    const QByteArray jsonData = jsonDoc.toJson(
-            QJsonDocument::Indented);  // We can use "Compact" instead if we want smaller file size,
-                                       // but it's less human-readable.
-    if (file.write(jsonData) != jsonData.size()) {
-        QMessageBox::critical(this, "Error", "No se pudo guardar el archivo completo.");
+    const Zone& zone = m_zones[m_activeZoneIndex];
+    QJsonObject zoneObject;
+    zoneObject["format_version"] = 2;
+    zoneObject["type"] = zone.type;
+    zoneObject["width"] = EditorConfig::MAP_WIDTH;
+    zoneObject["height"] = EditorConfig::MAP_HEIGHT;
+
+    QJsonArray subZonesArray;
+    for (const SubZone& subZone: zone.subZones) {
+        subZonesArray.append(subZone.scene->generateSubZoneJson(subZone.id));
+    }
+    zoneObject["subzones"] = subZonesArray;
+
+    QJsonObject mapObject;
+    mapObject["format_version"] = 2;
+    mapObject["id"] = 0;
+    mapObject["name"] = "Mapa de ejemplo";
+    QJsonArray zonesArray;
+    for (const Zone& mapZone: m_zones) {
+        QJsonObject zoneReference;
+        zoneReference["file"] = mapZone.fileName;
+        zonesArray.append(zoneReference);
+    }
+    mapObject["zones"] = zonesArray;
+
+    auto writeJsonFile = [](const QString& filePath, const QJsonDocument& document,
+                            QString& errorMessage) {
+        QSaveFile file(filePath);
+        if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
+            errorMessage = file.errorString();
+            return false;
+        }
+
+        const QByteArray jsonData = document.toJson(QJsonDocument::Indented);
+        if (file.write(jsonData) != jsonData.size()) {
+            errorMessage = file.errorString();
+            file.cancelWriting();
+            return false;
+        }
+        if (!file.commit()) {
+            errorMessage = file.errorString();
+            return false;
+        }
+        return true;
+    };
+
+    QDir directory(outputDirectory);
+    QString errorMessage;
+    if (!writeJsonFile(directory.filePath(zone.fileName), QJsonDocument(zoneObject),
+                       errorMessage)) {
+        QMessageBox::critical(this, "Error",
+                              QString("No se pudo guardar la zona: %1").arg(errorMessage));
         return;
     }
-    file.close();
+    if (!writeJsonFile(directory.filePath("map.json"), QJsonDocument(mapObject), errorMessage)) {
+        QMessageBox::critical(this, "Error",
+                              QString("La zona se guardó, pero no se pudo actualizar map.json: %1")
+                                      .arg(errorMessage));
+        return;
+    }
 
-    zone.filePath = filePath;
-    QMessageBox::information(
-            this, "Éxito", QString("La zona \"%1\" se ha guardado correctamente.").arg(zone.name));
+    m_lastZoneSaveDirectory = outputDirectory;
+    QMessageBox::information(this, "Éxito",
+                             QString("La zona \"%1\" se guardó correctamente.").arg(zone.name));
 }
 
-void MainWindow::initializeZone(const QString& name, QPushButton* button) {
-    MapScene* scene = new MapScene(this);
-    connect(m_tilesetScene, &TilesetScene::tileSelected, scene, &MapScene::setCurrentBrush);
-    connect(m_tilesetScene, &TilesetScene::prefabSelected, scene, &MapScene::setCurrentPrefabBrush);
-
+void MainWindow::initializeZone(const QString& name, int type, const QString& fileName,
+                                QPushButton* button) {
     int index = m_zones.size();
-    m_zones.append({name, QString(), scene, button});
-    connect(button, &QPushButton::clicked, this, [this, index]() { selectZone(index); });
+    m_zones.append({name, type, fileName, button, {}});
+    button->installEventFilter(this);
+    connect(button, &QPushButton::clicked, this, [this, index]() {
+        selectZone(index);
+        hideSubZoneDrawer();
+    });
+    createSubZone(index, false);
 }
 
 void MainWindow::selectZone(int index) {
@@ -234,14 +322,176 @@ void MainWindow::selectZone(int index) {
         return;
     }
 
-    m_activeZoneIndex = index;
-    m_mapScene = m_zones[index].scene;
+    selectSubZone(index, m_zones[index].subZones.first().id);
+}
+
+void MainWindow::createSubZone(int zoneIndex, bool activate) {
+    if (zoneIndex < 0 || zoneIndex >= m_zones.size()) {
+        return;
+    }
+
+    Zone& zone = m_zones[zoneIndex];
+    int id = zone.subZones.isEmpty() ? 1 : zone.subZones.last().id + 1;
+    MapScene* scene = new MapScene(this);
+    connect(m_tilesetScene, &TilesetScene::tileSelected, scene, &MapScene::setCurrentBrush);
+    connect(m_tilesetScene, &TilesetScene::prefabSelected, scene, &MapScene::setCurrentPrefabBrush);
+    zone.subZones.append({id, scene});
+
+
+    if (m_subZoneDrawerZoneIndex == zoneIndex) {
+        populateSubZoneButtons(zoneIndex);
+    }
+    if (activate) {
+        selectSubZone(zoneIndex, id);
+    }
+}
+
+void MainWindow::selectSubZone(int zoneIndex, int subZoneId) {
+    if (zoneIndex < 0 || zoneIndex >= m_zones.size()) {
+        return;
+    }
+
+    const Zone& zone = m_zones[zoneIndex];
+    int subZoneIndex = subZoneId - 1;
+    if (subZoneIndex < 0 || subZoneIndex >= zone.subZones.size()) {
+        return;
+    }
+
+    const SubZone& subZone = zone.subZones.at(subZoneIndex);
+    m_activeZoneIndex = zoneIndex;
+    m_activeSubZoneId = subZoneId;
+    m_mapScene = subZone.scene;
     ui->mapView->setScene(m_mapScene);
     m_mapScene->setCurrentLayer(ui->layerComboBox->currentIndex());
 
-    for (int zoneIndex = 0; zoneIndex < m_zones.size(); ++zoneIndex) {
-        m_zones[zoneIndex].button->setChecked(zoneIndex == index);
+    // Update the checked state of the zones buttons
+    for (int i = 0; i < m_zones.size(); ++i) {
+        m_zones[i].button->setChecked(i == zoneIndex);
     }
+
+    if (m_subZoneDrawerZoneIndex == zoneIndex) {
+        QVBoxLayout* layout = qobject_cast<QVBoxLayout*>(ui->subZoneButtonsWidget->layout());
+        for (int i = 0; i < layout->count(); ++i) {
+            QPushButton* button = qobject_cast<QPushButton*>(layout->itemAt(i)->widget());
+            if (button) {
+                button->setChecked(button->property("subZoneId").toInt() == subZoneId);
+            }
+        }
+    }
+}
+
+void MainWindow::populateSubZoneButtons(int zoneIndex) {
+    if (zoneIndex < 0 || zoneIndex >= m_zones.size()) {
+        return;
+    }
+
+    const Zone& zone = m_zones[zoneIndex];
+    QVBoxLayout* layout = qobject_cast<QVBoxLayout*>(ui->subZoneButtonsWidget->layout());
+    while (QLayoutItem* item = layout->takeAt(0)) {
+        delete item->widget();
+        delete item;
+    }
+
+    for (int i = zone.subZones.size() - 1; i >= 0; --i) {
+        const SubZone& subZone = zone.subZones.at(i);
+        QPushButton* button =
+                new QPushButton(QString("Subzona %1").arg(subZone.id), ui->subZoneButtonsWidget);
+        button->setCheckable(true);
+        button->setFixedHeight(40);
+        button->setProperty("subZoneId", subZone.id);
+        button->setChecked(zoneIndex == m_activeZoneIndex && subZone.id == m_activeSubZoneId);
+        button->installEventFilter(this);
+        layout->addWidget(button);
+        connect(button, &QPushButton::clicked, this, [this, zoneIndex, id = subZone.id]() {
+            selectSubZone(zoneIndex, id);
+            hideSubZoneDrawer();
+        });
+    }
+
+    ui->subZoneDrawerWidget->setFixedHeight((zone.subZones.size() + 1) * 40 +
+                                            zone.subZones.size() * layout->spacing() +
+                                            ui->subZoneDrawerLayout->contentsMargins().top() +
+                                            ui->subZoneDrawerLayout->contentsMargins().bottom() +
+                                            ui->subZoneDrawerLayout->spacing());
+    if (m_isSubZoneDrawerOpen && m_subZoneDrawerZoneIndex == zoneIndex) {
+        ui->subZoneDrawerWidget->setGeometry(subZoneDrawerGeometry(zoneIndex));
+    }
+}
+
+void MainWindow::showSubZoneDrawer(int zoneIndex) {
+    if (zoneIndex < 0 || zoneIndex >= m_zones.size()) {
+        return;
+    }
+
+    m_subZoneDrawerCloseTimer->stop();
+    populateSubZoneButtons(zoneIndex);
+    if (m_isSubZoneDrawerOpen && m_subZoneDrawerZoneIndex == zoneIndex) {
+        return;
+    }
+
+    m_subZoneDrawerZoneIndex = zoneIndex;
+    QWidget* drawer = ui->subZoneDrawerWidget;
+    QRect targetGeometry = subZoneDrawerGeometry(zoneIndex);
+    QRect startGeometry =
+            drawer->isVisible() ? drawer->geometry() : targetGeometry.translated(0, 18);
+
+    m_isSubZoneDrawerOpen = true;
+    m_subZoneDrawerAnimation->stop();
+    drawer->setGeometry(startGeometry);
+    drawer->show();
+    drawer->raise();
+    m_subZoneDrawerAnimation->setStartValue(startGeometry);
+    m_subZoneDrawerAnimation->setEndValue(targetGeometry);
+    m_subZoneDrawerAnimation->start();
+}
+
+void MainWindow::hideSubZoneDrawer() {
+    m_subZoneDrawerCloseTimer->stop();
+    if (!ui->subZoneDrawerWidget->isVisible()) {
+        m_isSubZoneDrawerOpen = false;
+        return;
+    }
+
+    m_isSubZoneDrawerOpen = false;
+    QRect startGeometry = ui->subZoneDrawerWidget->geometry();
+    m_subZoneDrawerAnimation->stop();
+    m_subZoneDrawerAnimation->setStartValue(startGeometry);
+    m_subZoneDrawerAnimation->setEndValue(startGeometry.translated(0, 18));
+    m_subZoneDrawerAnimation->start();
+}
+
+void MainWindow::hideSubZoneDrawerIfPointerOutside() {
+    if (!m_isSubZoneDrawerOpen) {
+        return;
+    }
+
+    QPoint cursorPosition = QCursor::pos();
+    QPoint drawerPosition = ui->subZoneDrawerWidget->mapFromGlobal(cursorPosition);
+    if (ui->subZoneDrawerWidget->rect().contains(drawerPosition)) {
+        return;
+    }
+
+    for (int i = 0; i < m_zones.size(); ++i) {
+        QPushButton* button = m_zones[i].button;
+        if (button->rect().contains(button->mapFromGlobal(cursorPosition))) {
+            showSubZoneDrawer(i);
+            return;
+        }
+    }
+
+    hideSubZoneDrawer();
+}
+
+QRect MainWindow::subZoneDrawerGeometry(int zoneIndex) const {
+    QWidget* parent = ui->centralwidget;
+    const QPushButton* button = m_zones[zoneIndex].button;
+    QPoint buttonTopLeft = button->mapTo(parent, QPoint(0, 0));
+    QSize drawerSize = ui->subZoneDrawerWidget->size();
+
+    int x = buttonTopLeft.x() + (button->width() - drawerSize.width()) / 2;
+    x = qBound(0, x, qMax(0, parent->width() - drawerSize.width()));
+    int y = qMax(0, buttonTopLeft.y() - drawerSize.height() + 4);
+    return QRect(x, y, drawerSize.width(), drawerSize.height());
 }
 
 void MainWindow::animateAssetBrowser(int targetX, QEasingCurve::Type easing) {
@@ -333,6 +583,30 @@ void MainWindow::setTilesetZoom(int zoomPercent) {
 }
 
 bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
+    // Handle hover events for zone buttons to show/hide the subzone drawer
+    for (int i = 0; i < m_zones.size(); ++i) {
+        if (watched != m_zones[i].button) {
+            continue;
+        }
+        if (event->type() == QEvent::Enter) {
+            showSubZoneDrawer(i);
+        } else if (event->type() == QEvent::Leave) {
+            m_subZoneDrawerCloseTimer->start();
+        }
+        break;
+    }
+
+    bool isSubZoneButton = watched->parent() == ui->subZoneButtonsWidget;
+    bool isDrawerWidget = watched == ui->subZoneDrawerWidget ||
+                          watched == ui->subZoneButtonsWidget || isSubZoneButton ||
+                          watched == ui->addSubZoneButton;
+    if (isDrawerWidget) {
+        if (event->type() == QEvent::Enter) {
+            m_subZoneDrawerCloseTimer->stop();
+        } else if (event->type() == QEvent::Leave) {
+            m_subZoneDrawerCloseTimer->start();
+        }
+    }
 
     if (watched == ui->mapView->viewport()) {
 
