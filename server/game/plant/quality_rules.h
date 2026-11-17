@@ -53,8 +53,11 @@ inline double harvest_factor(int days_late, const QualityRules& rules = QualityR
 
 }
 
-// inline double quality_score(double water_factor, double harvest_factor, double luck,
-//                             const QualityRules& rules = QualityRules{});
+inline double quality_score(double water, double harvest, double luck,
+                            const QualityRules& rules = QualityRules{}) {
+
+    return rules.water_weight * water + rules.harvest_weight * harvest + rules.luck_weight * luck;
+}
 
 
 #endif  // __QUALITY_RULES_H__

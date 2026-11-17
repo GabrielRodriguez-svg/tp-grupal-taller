@@ -106,3 +106,37 @@ TEST(HarvestFactor, WithZeroGraceDaysOnlyTheSameDayIsFullFactor) {
     EXPECT_DOUBLE_EQ(harvest_factor(0, rules), 1.0);
     EXPECT_DOUBLE_EQ(harvest_factor(1, rules), 0.0);
 }
+
+
+/*******/
+
+
+TEST(QualityScore, AllFactorsAtOneIsFullScore) {
+    EXPECT_DOUBLE_EQ(quality_score(1.0, 1.0, 1.0), 1.0);
+}
+
+TEST(QualityScore, AllFactorsAtZeroIsNullScore) {
+    EXPECT_DOUBLE_EQ(quality_score(0.0, 0.0, 0.0), 0.0);
+}
+
+TEST(QualityScore, EachFactorHasItsWeight) {
+    EXPECT_DOUBLE_EQ(quality_score(1.0, 0.0, 0.0), 0.45);
+    EXPECT_DOUBLE_EQ(quality_score(0.0, 1.0, 0.0), 0.45);
+    EXPECT_DOUBLE_EQ(quality_score(0.0, 0.0, 1.0), 0.10);
+}
+
+TEST(QualityScore, UsesTheWeightsFromTheRules) {
+    QualityRules rules;
+    rules.water_weight = 0.5;
+    rules.harvest_weight = 0.3;
+    rules.luck_weight = 0.2;
+
+    // 0.5 * 1.0 + 0.3 * 0.6 + 0.2 * 0.2  =  0.5 + 0.18 + 0.04  =  0,72
+    EXPECT_DOUBLE_EQ(quality_score(1.0, 0.6, 0.2, rules), 0.72);
+}
+
+TEST(QualityScore, DefaultWeightsSumToOne) {
+    QualityRules rules;
+
+    EXPECT_DOUBLE_EQ(rules.water_weight + rules.harvest_weight + rules.luck_weight, 1.0);
+}
