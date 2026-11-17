@@ -89,3 +89,19 @@ int Plant::growth_stage() const {
 
     return std::min(stage, GROWTH_STAGES - 2);
 }
+
+double Plant::water_factor() const {
+
+    int worst_case = crop.days_to_harvest * DAY_LENGTH_MINUTES;
+
+    if (worst_case == 0 || crop.water_per_day == 0) {
+        return 1.0;
+    }
+
+    int window = DAY_LENGTH_MINUTES / crop.water_per_day;
+    int penalty = water_delay + lost_water * window;  // cada riego perdido cuenta como una ventana entera
+
+    double factor = 1.0 - static_cast<double>(penalty) / worst_case;
+
+    return std::clamp(factor, 0.0, 1.0);
+}

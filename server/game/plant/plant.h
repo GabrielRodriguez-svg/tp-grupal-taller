@@ -35,10 +35,6 @@ public:
     std::optional<int> get_ready_since() const;
     int growth_stage() const;  // calcula la etapa del crecimiento usando los datos de plant
 
-
-    // penalización = water_delay + lost_water * window_length
-    // peor_caso    = days_to_harvest * DAY_LENGTH_MINUTES   (water_per_day * days_to_harvest riegos, cada uno de una ventana)
-    // factor_riego = clamp(1 - penalización / peor_caso, 0, 1)
     double water_factor() const;    
 
     // std::optional<Quality> harvest(int now, double luck, const QualityRules& rules = QualityRules{});

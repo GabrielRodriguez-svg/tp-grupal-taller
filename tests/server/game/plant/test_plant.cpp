@@ -544,3 +544,55 @@ TEST(PlantGrowthStageInDay, CropWithoutWateringProgressesByDays) {
     plant.advance_day();
     EXPECT_EQ(plant.growth_stage(), 2);
 }
+
+TEST(PlantWaterFactor, AFreshPlantHasFullWaterFactor) {
+    Plant plant(crop_data(CropType::PUMPKIN));
+    EXPECT_DOUBLE_EQ(plant.water_factor(), 1.0);
+}
+
+TEST(PlantWaterFactor, OneLostWateringCostsOneWindow) {
+    Plant plant(crop_data(CropType::PUMPKIN));
+    plant.advance_day();   // pasó un día sin regar => lost_water = 1
+    EXPECT_DOUBLE_EQ(plant.water_factor(), 6.0 / 7.0);
+}
+
+
+/*******/
+
+
+TEST(PlantWaterFactor, LateWateringCostsPartOfAWindow) {
+    Plant plant(crop_data(CropType::PUMPKIN));
+    plant.water(600);   // se riega 600 minutos tarde
+                        // un dia representa 1/7 de los riegos
+                        // como se rego a la mitad, se pierde 1/14
+                        // por eso esperamos 13/14
+    EXPECT_DOUBLE_EQ(plant.water_factor(), 13.0 / 14.0);
+}
+
+TEST(PlantWaterFactor, NeverWateredPlantHasZeroWaterFactor) {
+    Plant plant(crop_data(CropType::PUMPKIN));
+    for (int i = 0; i < 7; i++) {
+        plant.advance_day();
+    }
+    EXPECT_DOUBLE_EQ(plant.water_factor(), 0.0);
+}
+
+TEST(PlantWaterFactor, WaterFactorCantBeNegative) {
+    Plant plant(crop_data(CropType::PUMPKIN));
+    for (int i = 0; i < 15; i++) {
+        plant.advance_day();
+    }
+    EXPECT_DOUBLE_EQ(plant.water_factor(), 0.0);
+}
+
+TEST(PlantWaterFactor, StrawberryWindowIsHalfADay) {
+    Plant plant(crop_data(CropType::STRAWBERRY));
+    plant.water(0);       // primer riego a tiempo
+    plant.advance_day();  // segundo riego perdido
+    EXPECT_DOUBLE_EQ(plant.water_factor(), 7.0 / 8.0);
+}
+
+TEST(PlantWaterFactor, ACropThatNeedsNoWaterHasFullFactor) {
+    Plant plant(CropData{0, 5, 10});
+    EXPECT_DOUBLE_EQ(plant.water_factor(), 1.0);
+}
