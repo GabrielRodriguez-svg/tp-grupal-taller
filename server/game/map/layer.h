@@ -2,10 +2,12 @@
 #define __LAYER_H__
 
 #include <algorithm>
+#include <cstdint>
 #include <utility>
 #include <vector>
 
 #include "../../../common/map/layer_type.h"
+#include "../../../common/map/tile_info.h"
 #include "../../../common/map/tile_type.h"
 
 #include "tile.h"
@@ -24,7 +26,9 @@ public:
 
     bool has_tile(const TileType& tile_type) const;
 
-    const Tile& get_tile(const int idx) const;
+    const Tile& get_tile(uint16_t x, uint16_t y, uint16_t width) const;
+
+    std::vector<TileMapInfo> get_all_tiles(uint16_t width, uint16_t height) const;
 };
 
 #endif  // __LAYER_H__

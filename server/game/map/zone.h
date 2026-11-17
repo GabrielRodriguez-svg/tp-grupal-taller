@@ -35,6 +35,13 @@ public:
 
     const SubZone& get_subzone(const SubzoneID& subzone_id) const;
 
+    // retorna todos los tiles de una subzona;
+    // interamente llama a get_all_tiles con subzona = 0
+    std::vector<LayerInfo> get_all_tiles() const;
+
+    // retorna todos los tiles de la subzona consultada
+    std::vector<LayerInfo> get_all_tiles(const SubzoneID& subzone) const;
+
     const Tile& get_tile(const SubzoneID& subzone_id, const LayerType type, const uint32_t x,
                          const uint32_t y) const;
 

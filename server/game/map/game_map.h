@@ -5,8 +5,10 @@
 #include <map>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "../../../common/map/map_info.h"
+#include "../../../common/map/tile_info.h"
 #include "../../../common/map/zone_type.h"
 
 #include "zone.h"
@@ -26,6 +28,14 @@ public:
     const std::string& get_name() const;
 
     const Zone& get_zone(const ZoneType& type) const;
+
+    // retorna la informacion estática de cada tile de la zona recibida por parámetro
+    // internamente llama a get_tiles_info con subzone = 0.
+    std::vector<LayerInfo> get_layers_info(const ZoneType& zone) const;
+
+    // retorna la información estática de cada layer de la zona y subzona recibida
+    // por parámetro (incluye los tiles de cada capa de la subzona).
+    std::vector<LayerInfo> get_layers_info(const ZoneType& zone, const SubzoneID& id) const;
 };
 
 #endif  // __GAME_MAP_H__

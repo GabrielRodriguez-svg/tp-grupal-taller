@@ -19,6 +19,15 @@ const Tile& Zone::get_tile(const SubzoneID& id, const LayerType layer_type, cons
             .get_tile(static_cast<size_t>(y) * dimensions.get_width() + x);
 }
 
+
+std::vector<LayerInfo> Zone::get_all_tiles() const { return get_all_tiles(0); }
+
+std::vector<LayerInfo> Zone::get_all_tiles(const SubzoneID& subzone) const {
+    return subzones.at(subzone).get_all_layers_with_tiles(dimensions.get_width(),
+                                                          dimensions.get_height());
+}
+
+
 // const Layer& Zone::get_layer(const LayerType type) const { return manager.get_layer(type); }
 
 // const Tile& Zone::get_tile(const LayerType layer_type, const uint32_t x, const uint32_t y) const

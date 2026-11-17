@@ -10,3 +10,13 @@ const MapID& GameMap::get_id() const { return id; }
 const Zone& GameMap::get_zone(const ZoneType& zone_type) const {
     return manager.get_zone(zone_type);
 }
+
+std::vector<LayerInfo> GameMap::get_layers_info(const ZoneType& zone) const {
+    return get_layers_info(zone, 0);
+}
+
+std::vector<LayerInfo> GameMap::get_layers_info(const ZoneType& zone,
+                                                const SubzoneID& subzone) const {
+    auto& zone_ = manager.get_zone(zone);
+    return zone_.get_all_tiles(subzone);
+}
