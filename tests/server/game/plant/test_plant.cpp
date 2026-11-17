@@ -21,6 +21,11 @@ void water_and_advance(Plant& plant, int day, int waterings_per_day) {
     plant.advance_day();
 }
 
+void grow_one_day(Plant& plant, int day) {
+    plant.water(day * DAY_LENGTH_MINUTES);
+    plant.advance_day();
+}
+
 }  // namespace
 
 TEST(PlantGrowth, NewPlantIsNotReady) {
@@ -47,12 +52,13 @@ TEST(PlantGrowth, SevenWateredDaysReady) {
     EXPECT_TRUE(plant.ready_to_harvest());
 }
 
-TEST(PlantGrowth, EightWateredDaysStillReady) {
+TEST(PlantGrowth, AReadyPlantStaysReadyAsDaysPass) {
     CropData pumpkin{1, 7, 50};
     Plant plant(pumpkin);
-    for (int day = 0; day < 8; day++) {
+    for (int day = 0; day < 7; day++) {
         water_and_advance(plant, day, pumpkin.water_per_day);
     }
+    plant.advance_day();   // cuando ya esta lista no se riega
     EXPECT_TRUE(plant.ready_to_harvest());
 }
 
@@ -255,6 +261,29 @@ TEST(PlantWatering, PumpkinWateredEveryOtherDayHasLostWaterOnlyOnSkippedDays) {
     EXPECT_EQ(plant.get_lost_water(), 2);
 }
 
+TEST(PlantWatering, AReadyPlantDoesNotNeedWater) {
+    Plant plant(crop_data(CropType::PUMPKIN));
+    for (int day = 0; day < 7; day++) {
+        grow_one_day(plant, day);
+    }
+    ASSERT_TRUE(plant.ready_to_harvest());
+
+    EXPECT_FALSE(plant.needs_water(7 * DAY_LENGTH_MINUTES));
+}
+
+TEST(PlantWatering, AReadyPlantDoesNotLoseWater) {
+    Plant plant(crop_data(CropType::PUMPKIN));
+    for (int day = 0; day < 7; day++) {
+        grow_one_day(plant, day);
+    }
+    ASSERT_TRUE(plant.ready_to_harvest());
+
+    plant.advance_day();   // dos días más sin regar, ya está lista
+    plant.advance_day();
+
+    EXPECT_EQ(plant.get_lost_water(), 0);
+}
+
 
 /***********/
 
@@ -350,8 +379,11 @@ TEST(PlantReadyInstant, ReadyInstantIsStartOfTheDayAfterTheLastGrowthDay) {
 TEST(PlantReadyInstant, ReadyInstantIsNotOverwrittenOnLaterDays) {
     CropData pumpkin{1, 7, 50};
     Plant plant(pumpkin);
-    for (int day = 0; day < 10; day++) {
+    for (int day = 0; day < 7; day++) {
         water_and_advance(plant, day, pumpkin.water_per_day);
+    }
+    for (int day = 7; day < 10; day++) {
+        plant.advance_day();
     }
     ASSERT_TRUE(plant.get_ready_since().has_value());
     EXPECT_EQ(*plant.get_ready_since(), 7 * DAY_LENGTH_MINUTES);
@@ -431,8 +463,11 @@ TEST(PlantGrowthStage, PlantOneDayAwayIsNotInLastStage) {
 TEST(PlantGrowthStage, StageDoesNotExceedLastStage) {
     CropData pumpkin{1, 7, 50};
     Plant plant(pumpkin);
-    for (int day = 0; day < 12; day++) {
+    for (int day = 0; day < 7; day++) {
         water_and_advance(plant, day, pumpkin.water_per_day);
+    }
+    for (int day = 7; day < 12; day++) {
+        plant.advance_day();
     }
     EXPECT_EQ(plant.growth_stage(), GROWTH_STAGES - 1);
 }

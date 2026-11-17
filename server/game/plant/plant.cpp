@@ -22,7 +22,9 @@ void Plant::advance_day() {
 
     int missed_waterings = std::max(0, crop.water_per_day - times_watered_today);
 
-    lost_water += missed_waterings;
+    if (!ready_to_harvest()){
+        lost_water += missed_waterings;
+    }
 
     if (missed_waterings == 0) {
         days_grown += 1;
@@ -37,6 +39,10 @@ void Plant::advance_day() {
 }
 
 bool Plant::needs_water(int now) const {
+
+    if (ready_to_harvest()) {
+        return false;
+    }
 
     int day_minutes_elapsed = now - day_start;  // minutos desde que empezo el día
 
