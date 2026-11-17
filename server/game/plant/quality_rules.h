@@ -3,6 +3,7 @@
 
 #include "../../../common/protocol/inventory/quality.h"
 
+#include <algorithm>
 
 // formula de calidad:
 // puntaje = peso_riego * factor_riego + peso_cosecha * factor_cosecha + peso_suerte * suerte
@@ -17,6 +18,8 @@ struct QualityRules {
     double level_tolerance = 0.9;   // fracción del multiplicador que alcanza para llegar al nivel
 };
 
+// score es el puntaje final de la cosecha
+// está entre 0 y 1
 inline Quality quality_from_score(double score, const QualityRules& rules = QualityRules{}) {
 
     double value = score * quality_multiplier(Quality::Perfect);  // de 0 a 8
@@ -32,5 +35,26 @@ inline Quality quality_from_score(double score, const QualityRules& rules = Qual
     return Quality::Base;
 
 }
+
+inline double harvest_factor(int days_late, const QualityRules& rules = QualityRules{}) {
+
+    double harvest_grace_days = static_cast<double>(rules.harvest_grace_days);
+
+    double lateness = static_cast<double>(days_late);
+
+    if (rules.harvest_grace_days == 0) {
+        if (days_late <= 0) { return 1.0; }
+        return 0.0;
+    }
+
+    double value = 1 - lateness / harvest_grace_days;
+
+    return std::clamp(value, 0.0, 1.0);
+
+}
+
+// inline double quality_score(double water_factor, double harvest_factor, double luck,
+//                             const QualityRules& rules = QualityRules{});
+
 
 #endif  // __QUALITY_RULES_H__

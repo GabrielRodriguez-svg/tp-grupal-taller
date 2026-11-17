@@ -39,7 +39,7 @@ TEST(QualityFromScore, FullScoreIsPerfect) {
 TEST(QualityFromScore, ExactMultiplierValuesReachTheirLevel) {
     QualityRules rules;
     rules.level_tolerance = 1.0;   // sin tolerancia, el umbral es el multiplicador exacto
-
+    
     EXPECT_EQ(quality_from_score(1.25 / 8, rules), Quality::Good);
     EXPECT_EQ(quality_from_score(2.0 / 8, rules), Quality::Excellent);
     EXPECT_EQ(quality_from_score(4.0 / 8, rules), Quality::Incredible);
@@ -53,13 +53,56 @@ TEST(QualityFromScore, JustBelowEachMultiplierFallsToTheLowerLevel) {
     EXPECT_EQ(quality_from_score(0.89), Quality::Incredible); // no llega a perfect
 }
 TEST(QualityFromScore, DefaultToleranceMakesPerfectReachable) {
-    // implementar
+    EXPECT_EQ(quality_from_score(0.95), Quality::Perfect);  // sobre el umbral level_tolerance logra el perfecto
+    EXPECT_EQ(quality_from_score(0.85), Quality::Incredible);  // debajo del umbral queda en incredible
 }
 
-TEST(QualityFromScore, HigherScoreNeverGivesLowerQuality){
-    // implementar
+TEST(QualityFromScore, DefaultToleranceLetsEachLevelBeReachedEarly) {
+    // si llega al 90% entonces le da ese nivel
+    EXPECT_EQ(quality_from_score(0.15), Quality::Good);
+    EXPECT_EQ(quality_from_score(0.24), Quality::Excellent);
+    EXPECT_EQ(quality_from_score(0.49), Quality::Incredible);
 }
 
-TEST(QualityFromScore, WeightsSumToOne){
-    // implementar
+
+/*****/
+
+
+TEST(HarvestFactor, HarvestingTheSameDayIsFullFactor) {
+    EXPECT_DOUBLE_EQ(harvest_factor(0), 1.0);
+}
+
+TEST(HarvestFactor, HarvestingOneDayLateIsTwoOutOfThree) {
+    double factor = 2.0 / 3.0;
+    EXPECT_DOUBLE_EQ(harvest_factor(1), factor);
+}
+
+TEST(HarvestFactor, HarvestingTwoDaysLateIsOneOutOfThree) {
+    EXPECT_DOUBLE_EQ(harvest_factor(2), 1.0 / 3.0);
+}
+
+TEST(HarvestFactor, HarvestingThreeDaysLateIsNullFactor) {
+    EXPECT_DOUBLE_EQ(harvest_factor(3), 0.0);
+}
+
+TEST(HarvestFactor, HarvestingTenDaysLateIsNullFactor) {
+    EXPECT_DOUBLE_EQ(harvest_factor(10), 0.0);
+}
+
+TEST(HarvestFactor, TheGraceDaysComeFromTheRules) {
+    QualityRules rules;
+    rules.harvest_grace_days = 5;
+    
+    double factor = 4.0 / 5.0;
+
+    EXPECT_DOUBLE_EQ(harvest_factor(5, rules), 0.0);
+    EXPECT_DOUBLE_EQ(harvest_factor(1, rules), factor);
+}
+
+TEST(HarvestFactor, WithZeroGraceDaysOnlyTheSameDayIsFullFactor) {
+    QualityRules rules;
+    rules.harvest_grace_days = 0;
+
+    EXPECT_DOUBLE_EQ(harvest_factor(0, rules), 1.0);
+    EXPECT_DOUBLE_EQ(harvest_factor(1, rules), 0.0);
 }

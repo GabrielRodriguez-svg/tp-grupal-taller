@@ -7,6 +7,7 @@
 #include "../../../common/constants.h"
 
 #include "crop_data.h"
+#include "quality_rules.h"
 
 // mas adelante decidimos la herencia
 class Plant {
@@ -34,8 +35,9 @@ public:
     std::optional<int> get_ready_since() const;
     int growth_stage() const;  // calcula la etapa del crecimiento usando los datos de plant
 
+    // double water_factor() const;    
 
-    // bool harvest();
+    // std::optional<Quality> harvest(int now, double luck, const QualityRules& rules = QualityRules{});
 };
 
 #endif  // __PLANT_H__
