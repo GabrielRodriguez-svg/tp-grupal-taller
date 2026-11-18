@@ -2,11 +2,13 @@
 #define __PLANT_H__
 
 #include <algorithm>
+#include <memory>
 #include <optional>
 #include <utility>
 
 #include "../../../common/constants.h"
 #include "../inventory/item/crop/crop.h"
+#include "../inventory/item/seed/seed.h"
 
 #include "crop_data.h"
 
@@ -27,6 +29,8 @@ private:
     int calculate_open_windows(int day_minutes_elapsed) const;
 
 public:
+    explicit Plant(const SeedType& type_);
+
     explicit Plant(const CropData& crop, const CropType& type);
 
     int get_lost_water() const;
@@ -48,9 +52,7 @@ public:
     int growth_stage() const;  // calcula la etapa del crecimiento usando los datos de plant
 
 
-    // retorna un booleano un optional sobre si se pudo cosechar o no. Si se cosecha correctamente
-    // retorna el producto crop, de lo contrario un nullopt.
-    std::optional<Crop> harvest();
+    std::unique_ptr<Crop> harvest();
 };
 
 #endif  // __PLANT_H__

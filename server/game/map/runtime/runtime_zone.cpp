@@ -1,5 +1,7 @@
 #include "runtime_zone.h"
 
+#include "runtime_subzone.h"
+
 
 RuntimeZone::RuntimeZone(const ZoneType& type,
                          std::map<SubzoneID, RuntimeSubzone>&& runtime_subzones):
@@ -7,6 +9,39 @@ RuntimeZone::RuntimeZone(const ZoneType& type,
 
 ZoneType RuntimeZone::get_type() const { return type; }
 
+const RuntimeSubzone& RuntimeZone::get_subzone() const { return get_subzone(0); }
+
+const RuntimeSubzone& RuntimeZone::get_subzone(const SubzoneID& subzone) const {
+    return runtime_subzones.at(subzone);
+}
+
+
+void RuntimeZone::till(const TilePosition& position) { runtime_subzones.at(0).till(position); }
+
+bool RuntimeZone::is_tilled(const TilePosition& position) {
+    return runtime_subzones.at(0).is_tilled(position);
+}
+
+bool RuntimeZone::has_plant(const TilePosition& position) const {
+    auto& tile_ = runtime_subzones.at(0).get_tile(position);
+    if (!tile_.tilled) {
+        return false;
+    }
+    if (!std::holds_alternative<Plant>(tile_.content)) {
+        return false;
+    }
+    return true;
+}
+
+
+bool RuntimeZone::set_tile_content(const TilePosition& position, TileContent&& content) {
+    return set_tile_content(position, 0, std::move(content));
+}
+
+bool RuntimeZone::set_tile_content(const TilePosition& position, const SubzoneID& subzone,
+                                   TileContent&& content) {
+    return runtime_subzones.at(subzone).set_tile_content(position, std::move(content));
+}
 
 std::vector<TileRuntimeInfo> RuntimeZone::get_tiles_info() const { return get_tiles_info(0); }
 
@@ -15,26 +50,29 @@ std::vector<TileRuntimeInfo> RuntimeZone::get_tiles_info(const SubzoneID& subzon
     return subzone_.list_tiles_with_content();
 }
 
-bool RuntimeZone::water_plant(const TilePosition& position, int now) {
-    return water_plant(position, 0, now);
-}
-
-bool RuntimeZone::water_plant(const TilePosition& position, const SubzoneID& subzone, int now) {
-    auto& subzone_ = runtime_subzones.at(subzone);
+void RuntimeZone::water_plant(const TilePosition& position, int now) {
+    auto& subzone_ = runtime_subzones.at(0);
     auto& tile_ = subzone_.get_tile(position);
     if (auto* plant = std::get_if<Plant>(&tile_.content)) {
-        if (!plant->needs_water(now)) {
-            // si ya está regada, no hace falta regar de nuevo
-            return false;
+        if (plant->needs_water(now)) {
+            // la regamos
+            plant->water(now);
         }
+    }
+}
 
-        // la regamos
-        return plant->water(now);
+std::unique_ptr<Crop> RuntimeZone::harvest(const TilePosition& position) {
+    auto& tile_ = runtime_subzones.at(0).get_tile(position);
+
+    if (auto* plant = std::get_if<Plant>(&tile_.content)) {
+        return plant->harvest();
     }
 
-    // no tiene planta, entonces no se pudo regar
-    return false;
+    // este caso es poco probable que pase, ya que la pre-condición
+    // lo evita
+    return nullptr;
 }
+
 
 void RuntimeZone::advance_day() {
     for (auto& [id, subzone]: runtime_subzones) {

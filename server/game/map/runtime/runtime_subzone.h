@@ -32,25 +32,29 @@ public:
     // * si el content que se recibe es una planta, el tile debe estar trabajado
     // * La posición debe ser una posición válida en la que ubicar objetos
     //   o en la que pueda ser trabajada
-    // observacion: La zone estática o algún objeto que una la zona estática con la dinámica
-    // es la encargada de la precondición
     bool set_tile_content(const TilePosition& position, TileContent&& content);
 
     // trabaja (arar) la tierra del tile
     // pre condicion:
-    // * el position que se le pase debe ser de tipo grass o una tierra
-    //   en la que se pueda trabajar
+    // * el position que se debe recibir es de tipo soil
     // * la position debe ser una posición válida donde la misma sea un tile ocupable por algo
-    // observacion: La zone estática o algún objeto que una la zona estática con la dinámica
-    // es la encargada de la precondición
-    bool till(const TilePosition& position);
+    void till(const TilePosition& position);
 
-    // retorna un puntero al RuntimeTile
+    // booleano que indica si el tile de la posición recibida ya fue trabajada
+    // pre-condicion:
+    // * el position que se recibe debe ser de tipo soil
+    // * la position debe ser una posición válida donde la misma sea un tile ocupable por algo
+    bool is_tilled(const TilePosition& position) const;
+
+    // retorna una referencia al RuntimeTile de lecto-escritura
     // pre-condición: el position debe ser una posición válida dentro de la subzona
     // donde en la misma cambie dinámicamente.
-    // observacion: La zone estática o algún objeto que una la zona estática con la dinámica
-    // es la encargada de la precondición
     RuntimeTile& get_tile(const TilePosition& position);
+
+    // retorna una referencia al RuntimeTile de solo lectura
+    // pre-condición: el position debe ser una posición válida dentro de la subzona
+    // donde en la misma cambie dinámicamente.
+    const RuntimeTile& get_tile(const TilePosition& position) const;
 
     // remueve el content que habia en la posición
     // pre-condición: el position debe ser una posición válida donde puede cambiar dinámicamente

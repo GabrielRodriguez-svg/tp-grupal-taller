@@ -1,6 +1,14 @@
 #include "plant.h"
 
+#include <memory>
 #include <optional>
+
+#include "crop_data.h"
+
+Plant::Plant(const SeedType& type_) {
+    type = static_cast<CropType>(type_);
+    crop = crop_data(type);
+}
 
 Plant::Plant(const CropData& crop): crop(crop) {}
 
@@ -87,10 +95,10 @@ int Plant::growth_stage() const {
 }
 
 
-std::optional<Crop> Plant::harvest() {
+std::unique_ptr<Crop> Plant::harvest() {
     if (!ready_to_harvest()) {
-        return std::nullopt;
+        return nullptr;
     }
     // luego cambiar a la calidad correcta
-    return Crop(type, Quality::Base);
+    return std::make_unique<Crop>(Crop(type, Quality::Base));
 }

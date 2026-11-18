@@ -2,6 +2,8 @@
 
 #include <variant>
 
+#include "runtime_tile.h"
+
 RuntimeSubzone::RuntimeSubzone(const SubzoneID& subzone,
                                std::map<TilePosition, RuntimeTile>&& runtime_content):
         id(subzone), runtime_content(std::move(runtime_content)) {}
@@ -39,10 +41,26 @@ bool RuntimeSubzone::remove_tile_content(const TilePosition& position) {
     return false;
 }
 
-bool RuntimeSubzone::till(const TilePosition& position) {
-    auto runtime_tile = runtime_content.at(position);
-    return !runtime_tile.tilled;
+void RuntimeSubzone::till(const TilePosition& position) {
+    auto& runtime_tile = runtime_content.at(position);
+    if (!runtime_tile.tilled) {
+        runtime_tile.tilled = true;
+    }
 }
+
+bool RuntimeSubzone::is_tilled(const TilePosition& position) const {
+    const auto& runtime_tile = runtime_content.at(position);
+    return runtime_tile.tilled;
+}
+
+RuntimeTile& RuntimeSubzone::get_tile(const TilePosition& position) {
+    return runtime_content.at(position);
+}
+
+const RuntimeTile& RuntimeSubzone::get_tile(const TilePosition& position) const {
+    return runtime_content.at(position);
+}
+
 
 const std::vector<std::pair<TilePosition*, RuntimeTile*>> RuntimeSubzone::get_tiles() const {
     std::vector<std::pair<TilePosition*, RuntimeTile*>> tiles_{};

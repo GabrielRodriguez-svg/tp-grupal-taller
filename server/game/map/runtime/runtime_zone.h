@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include <map>
+#include <memory>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -33,22 +34,34 @@ public:
     const RuntimeSubzone& get_subzone(const SubzoneID& subzone) const;
 
     // trabaja la tierra del tile de la posición recibida por parámetro
-    // No recibe la subzona; es el método que se utiliza para la mayoria de zonas menos mazmorra
     // pre-condición:
-    // * La posición debe ser válida donde es posible cambiar los objestos en ese tile
+    // * La posición debe ser válida donde es posible cambiar los objetos en ese tile
     // * El tile de esa posicion debe ser tabajable (es decir,
     //   que el tiletype sea el tipo que corresponde)
-    bool till(const TilePosition& position);
+    // * La zona a la que se le llame el método debe ser de tipo Farm
+    void till(const TilePosition& position);
 
-    // trabaja la tierra del tile de la posición recibida por parámetro
-    // pre-condición:
-    // * La posición debe ser válida donde es posible cambiar los objestos en ese tile
+    // retorna un booleano que indica si el tile de la posición recibia por parámetro
+    // ya está trabaja o no.
+    // * La posición debe ser válida donde es posible cambiar los objetos en ese tile
     // * El tile de esa posicion debe ser tabajable (es decir,
-    //   que el tiletype sea el tipo que corresponde)
-    bool till(const TilePosition& position, const SubzoneID& subzone);
+    //   que el tiletype sea el tipo que corresponde = SOIL)
+    // * La zona a la que se le llame el método debe ser de tipo Farm
+    bool is_tilled(const TilePosition& position);
 
+    // retorna un booleano que indica si el tile de la posición recibida por parámetro
+    // hay una planta. Si no la hay o el tile no fue trabajado, retorna false, de lo contrario true
+    // pre-condición:
+    // * El tile que le corresponde la posición debe ser de tipo SOIL
+    bool has_plant(const TilePosition& position) const;
+
+    // setea el contenido en la posición del tile recibido por parámetro.
+    // devuelve un booleano si se pudo ubicar o no. Si estaba ubicado por otro
+    // devuelve false, de lo contrario true y se lo ubica.
     bool set_tile_content(const TilePosition& position, TileContent&& content);
 
+    // setea el contenido en un tile de la subzona especificada.
+    // retorna un booleano sobre si pudo o no setearse.
     bool set_tile_content(const TilePosition& position, const SubzoneID& subzone,
                           TileContent&& content);
 
@@ -67,18 +80,24 @@ public:
     // pre-condición: la subzona debe ser una subzona válida
     std::vector<TileRuntimeInfo> get_tiles_info(const SubzoneID& subzone) const;
 
-    // riega la planta en la posicón, subzone y el momento recibido por parámetro
-    // internamente llama al método water_plant, con subzone = 0
-    // Los mismos retornos y pre-condiciones aplican para éste método
-    bool water_plant(const TilePosition& position, int now);
-
     // riega la planta en la posición, subzona y el momento recibido por parámetro.
-    // retorna false si en la misma posición de la subzona no hay una planta o si ya estaba regada
-    // retorna true si se logró regar en el mismo momento.
+    // riega la planta solo si es necesario regarla. Si no se necesita regar (porque ya fue regada)
+    // no hace nada
     // pre-condición:
     // * El position debe ser una posición válida
-    // * El subzone debe ser una subzona válida
-    bool water_plant(const TilePosition& position, const SubzoneID& subzone, int now);
+    // * Cuando se invoca el método, se debe validar que realmente necesite agua
+    void water_plant(const TilePosition& position, int now);
+
+    // retorna un booleano que indica si la planta que reside en la posición
+    // recibida por parámetro necesita agua
+    // pre-condicion:
+    // * El tile correspondiente al position debe tener una planta
+    bool needs_water(const TilePosition& position) const;
+
+    // cosecha la planta ubicada en la posición del tile
+    // pre-condicion:
+    // * debe haber una planta ubicada en la posición que le corresponde al tile
+    std::unique_ptr<Crop> harvest(const TilePosition& position);
 
     // avanza el día (actualiza las plantas si es que las tiene la zona)
     void advance_day();

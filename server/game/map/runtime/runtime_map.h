@@ -21,6 +21,10 @@ public:
     // el retorno es de carácter de lecto-escritura
     RuntimeZone& get_zone(const ZoneType& zone);
 
+    // retorna la zona dinámica en base al tipo
+    // el retorno es de carácter de lectura
+    const RuntimeZone& get_zone(const ZoneType& zone) const;
+
     // avanza el día en todo el mapa del juego
     // (actualiza todos los objetos que requieran actualziarse)
     void advance_day();
