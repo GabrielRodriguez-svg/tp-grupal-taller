@@ -11,6 +11,8 @@
 #include "common/constants.h"
 #include "lobby/widgets/image_button.h"
 
+#include "window_size.h"
+
 namespace {
 constexpr const char* BACKGROUND_PATH = ":/background.png";
 constexpr const char* CLOSE_PATH = ":/close_button.png";
@@ -26,6 +28,7 @@ LobbyFrame::LobbyFrame(QWidget* parent):
         stack(new QStackedWidget(this)),
         toolbar(new QWidget(this)) {
     setWindowTitle(GAME_NAME.data());
+    setFixedSize(WINDOW_SIZE, WINDOW_SIZE);
 
     QVBoxLayout* main_layout = new QVBoxLayout(this);
     main_layout->setContentsMargins(0, 0, 0, 0);

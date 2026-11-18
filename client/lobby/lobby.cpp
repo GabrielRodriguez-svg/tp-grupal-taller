@@ -8,6 +8,7 @@
 #include <utility>
 #include <vector>
 
+#include "game/game.h"
 #include "lobby/pages/connect_page.h"
 #include "lobby/pages/game_list_page.h"
 #include "lobby/pages/load_game_page.h"
@@ -103,7 +104,7 @@ Lobby::~Lobby() {
 
 void Lobby::start() {
     frame.show_page(connect_page);
-    frame.showFullScreen();
+    frame.show();
 }
 
 void Lobby::run_async(std::function<void()> work, std::function<void()> on_success) {
@@ -252,9 +253,17 @@ void Lobby::enter_game(LobbyStatus status, GameID game_id) {
         QMessageBox::warning(&frame, "No se pudo entrar a la partida", status_message(status));
         return;
     }
-    // TODO(game): connection->start() y abrir la ventana de SDL. Todavia no se arrancan los
-    // hilos porque el protocolo del juego esta sin implementar.
-    QMessageBox::information(&frame, "Partida", QString("Entraste a la partida %1").arg(game_id));
+
+    // TODO(game): connection->start()
+
+    frame.hide();
+    try {
+        Game game;
+        game.run();
+    } catch (const std::exception& e) {
+        QMessageBox::critical(&frame, "Error", QString::fromStdString(e.what()));
+    }
+    frame.show();
 }
 
 void Lobby::on_character_back_requested() {
