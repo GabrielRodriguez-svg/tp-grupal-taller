@@ -36,6 +36,7 @@ private:
 
     std::unique_ptr<Connection> connection;
     CharacterRenderer character_renderer;
+    Appearance player_appearance;
     LobbyFrame frame;
     CodeOverlay* code_overlay;
     ConnectPage* connect_page;

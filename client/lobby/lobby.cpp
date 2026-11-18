@@ -202,6 +202,7 @@ void Lobby::on_load_game_selected(GameID game_id) {
     if (!saved) {
         return;
     }
+    player_appearance = saved->appearance;
 
     Connection* conn = connection.get();
     const ResumeRequestDTO request(game_id, saved->character_name);
@@ -222,6 +223,8 @@ void Lobby::on_load_game_selected(GameID game_id) {
 }
 
 void Lobby::on_character_confirmed(const QString& name, const Appearance& appearance) {
+    player_appearance = appearance;
+
     Connection* conn = connection.get();
     const auto result = std::make_shared<EnterResult>();
 
@@ -258,7 +261,7 @@ void Lobby::enter_game(LobbyStatus status, GameID game_id) {
 
     frame.hide();
     try {
-        Game game;
+        Game game(character_renderer, player_appearance);
         game.run();
     } catch (const std::exception& e) {
         QMessageBox::critical(&frame, "Error", QString::fromStdString(e.what()));
