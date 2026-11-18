@@ -28,11 +28,11 @@ std::vector<GameInfo> ClientProtocol::list_games() {
     games.reserve(count);
     for (uint16_t i = 0; i < count; ++i) {
         const GameID id = recv_uint16_t();
+        const uint8_t players = recv_uint8_t();
+        const uint8_t max_players = recv_uint8_t();
         std::string name;
         recv_string(name);
         const bool multiplayer = recv_uint8_t() != 0;
-        const uint8_t players = recv_uint8_t();
-        const uint8_t max_players = recv_uint8_t();
         games.push_back({id, std::move(name), multiplayer, players, max_players});
     }
     return games;
