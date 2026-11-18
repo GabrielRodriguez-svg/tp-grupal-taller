@@ -229,29 +229,6 @@
      </item>
     </layout>
    </widget>
-   <widget class="QWidget" name="miniMapWidget" native="true">
-    <property name="geometry">
-     <rect>
-      <x>790</x>
-      <y>310</y>
-      <width>161</width>
-      <height>121</height>
-     </rect>
-    </property>
-    <layout class="QGridLayout" name="gridLayout">
-     <item row="0" column="0">
-      <widget class="QFrame" name="miniMapFrame">
-       <property name="frameShape">
-        <enum>QFrame::Shape::StyledPanel</enum>
-       </property>
-       <property name="frameShadow">
-        <enum>QFrame::Shadow::Raised</enum>
-       </property>
-       <layout class="QGridLayout" name="gridLayout_3"/>
-      </widget>
-     </item>
-    </layout>
-   </widget>
    <widget class="QWidget" name="zoneSelectorWidget" native="true">
     <property name="geometry">
      <rect>

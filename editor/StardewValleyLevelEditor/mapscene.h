@@ -30,6 +30,7 @@ class MapScene: public QGraphicsScene {
 public:
     explicit MapScene(QObject* parent = nullptr);
     QJsonObject generateSubZoneJson(int subZoneId) const;
+    void updatePlacementPreview(const QPointF scenePos);
 public slots:
     void setCurrentBrush(const QPixmap& brush, const int srcX, const int srcY,
                          const QString& spriteSheetName);
@@ -38,6 +39,7 @@ public slots:
                                const QString& spriteSheetName, const QString& prefabName,
                                const QStringList& logicalTileIds);
     void setCurrentLayer(int layer);
+    void clearPlacementPreview();
 
 protected:
     void drawForeground(QPainter* painter, const QRectF& rect) override;
@@ -82,7 +84,6 @@ private:
     void paintTile(QPointF scenePos);
     void placePrefab(QPointF scenePos);
     void eraseTile(QPointF scenePos);
-    void updatePlacementPreview(QPointF scenePos);
     void prefabPlacementOrigin(QPointF scenePos, int& originX, int& originY) const;
     bool isTileOccupied(int gridX, int gridY) const;
     bool canPlacePrefab(int originX, int originY) const;

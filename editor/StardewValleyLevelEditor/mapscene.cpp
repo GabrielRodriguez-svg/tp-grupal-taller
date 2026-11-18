@@ -106,6 +106,12 @@ void MapScene::setCurrentLayer(int layer) {
     }
 }
 
+void MapScene::clearPlacementPreview() {
+    m_hasMousePosition = false;
+    m_placementPreview->hide();
+    m_placementPreviewOutline->hide();
+}
+
 
 bool MapScene::checkGridBounds(const int& gridX, const int& gridY) {
     if (gridX < 0 || gridX >= EditorConfig::MAP_WIDTH || gridY < 0 ||
@@ -214,7 +220,7 @@ bool MapScene::canPlacePrefab(int originX, int originY) const {
     return true;
 }
 
-void MapScene::updatePlacementPreview(QPointF scenePos) {
+void MapScene::updatePlacementPreview(const QPointF scenePos) {
     m_lastMousePosition = scenePos;
     m_hasMousePosition = true;
 

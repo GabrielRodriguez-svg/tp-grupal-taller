@@ -611,7 +611,11 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
     if (watched == ui->mapView->viewport()) {
 
         // Handle mouse events for panning the map view
-        if (event->type() == QEvent::MouseButtonPress) {
+        if (event->type() == QEvent::Leave) {
+            if (m_mapScene) {
+                m_mapScene->clearPlacementPreview();
+            }
+        } else if (event->type() == QEvent::MouseButtonPress) {
             QMouseEvent* mouseEvent = static_cast<QMouseEvent*>(event);
             bool canScrollHorizontally = ui->mapView->horizontalScrollBar()->maximum() >
                                          ui->mapView->horizontalScrollBar()->minimum();
@@ -637,6 +641,9 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
 
             m_lastMapPanPosition = currentPosition;
             mouseEvent->accept();
+            if (m_mapScene) {
+                m_mapScene->updatePlacementPreview(ui->mapView->mapToScene(currentPosition));
+            }
 
             return true;
         } else if (event->type() == QEvent::MouseButtonRelease && m_isMapPanning) {
