@@ -13,6 +13,7 @@
 
 #include "appearance.h"
 #include "position.h"
+#include "vitals.h"
 #include "wallet.h"
 #include "zone_location.h"
 
@@ -25,6 +26,7 @@ private:
     std::string name;
     Wallet wallet;
     Inventory invetory;
+    Vitals vitals;
 
     uint8_t speed = 10;
 

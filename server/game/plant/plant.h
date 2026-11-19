@@ -52,7 +52,7 @@ public:
     int growth_stage() const;  // calcula la etapa del crecimiento usando los datos de plant
 
 
-    std::unique_ptr<Crop> harvest();
+    std::unique_ptr<Crop> harvest(int now, double luck, const QualityRules& rules = QualityRules{});
 };
 
 #endif  // __PLANT_H__
