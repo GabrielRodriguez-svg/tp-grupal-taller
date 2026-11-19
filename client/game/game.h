@@ -18,8 +18,6 @@ class Game {
 private:
     using Clock = std::chrono::steady_clock;
 
-
-    SDL2pp::SDL sdl;
     SDL2pp::Window window;
     SDL2pp::Renderer renderer;
     AnimatedCharacter character;

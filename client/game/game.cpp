@@ -14,7 +14,6 @@ constexpr int MOVE_SPEED = 4;
 }  // namespace
 
 Game::Game(const CharacterRenderer& character_renderer, const Appearance& appearance):
-        sdl(SDL_INIT_VIDEO),
         window("Stardew Valley", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, WINDOW_SIZE,
                WINDOW_SIZE, SDL_WINDOW_SHOWN),
         renderer(window, -1, SDL_RENDERER_ACCELERATED),

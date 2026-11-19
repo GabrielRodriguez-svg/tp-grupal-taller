@@ -15,6 +15,7 @@
 #include "lobby/pages/main_menu_page.h"
 #include "lobby/pages/new_game_page.h"
 #include "lobby/widgets/code_overlay.h"
+#include "lobby/widgets/image_button.h"
 
 QString Lobby::status_message(LobbyStatus status) {
     switch (status) {
@@ -103,6 +104,12 @@ Lobby::~Lobby() {
 }
 
 void Lobby::start() {
+    audio.play_lobby_music();
+
+    for (ImageButton* button: frame.findChildren<ImageButton*>()) {
+        connect(button, &ImageButton::clicked, this, [this]() { audio.play_click(); });
+    }
+
     frame.show_page(connect_page);
     frame.show();
 }
@@ -140,20 +147,30 @@ void Lobby::on_task_finished() {
 }
 
 void Lobby::on_connect_requested(const QString& host, const QString& port) {
-    connect_page->set_busy(true);
+    host_name = host.toStdString();
+    service = port.toStdString();
 
-    const std::string host_name = host.toStdString();
-    const std::string service = port.toStdString();
+    connect_page->set_busy(true);
+    connect_to_server();
+}
+
+void Lobby::connect_to_server() {
     const auto created = std::make_shared<std::unique_ptr<Connection>>();
 
     run_async(
-            [host_name, service, created]() {
-                *created = std::make_unique<Connection>(Socket(host_name.c_str(), service.c_str()));
+            [host = host_name, port = service, created]() {
+                *created = std::make_unique<Connection>(Socket(host.c_str(), port.c_str()));
             },
             [this, created]() {
                 connection = std::move(*created);
                 frame.show_page(main_menu);
             });
+}
+
+void Lobby::reconnect() {
+    connect_page->set_busy(true);
+    frame.show_page(connect_page);
+    connect_to_server();
 }
 
 void Lobby::on_new_game_requested() {
@@ -259,6 +276,7 @@ void Lobby::enter_game(LobbyStatus status, GameID game_id) {
 
     // TODO(game): connection->start()
 
+    audio.stop_music();
     frame.hide();
     try {
         Game game(character_renderer, player_appearance);
@@ -267,6 +285,9 @@ void Lobby::enter_game(LobbyStatus status, GameID game_id) {
         QMessageBox::critical(&frame, "Error", QString::fromStdString(e.what()));
     }
     frame.show();
+    audio.play_lobby_music();
+    connection.reset();
+    QMetaObject::invokeMethod(this, &Lobby::reconnect, Qt::QueuedConnection);
 }
 
 void Lobby::on_character_back_requested() {

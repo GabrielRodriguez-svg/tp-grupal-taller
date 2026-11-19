@@ -5,7 +5,12 @@
 #include <QString>
 #include <functional>
 #include <memory>
+#include <string>
 
+#include <SDL2/SDL.h>
+#include <SDL2pp/SDL2pp.hh>
+
+#include "audio/audio_player.h"
 #include "common/constants.h"
 #include "common/map/map_info.h"
 #include "common/protocol/lobby_protocol.h"
@@ -34,6 +39,8 @@ private:
         GameID game_id = 0;
     };
 
+    SDL2pp::SDL sdl{SDL_INIT_VIDEO | SDL_INIT_AUDIO};
+    AudioPlayer audio;
     std::unique_ptr<Connection> connection;
     CharacterRenderer character_renderer;
     Appearance player_appearance;
@@ -53,9 +60,13 @@ private:
     SavedGames saved_games;
     std::unique_ptr<AsyncTask> task;
     std::function<void()> task_done;
+    std::string host_name;
+    std::string service;
 
     void run_async(std::function<void()> work, std::function<void()> on_success);
     void on_task_finished();
+    void connect_to_server();
+    void reconnect();
     void enter_game(LobbyStatus status, GameID game_id);
     static QString status_message(LobbyStatus status);
 
