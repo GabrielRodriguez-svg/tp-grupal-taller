@@ -1,5 +1,7 @@
 #include "server_protocol.h"
 
+#include <cstdint>
+
 ServerProtocol::ServerProtocol(Socket&& skt): SVYProtocol(std::move(skt)) {}
 
 void ServerProtocol::send_snapshot(const Snapshot& snap) {}
@@ -68,4 +70,24 @@ GAME OPERATION SECTION
 
 */
 
-std::optional<GameOperation> ServerProtocol::recv_game_operation() { return std::nullopt; }
+std::optional<ClientOp::GameOperations> ServerProtocol::recv_game_operation() {
+    return std::nullopt;
+}
+
+
+void ServerProtocol::send_zone_info(const ServerOp::ZoneInfoDTO& zone_info) {
+    send_uint8_t(static_cast<uint8_t>(ServerOp::GameOperations::ZONE_INFO));
+    send_uint8_t(static_cast<uint8_t>(zone_info.zone_type));
+    send_uint8_t(zone_info.subzone);
+    send_uint16_t(zone_info.width);
+    send_uint16_t(zone_info.height);
+    send_uint8_t(zone_info.layers.size());
+    for (const auto& layer: zone_info.layers) {
+        send_uint8_t(static_cast<uint8_t>(layer.layer_type));
+
+        // tiles = width * height
+        for (const auto& tile: layer.tiles) {
+            send_uint8_t(static_cast<uint8_t>(tile.type));
+        }
+    }
+}

@@ -8,17 +8,25 @@
 #include <utility>
 
 #include "../../common/constants.h"
+#include "entity/player/zone_location.h"
 
-#include "appearance.h"
-#include "game_result.h"
-
-Game::Game(const std::string& name, const uint8_t size, const GameMap& game_map):
+Game::Game(const std::string& name, const uint8_t size, const GameMap& game_map,
+           RuntimeMap&& run_map):
         receiver(std::make_shared<Queue<std::shared_ptr<Command>>>()),
         name(name),
         max_size(size),
-        game_map(game_map) {}
+        world(game_map, std::move(run_map)) {}
 
-Game::~Game() {}
+
+/*
+
+    Private
+
+*/
+
+void Game::update_player(const std::string& name, const Player& player) {
+    all_players.insert_or_assign(name, player);
+}
 
 void Game::advance_clock() {
 
@@ -49,13 +57,24 @@ void Game::send_snapshots() {
     for (auto& pair: players) {
         auto& queue = pair.second.first;
         try {
-            queue->push(Snapshot());
+            auto&& layers = world.get_static_zone(ZoneType::FARM);
+            auto info_zone = ServerOp::ZoneInfoDTO(ZoneType::FARM, 0, world.get_map_width(),
+                                                   world.get_map_height(), std::move(layers));
+            queue->push(ServerOp::ServerMessage(ServerOp::GameOperations::ZONE_INFO,
+                                                std::move(info_zone)));
         } catch (const ClosedQueue&) {
             // si se ejecuta push en la cola de un cliente cerrado que todavia no fue removido, este
             // lanza closed queue
         }
     }
 }
+
+
+/*
+
+    Public
+
+*/
 
 const std::string& Game::get_name() const { return name; }
 
@@ -66,17 +85,16 @@ uint8_t Game::get_active() const {
     return players.size();
 }
 
-bool Game::have_code() const { return code.has_value(); }
-
 uint64_t Game::get_ticks() const { return total_ticks.load(); }
+
+std::string Game::get_code() const { return code.value(); }
 
 int Game::get_minute_of_day() const { return minute_of_day.load(); }
 
 int Game::get_day_counting() const { return day_counting.load(); }
 
-void Game::update_player(const std::string& name, const Player& player) {
-    all_players.insert_or_assign(name, player);
-}
+bool Game::have_code() const { return code.has_value(); }
+
 
 AddPlayerResult Game::add_player(const std::string& name, ClientQueue client_queue,
                                  Appearance&& appearance) {
@@ -94,9 +112,10 @@ AddPlayerResult Game::add_player(const std::string& name, ClientQueue client_que
             return AddPlayerResult::NAME_TAKEN;
         } else {  // es jugador nuevo y es válido
 
-            players.insert({name, std::make_pair(client_queue,
-                                                 Player(0, 0, std::move(appearance), name))});
-            all_players.insert({name, Player(0, 0, std::move(appearance), name)});
+            auto new_player = Player(Position(0, 0), std::move(appearance),
+                                     ZoneLocation{.zone = ZoneType::FARM, .subzone = 0}, name, 100);
+            players.insert({name, std::make_pair(client_queue, new_player)});
+            all_players.insert({name, new_player});
 
             return AddPlayerResult::OK;
         }

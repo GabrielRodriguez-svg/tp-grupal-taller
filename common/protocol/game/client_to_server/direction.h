@@ -5,8 +5,6 @@
 
 #include "../game_operations.h"
 
-namespace ClientOp {
 enum class Direction : uint8_t { NONE = 0x00, UP = 0x01, DOWN = 0x02, LEFT = 0x03, RIGHT = 0x04 };
-}
 
 #endif  // __DIRECTION_H__

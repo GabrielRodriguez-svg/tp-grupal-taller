@@ -8,9 +8,9 @@
 namespace ClientOp {
 struct MoveDTO {
     ClientOp::GameOperations operation;
-    ClientOp::Direction direction;
+    Direction direction;
 
-    MoveDTO(const ClientOp::GameOperations& oper, const ClientOp::Direction& dir):
+    MoveDTO(const ClientOp::GameOperations& oper, const Direction& dir):
             operation(oper), direction(dir) {}
 };
 }  // namespace ClientOp

@@ -19,8 +19,6 @@ struct TileRuntimeInfo {
 
 // información estática del tile mapa que no se modifica (el map es constante)
 struct TileMapInfo {
-    uint16_t x_tile_position;
-    uint16_t y_tile_position;
     TileType type;
 };
 

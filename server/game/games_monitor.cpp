@@ -98,8 +98,8 @@ GameResult GamesMonitor::join(ClientQueue client_queue, JoinRequirements& req) {
 
     if (status == LobbyStatus::SUCCESS) {
         for (const auto& [id, game]: games) {
-            if (game->is_multiplayer()) {
-                if (req.code == game->get_code().value()) {
+            if (game->have_code()) {
+                if (req.code == game->get_code()) {
 
                     const auto res_translated = result_add_player_translation.at(game->add_player(
                             req.character_name, client_queue, std::move(req.appearance)));
@@ -143,7 +143,7 @@ InfoGames GamesMonitor::list() const {
 
     for (const auto& [id, game]: games) {
         auto info = GameInfo(id, game->get_name(), game->get_active(), game->get_max(),
-                             game->is_multiplayer());
+                             game->have_code());
         games_info.push_back(std::move(info));
     }
 

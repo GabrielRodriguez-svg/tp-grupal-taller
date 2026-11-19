@@ -11,7 +11,8 @@
 #include "../../common/protocol.h"
 #include "../../common/protocol/appearance_dto.h"
 #include "../../common/protocol/create_request.h"
-#include "../../common/protocol/game_operations.h"
+#include "../../common/protocol/game/game_operations.h"
+#include "../../common/protocol/game/server_to_client/zone_info.h"
 #include "../../common/protocol/join_request.h"
 #include "../../common/protocol/resume_request.h"
 #include "../../common/request.h"
@@ -46,7 +47,9 @@ public:
 
     // all game operations
 
-    std::optional<GameOperation> recv_game_operation();
+    std::optional<ClientOp::GameOperations> recv_game_operation();
+
+    void send_zone_info(const ServerOp::ZoneInfoDTO& zone_info);
 
     void send_snapshot(const Snapshot& snpt);
 };

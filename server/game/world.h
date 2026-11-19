@@ -1,6 +1,7 @@
 #ifndef __WORLD_H__
 #define __WORLD_H__
 
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <utility>
@@ -12,10 +13,10 @@
 #include "inventory/item/product/product.h"
 #include "inventory/item/seed/seed.h"
 #include "map/game_map.h"
+#include "map/properties.h"
 #include "map/runtime/runtime_map.h"
 #include "map/subzone.h"
 #include "map/tile_position.h"
-#include "map/tile_properties.h"
 #include "plant/plant.h"
 
 #include "action_result_game.h"
@@ -25,9 +26,12 @@
 class World {
 private:
     const GameMap& static_map;
-    TileProperties tile_properties;
+    Properties properties;
     RuntimeMap dynamic_map;
 
+
+    const bool is_placeable(const ZoneType& zone, const SubzoneID& subzone,
+                            const TilePosition& position) const;
 
 public:
     World(const GameMap& static_map, RuntimeMap&& dynamic_map);
@@ -69,17 +73,16 @@ public:
     // ubica la decoración en la posición recibida por parámetro.
     // devuelve un booleano que indica si se pudo ubicar, donde da false si o ya hay un objecto
     // que ocupa esa posición o no es una posición válida.
-    // -- por el momento desactivado --
-    // ActionResultGame place_decoration(const ZoneType& zone, const TilePosition& position,
-    //                                   std::unique_ptr<Decoration>&& decoration);
+    ActionResultGame place_decoration(const ZoneType& zone, const TilePosition& position,
+                                      const std::unique_ptr<Decoration>& decoration);
 
     // ubica un cofre vacío en la posición recibida por parámetro.
     // retorna un booleano que indica si se pudo ubicar correctamente el cofre.
     // es false si anteriormente o la posición no es válida para ubicar o ya hay una decoración
     // caso contrario, devuelve true.
-    // -- por el momento desactivado --
-    // ActionResultGame place_chest(
-    //         const TilePosition& position);  // los cofres tienen la misma cantidad de slots
+    ActionResultGame place_chest(
+            const ZoneType& zone,
+            const TilePosition& position);  // los cofres tienen la misma cantidad de slots
 
     // remmueve la decoración en la posición recibida por parámetro
     // retorna un booleano que si en la posición reciba por parámetro no hay ninguna decoración
@@ -151,6 +154,10 @@ public:
     // -- por el momento desactivado --
     // std::vector<TileRuntimeInfo> get_runtime_zone(const ZoneType& zone, const SubzoneID& subzone)
     // const;
+
+    uint16_t get_map_width() const;
+
+    uint16_t get_map_height() const;
 };
 
 

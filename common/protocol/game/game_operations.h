@@ -35,7 +35,41 @@ enum class GameOperations : uint8_t {
 namespace ServerOp {
 // son las respuestas/operaciones que le manda el server al cliente
 enum class GameOperations : uint8_t {
+    /* MAPA */
+    WELCOME = 0x80,
+    ZONE_INFO = 0x81,
+    ZONE_STATE = 0x82,
+    TILES_CHANGED = 0x83,
 
+    /* ENTIDADES */
+    ENTITY_ADDED = 0x84,
+    ENTITY_REMOVED = 0x85,
+    SNAPSHOT = 0x86,
+
+    /* JUGADOR */
+    SELF_STATS = 0x87,
+    INVENTORY = 0x88,
+    CHEST_CONTENT = 0x89,
+    CLOCK = 0x8A,
+
+    /* DÍA */
+    DAY_ENDED = 0x8B,
+    DAY_OK_PROGRESS = 0x8C,
+    DAY_STARTED = 0x8D,
+
+    /* SOCIAL */
+    CHAT_MESSAGE = 0x8E,
+    GIFT_OFFER = 0x8F,
+    GIFT_RESULT = 0x90,
+
+    ACTION_RESULT = 0x91,
+    /* MAPA DEL MUNDO */
+    PLAYERS_ON_MAP = 0x92,
+
+    /* CENTRO COMUNITARIO */
+    CENTER_STATE = 0x93,
+    GAME_COMPLETED = 0x94,
+    MULTIPLAYER_CODE = 0x95
 };
 }  // namespace ServerOp
 

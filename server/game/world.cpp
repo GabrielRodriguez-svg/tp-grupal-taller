@@ -1,7 +1,49 @@
 #include "world.h"
 
+#include "map/tile_position.h"
+
+#include "action_result_game.h"
+#include "placed_decoration.h"
+
 World::World(const GameMap& static_map, RuntimeMap&& dynamic_map):
         static_map(static_map), dynamic_map(std::move(dynamic_map)) {}
+
+
+/*
+
+    Private
+
+*/
+
+const bool World::is_placeable(const ZoneType& zone, const SubzoneID& subzone,
+                               const TilePosition& position) const {
+
+    auto& static_zone = static_map.get_zone(zone);
+
+    auto tile_gr =
+            static_zone.get_tile(subzone, LayerType::GROUND, position.get_x(), position.get_y())
+                    .get_type();
+    auto tile_str =
+            static_zone.get_tile(subzone, LayerType::STRUCTURES, position.get_x(), position.get_y())
+                    .get_type();
+    auto tile_obj =
+            static_zone.get_tile(subzone, LayerType::OBJECTS, position.get_x(), position.get_y())
+                    .get_type();
+
+    auto tile_gr_prop = properties.get_tile_property(tile_gr);
+    // si en la capa ground no es placeable, o que el tipo de tile de estructuras no sea empty
+    // o que la capa de estructuras de object no sea empty
+    if (!tile_gr_prop.is_placeable || tile_str != TileType::EMPTY || tile_obj != TileType::EMPTY) {
+        return false;
+    }
+    return true;
+}
+
+/*
+
+    Public
+
+*/
 
 ActionResultGame World::till(const ZoneType& zone, const TilePosition& position) {
     if (zone != ZoneType::FARM) {
@@ -118,6 +160,49 @@ std::pair<ActionResultGame, std::unique_ptr<Crop>> World::harvest(const ZoneType
 }
 
 
+ActionResultGame World::place_decoration(const ZoneType& zone, const TilePosition& position,
+                                         const std::unique_ptr<Decoration>& decoration) {
+
+    if (zone != ZoneType::FARM && zone != ZoneType::HOUSE) {
+        return ActionResultGame::NOT_ALLOWED_HERE;
+    }
+
+    if (decoration == nullptr) {
+        return ActionResultGame::INVALID_TARGET;
+    }
+
+    // verificación estática
+    auto& static_zone = static_map.get_zone(zone);
+    if (!static_zone.is_in_range(position.get_x(), position.get_y())) {
+        return ActionResultGame::INVALID_TARGET;
+    }
+
+
+    if (!is_placeable(zone, 0, position)) {
+        return ActionResultGame::INVALID_TARGET;
+    }
+    // verificación de zona dinámica
+
+    auto& dynamic_zone = dynamic_map.get_zone(zone);
+
+    auto placed_decoration_obj =
+            PlacedDecoration(static_cast<PlacedDecorationType>(decoration->get_type()));
+    bool is_placed = dynamic_zone.set_tile_content(position, std::move(placed_decoration_obj));
+
+    return is_placed ? ActionResultGame::OK : ActionResultGame::INVALID_TARGET;
+}
+
+
+ActionResultGame World::place_chest(const ZoneType& zone, const TilePosition& position) {
+    if (zone != ZoneType::FARM) {
+        return ActionResultGame::NOT_ALLOWED_HERE;
+    }
+
+    // to do
+
+    return ActionResultGame::OK;
+}
+
 bool World::is_walkable(const ZoneType& zone, const SubzoneID& subzone,
                         const TilePosition& position) const {
     auto& static_zone = static_map.get_zone(zone);
@@ -131,9 +216,9 @@ bool World::is_walkable(const ZoneType& zone, const SubzoneID& subzone,
     auto& tile_obj =
             static_zone.get_tile(subzone, LayerType::OBJECTS, position.get_x(), position.get_y());
 
-    auto prop_gr = tile_properties.get_property(tile_gr.get_type());
-    auto prop_str = tile_properties.get_property(tile_str.get_type());
-    auto prop_obj = tile_properties.get_property(tile_obj.get_type());
+    auto prop_gr = properties.get_tile_property(tile_gr.get_type());
+    auto prop_str = properties.get_tile_property(tile_str.get_type());
+    auto prop_obj = properties.get_tile_property(tile_obj.get_type());
 
     if (prop_gr.is_solid || prop_str.is_solid || prop_obj.is_solid) {
         return false;

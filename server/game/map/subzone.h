@@ -13,6 +13,7 @@
 
 #include "layer.h"
 #include "layer_manager.h"
+#include "tile_position.h"
 
 using SubzoneID = uint8_t;
 
@@ -20,20 +21,20 @@ class SubZone {
 private:
     SubzoneID id;
     LayerManager layer_manager;
-    std::map<Position, TriggerTarget> triggers;
+    std::map<TilePosition, TriggerTarget> triggers;
 
 public:
     SubZone(const SubzoneID& id, std::map<LayerType, Layer>&& layers,
-            std::map<Position, TriggerTarget>&& triggers);
+            std::map<TilePosition, TriggerTarget>&& triggers);
 
     const SubzoneID& get_id() const;
 
     const Layer& get_layer(const LayerType& type) const;
 
     // retorna toda la información de cada layer con todos sus respectivos tiles de la subzona
-    std::vector<LayerInfo> get_all_layers_with_tiles(uint16_t width, uint16_t height) const;
+    std::vector<LayerInfo> get_all_layers_with_tiles() const;
 
-    const TriggerTarget& get_target(const Position& position) const;
+    const TriggerTarget& get_target(const TilePosition& position) const;
 };
 
 #endif  // __SUBZONE_H__

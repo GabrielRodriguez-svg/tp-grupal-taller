@@ -1,6 +1,8 @@
 #include "layer.h"
 
+#include <algorithm>
 #include <cstdint>
+#include <iterator>
 
 Layer::Layer(const LayerType& type, std::vector<Tile>&& tiles):
         type(type), tiles(std::move(tiles)) {}
@@ -19,18 +21,12 @@ const Tile& Layer::get_tile(uint16_t x, uint16_t y, uint16_t width) const {
     return tiles[idx];
 }
 
-std::vector<TileMapInfo> Layer::get_all_tiles(uint16_t width, uint16_t height) const {
+std::vector<TileMapInfo> Layer::get_all_tiles() const {
     std::vector<TileMapInfo> all_tiles{};
+    all_tiles.reserve(tiles.size());
 
-    for (uint16_t j = 0; j < height; j++) {
-        for (uint16_t i = 0; i < width; i++) {
-            auto& tile_ = get_tile(i, j, width);
-            all_tiles.emplace_back(TileMapInfo{
-                    .x_tile_position = i,
-                    .y_tile_position = j,
-                    .tile_type = tile_.get_type(),
-            });
-        }
-    }
+    std::transform(tiles.begin(), tiles.end(), std::back_inserter(all_tiles),
+                   [](const auto& tile) { return TileMapInfo{.type = tile.get_type()}; });
+
     return all_tiles;
 }

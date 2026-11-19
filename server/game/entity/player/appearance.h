@@ -1,7 +1,7 @@
 #ifndef __APPEARANCE_H__
 #define __APPEARANCE_H__
 
-#include "../../common/protocol/appearance_ids.h"
+#include "../../../../common/protocol/appearance_ids.h"
 
 class Appearance {
 private:

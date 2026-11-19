@@ -10,21 +10,26 @@
 #include <string>
 #include <utility>
 
+#include "../../common/protocol/game/game_operations.h"
+#include "../../common/protocol/game/server_to_client/server_msg.h"
 #include "../../common/queue.h"
 #include "../../common/request.h"
 #include "../../common/snapshot.h"
 #include "../../common/thread.h"
 #include "../commands/command.h"
+#include "entity/player/appearance.h"
+#include "entity/player/player.h"
 #include "map/game_map.h"
+#include "map/runtime/runtime_map.h"
 
-#include "appearance.h"
 #include "game_result.h"
-#include "player.h"
+#include "world.h"
 
 constexpr uint8_t MAX_SIZE_GAME = 4;
 constexpr uint8_t MAX_ZONES = 4;
 
-using ClientQueue = std::shared_ptr<Queue<Snapshot>>;
+using ClientQueue = std::shared_ptr<Queue<ServerOp::ServerMessage>>;
+
 using Client = std::pair<ClientQueue, Player>;
 using Players = std::map<std::string, Client>;
 using AllPlayers = std::map<std::string, Player>;
@@ -43,9 +48,11 @@ private:
     std::atomic<int> minute_of_day{0};
     std::atomic<int> day_counting{1};
 
+    World world;
+
+
     Players players;         // jugadores activos
     AllPlayers all_players;  // todos los jugadores estén o no activos
-    const GameMap& game_map;
 
     const std::string name;
     const uint8_t max_size = MAX_SIZE_GAME;  // esto puede cambiarse igualmente
@@ -62,7 +69,8 @@ private:
     void send_snapshots();
 
 public:
-    Game(const std::string& name, const uint8_t size, const GameMap& game_map);
+    Game(const std::string& name, const uint8_t size, const GameMap& game_map,
+         RuntimeMap&& run_map);
 
     const std::string& get_name() const;
 
@@ -72,11 +80,7 @@ public:
 
     uint64_t get_ticks() const;
 
-    std::optional<std::string> get_code() const;
-
-    bool is_multiplayer() const;
-
-    bool is_name_taked(const std::string& name) const;
+    std::string get_code() const;
 
     int get_minute_of_day() const;
 
