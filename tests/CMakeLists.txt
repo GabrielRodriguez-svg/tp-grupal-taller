@@ -8,9 +8,11 @@ target_sources(taller_tests
     server/game/inventory/inventory_test.cpp
     server/game/plant/test_plant.cpp
     server/game/entity/player/vitals_tests.cpp
+    server/game/day/day_cicle_test.cpp
 
     ${CMAKE_SOURCE_DIR}/server/game/plant/plant.cpp
     ${CMAKE_SOURCE_DIR}/server/game/entity/player/vitals.cpp
+    ${CMAKE_SOURCE_DIR}/server/game/day/day_cycle.cpp
 
     main.cpp
     PUBLIC
