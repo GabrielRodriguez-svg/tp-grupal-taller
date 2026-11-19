@@ -1,0 +1,33 @@
+#ifndef CLIENT_GAME_ANIMATED_CHARACTER_H_
+#define CLIENT_GAME_ANIMATED_CHARACTER_H_
+
+#include <QPixmap>
+#include <chrono>
+
+#include <SDL2pp/SDL2pp.hh>
+
+#include "game/direction.h"
+
+class AnimatedCharacter {
+private:
+    using Clock = std::chrono::steady_clock;
+
+    SDL2pp::Texture sheet;
+    int row;
+    bool flipped;
+    bool walking;
+    Clock::time_point walking_since;
+
+    static SDL2pp::Texture to_texture(SDL2pp::Renderer& renderer, const QPixmap& pixmap);
+
+    int current_step() const;
+
+public:
+    AnimatedCharacter(SDL2pp::Renderer& renderer, const QPixmap& sheet_pixmap);
+
+    void set_direction(Direction direction);
+
+    void draw(SDL2pp::Renderer& renderer, int x, int y, int scale);
+};
+
+#endif  // CLIENT_GAME_ANIMATED_CHARACTER_H_

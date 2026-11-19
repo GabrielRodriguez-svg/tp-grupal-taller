@@ -12,14 +12,18 @@ constexpr int BODY_W = 16;
 constexpr int BODY_H = 32;
 
 constexpr int ARMS_X = 6 * BODY_W;
+constexpr int PANTS_BLOCK_W = 96;
 
 constexpr int HAIR_W = 16, HAIR_H = 32, HAIR_COLUMNS = 16, HAIR_GROUP_H = 96;
-constexpr int HAT_SIZE = 20, HAT_COLUMNS = 12;
+constexpr int HAT_SIZE = 20, HAT_COLUMNS = 12, HAT_BLOCK_H = 80;
 constexpr int HAT_DX = -2, HAT_DY = -4;
-constexpr int ACC_SIZE = 16, ACC_COLUMNS = 8;
+constexpr int ACC_SIZE = 16, ACC_COLUMNS = 8, ACC_CELL_H = 32;
 constexpr int SHIRT_W = 8, SHIRT_H = 8, SHIRT_CELL_H = 32, SHIRT_COLUMNS = 16;
 constexpr int SHIRT_DX = 4, SHIRT_DY = 14;
-constexpr int PANTS_BLOCK_W = 96;
+
+constexpr std::array<int, 3> SHIRT_VIEW = {0, 1, 3};
+constexpr std::array<int, 3> HAT_VIEW = {0, 2, 3};
+constexpr std::array<int, 3> BOB = {0, 1, 1};
 
 using Table = std::array<int, CharacterRenderer::OPTIONS_COUNT>;
 constexpr Table HAIR_STYLES = {1, 2, 3, 9, 10, 12, 16, 22, 35, 37};
@@ -55,46 +59,82 @@ CharacterRenderer::CharacterRenderer():
     }
 }
 
-QPixmap CharacterRenderer::render(const Appearance& appearance) const {
-    QPixmap canvas(WIDTH, HEIGHT);
-    canvas.fill(Qt::transparent);
-    QPainter painter(&canvas);
+void CharacterRenderer::draw_frame(QPainter& painter, const Appearance& appearance, int row,
+                                   int step, int x, int y) const {
+    const int body_x = x + BODY_X;
+    const int body_y = y + BODY_Y;
+    const int head_y = body_y + BOB.at(step);
 
-    painter.drawPixmap(BODY_X, BODY_Y, bodies.copy(0, 0, BODY_W, BODY_H));
+    const int cell_x = step * BODY_W;
+    const int cell_y = row * BODY_H;
+
+    painter.drawPixmap(body_x, body_y, bodies.copy(cell_x, cell_y, BODY_W, BODY_H));
 
     const int pants_index = PANTS_STYLES.at(appearance.pants - 1);
-    painter.drawPixmap(BODY_X, BODY_Y,
-                       tinted(pants.copy(pants_index * PANTS_BLOCK_W, 0, BODY_W, BODY_H),
-                              appearance.pants_color));
+    painter.drawPixmap(
+            body_x, body_y,
+            tinted(pants.copy(pants_index * PANTS_BLOCK_W + cell_x, cell_y, BODY_W, BODY_H),
+                   appearance.pants_color));
 
     const int shirt_index = SHIRT_STYLES.at(appearance.shirt - 1);
-    painter.drawPixmap(BODY_X + SHIRT_DX, BODY_Y + SHIRT_DY,
-                       shirts.copy((shirt_index % SHIRT_COLUMNS) * SHIRT_W,
-                                   (shirt_index / SHIRT_COLUMNS) * SHIRT_CELL_H, SHIRT_W, SHIRT_H));
+    painter.drawPixmap(
+            body_x + SHIRT_DX, head_y + SHIRT_DY,
+            shirts.copy((shirt_index % SHIRT_COLUMNS) * SHIRT_W,
+                        (shirt_index / SHIRT_COLUMNS) * SHIRT_CELL_H + SHIRT_VIEW.at(row) * SHIRT_H,
+                        SHIRT_W, SHIRT_H));
 
-    painter.drawPixmap(BODY_X, BODY_Y, bodies.copy(ARMS_X, 0, BODY_W, BODY_H));
+    painter.drawPixmap(body_x, body_y, bodies.copy(ARMS_X + cell_x, cell_y, BODY_W, BODY_H));
 
     if (appearance.hair != 0) {
         const int index = HAIR_STYLES.at(appearance.hair - 1);
-        painter.drawPixmap(BODY_X, BODY_Y,
+        painter.drawPixmap(body_x, head_y,
                            tinted(hair.copy((index % HAIR_COLUMNS) * HAIR_W,
-                                            (index / HAIR_COLUMNS) * HAIR_GROUP_H, HAIR_W, HAIR_H),
+                                            (index / HAIR_COLUMNS) * HAIR_GROUP_H + row * HAIR_H,
+                                            HAIR_W, HAIR_H),
                                   appearance.hair_color));
     }
 
-    if (appearance.accessory != 0) {
+    if (appearance.accessory != 0 && row != ROW_BACK) {
         const int index = ACCESSORY_STYLES.at(appearance.accessory - 1);
-        painter.drawPixmap(BODY_X, BODY_Y,
+        const int side_offset = (row == ROW_SIDE) ? ACC_SIZE : 0;
+        painter.drawPixmap(body_x, head_y,
                            accessories.copy((index % ACC_COLUMNS) * ACC_SIZE,
-                                            (index / ACC_COLUMNS) * ACC_SIZE, ACC_SIZE, ACC_SIZE));
+                                            (index / ACC_COLUMNS) * ACC_CELL_H + side_offset,
+                                            ACC_SIZE, ACC_SIZE));
     }
 
     if (appearance.hat != 0) {
         const int index = HAT_STYLES.at(appearance.hat - 1);
-        painter.drawPixmap(BODY_X + HAT_DX, BODY_Y + HAT_DY,
-                           hats.copy((index % HAT_COLUMNS) * HAT_SIZE,
-                                     (index / HAT_COLUMNS) * HAT_SIZE, HAT_SIZE, HAT_SIZE));
+        painter.drawPixmap(
+                body_x + HAT_DX, head_y + HAT_DY,
+                hats.copy((index % HAT_COLUMNS) * HAT_SIZE,
+                          (index / HAT_COLUMNS) * HAT_BLOCK_H + HAT_VIEW.at(row) * HAT_SIZE,
+                          HAT_SIZE, HAT_SIZE));
     }
+}
+
+QPixmap CharacterRenderer::render(const Appearance& appearance) const {
+    QPixmap canvas(WIDTH, HEIGHT);
+    canvas.fill(Qt::transparent);
+
+    QPainter painter(&canvas);
+    draw_frame(painter, appearance, ROW_FRONT, 0, 0, 0);
+    painter.end();
+
+    return canvas;
+}
+
+QPixmap CharacterRenderer::render_sheet(const Appearance& appearance) const {
+    QPixmap canvas(WIDTH * STEPS, HEIGHT * ROWS);
+    canvas.fill(Qt::transparent);
+
+    QPainter painter(&canvas);
+    for (int row = 0; row < ROWS; ++row) {
+        for (int step = 0; step < STEPS; ++step) {
+            draw_frame(painter, appearance, row, step, step * WIDTH, row * HEIGHT);
+        }
+    }
+    painter.end();
 
     return canvas;
 }

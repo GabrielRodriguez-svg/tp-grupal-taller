@@ -1,9 +1,7 @@
 #include "game/game.h"
 
-#include <QImage>
+#include <algorithm>
 #include <thread>
-
-#include <SDL2/SDL.h>
 
 #include "window_size.h"
 
@@ -12,6 +10,7 @@ constexpr int FPS = 60;
 constexpr std::chrono::nanoseconds FRAME_DURATION =
         std::chrono::nanoseconds(std::chrono::seconds(1)) / FPS;
 constexpr int CHARACTER_SCALE = 3;
+constexpr int MOVE_SPEED = 4;
 }  // namespace
 
 Game::Game(const CharacterRenderer& character_renderer, const Appearance& appearance):
@@ -19,39 +18,112 @@ Game::Game(const CharacterRenderer& character_renderer, const Appearance& appear
         window("Stardew Valley", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, WINDOW_SIZE,
                WINDOW_SIZE, SDL_WINDOW_SHOWN),
         renderer(window, -1, SDL_RENDERER_ACCELERATED),
-        character(make_texture(renderer, character_renderer.render(appearance))),
-        running(true) {}
+        character(renderer, character_renderer.render_sheet(appearance)),
+        running(true),
+        held(),
+        direction(Direction::NONE),
+        position_x(WINDOW_SIZE / 2),
+        position_y(WINDOW_SIZE / 2) {}
 
-SDL2pp::Texture Game::make_texture(SDL2pp::Renderer& renderer, const QPixmap& pixmap) {
-    const QImage image = pixmap.toImage().convertToFormat(QImage::Format_RGBA8888);
-
-    SDL2pp::Texture texture(renderer, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STATIC,
-                            image.width(), image.height());
-    texture.Update(SDL2pp::NullOpt, image.constBits(), static_cast<int>(image.bytesPerLine()));
-    texture.SetBlendMode(SDL_BLENDMODE_BLEND);
-    return texture;
+std::optional<Direction> Game::to_direction(SDL_Keycode key) {
+    switch (key) {
+        case SDLK_w:
+        case SDLK_UP:
+            return Direction::UP;
+        case SDLK_s:
+        case SDLK_DOWN:
+            return Direction::DOWN;
+        case SDLK_a:
+        case SDLK_LEFT:
+            return Direction::LEFT;
+        case SDLK_d:
+        case SDLK_RIGHT:
+            return Direction::RIGHT;
+        default:
+            return std::nullopt;
+    }
 }
 
 void Game::handle_events() {
     SDL_Event event;
     while (SDL_PollEvent(&event)) {
-        if (event.type == SDL_QUIT ||
-            (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_ESCAPE)) {
-            running = false;
+        switch (event.type) {
+            case SDL_QUIT:
+                running = false;
+                break;
+            case SDL_KEYDOWN:
+                if (event.key.keysym.sym == SDLK_ESCAPE) {
+                    running = false;
+                } else if (event.key.repeat == 0) {  // ignoramos el autorepeat del teclado
+                    if (auto pressed = to_direction(event.key.keysym.sym)) {
+                        press(*pressed);
+                    }
+                }
+                break;
+            case SDL_KEYUP:
+                if (auto released = to_direction(event.key.keysym.sym)) {
+                    release(*released);
+                }
+                break;
+            case SDL_WINDOWEVENT:
+                if (event.window.event == SDL_WINDOWEVENT_FOCUS_LOST) {
+                    held.clear();
+                    refresh_direction();
+                }
+                break;
+            default:
+                break;
         }
     }
+}
+
+void Game::press(Direction pressed) {
+    release(pressed);
+    held.push_back(pressed);
+    refresh_direction();
+}
+
+void Game::release(Direction released) {
+    held.erase(std::remove(held.begin(), held.end(), released), held.end());
+    refresh_direction();
+}
+
+void Game::refresh_direction() {
+    const Direction current = held.empty() ? Direction::NONE : held.back();
+    if (current != direction) {
+        direction = current;
+        on_direction_changed();
+    }
+}
+
+void Game::on_direction_changed() { character.set_direction(direction); }
+
+void Game::update() {
+    switch (direction) {
+        case Direction::UP:
+            position_y -= MOVE_SPEED;
+            break;
+        case Direction::DOWN:
+            position_y += MOVE_SPEED;
+            break;
+        case Direction::LEFT:
+            position_x -= MOVE_SPEED;
+            break;
+        case Direction::RIGHT:
+            position_x += MOVE_SPEED;
+            break;
+        case Direction::NONE:
+            break;
+    }
+    position_x = std::clamp(position_x, 0, WINDOW_SIZE);
+    position_y = std::clamp(position_y, 0, WINDOW_SIZE);
 }
 
 void Game::draw() {
     renderer.SetDrawColor(96, 160, 72, 255);
     renderer.Clear();
 
-    // Placeholder: se reemplaza por el mapa y los jugadores del snapshot.
-    const int width = character.GetWidth() * CHARACTER_SCALE;
-    const int height = character.GetHeight() * CHARACTER_SCALE;
-    renderer.Copy(
-            character, SDL2pp::NullOpt,
-            SDL2pp::Rect((WINDOW_SIZE - width) / 2, (WINDOW_SIZE - height) / 2, width, height));
+    character.draw(renderer, position_x, position_y, CHARACTER_SCALE);
 
     renderer.Present();
 }
@@ -75,6 +147,7 @@ void Game::run() {
     auto frame_start = Clock::now();
     while (running) {
         handle_events();
+        update();
         draw();
         limit_frame_rate(frame_start);
     }
