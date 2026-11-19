@@ -22,11 +22,17 @@ protected:
     void resizeEvent(QResizeEvent* event) override;
     void keyPressEvent(QKeyEvent* event) override;
 
+signals:
+    void mute_toggled(bool muted);
+    void settings_requested();
+
 public:
     explicit LobbyFrame(QWidget* parent = nullptr);
 
     void add_page(QWidget* page);
     void show_page(QWidget* page);
+
+    QWidget* current_page() const;
 };
 
 #endif  // CLIENT_LOBBY_FRAME_H_

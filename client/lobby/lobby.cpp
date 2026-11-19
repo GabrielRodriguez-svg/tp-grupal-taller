@@ -14,6 +14,7 @@
 #include "lobby/pages/load_game_page.h"
 #include "lobby/pages/main_menu_page.h"
 #include "lobby/pages/new_game_page.h"
+#include "lobby/pages/settings_page.h"
 #include "lobby/widgets/code_overlay.h"
 #include "lobby/widgets/image_button.h"
 
@@ -48,6 +49,7 @@ Lobby::Lobby():
         character_renderer(),
         frame(),
         code_overlay(new CodeOverlay(&frame)),
+        settings_page(new SettingsPage()),
         connect_page(new ConnectPage()),
         main_menu(new MainMenuPage()),
         new_game_page(new NewGamePage()),
@@ -64,6 +66,7 @@ Lobby::Lobby():
     frame.add_page(game_list_page);
     frame.add_page(load_game_page);
     frame.add_page(character_page);
+    frame.add_page(settings_page);
 
     connect(connect_page, &ConnectPage::connect_requested, this, &Lobby::on_connect_requested);
 
@@ -95,6 +98,15 @@ Lobby::Lobby():
             &Lobby::on_character_confirmed);
     connect(character_page, &CharacterPage::back_requested, this,
             &Lobby::on_character_back_requested);
+
+    connect(&frame, &LobbyFrame::settings_requested, this, &Lobby::on_settings_requested);
+    connect(settings_page, &SettingsPage::back_requested, this, &Lobby::on_settings_back_requested);
+    connect(settings_page, &SettingsPage::music_volume_changed, this,
+            [this](int percent) { audio.set_music_volume(percent); });
+    connect(settings_page, &SettingsPage::effects_volume_changed, this,
+            [this](int percent) { audio.set_effects_volume(percent); });
+    connect(settings_page, &SettingsPage::effects_volume_released, this,
+            [this]() { audio.play_click(); });
 }
 
 Lobby::~Lobby() {
@@ -108,6 +120,8 @@ void Lobby::start() {
 
     for (ImageButton* button: frame.findChildren<ImageButton*>()) {
         connect(button, &ImageButton::clicked, this, [this]() { audio.play_click(); });
+        connect(&frame, &LobbyFrame::mute_toggled, this,
+                [this](bool muted) { audio.set_muted(muted); });
     }
 
     frame.show_page(connect_page);
@@ -303,3 +317,14 @@ void Lobby::on_new_game_confirmed(const QString& game_name, MapID map_id) {
     character_return_page = new_game_page;
     frame.show_page(character_page);
 }
+
+void Lobby::on_settings_requested() {
+    if (frame.current_page() == settings_page) {
+        return;
+    }
+    settings_return_page = frame.current_page();
+    settings_page->set_volumes(audio.music_volume(), audio.effects_volume());
+    frame.show_page(settings_page);
+}
+
+void Lobby::on_settings_back_requested() { frame.show_page(settings_return_page); }

@@ -16,7 +16,10 @@
 namespace {
 constexpr const char* BACKGROUND_PATH = ":/background.png";
 constexpr const char* CLOSE_PATH = ":/close_button.png";
-constexpr int CLOSE_SIZE = 30;
+constexpr const char* SETTINGS_PATH = ":/settings_button.png";
+constexpr const char* VOLUME_ON_PATH = ":/volume_on_button.png";
+constexpr const char* VOLUME_OFF_PATH = ":/volume_off_button.png";
+constexpr int TOOLBAR_BUTTON_SIZE = 40;
 constexpr int TOOLBAR_MARGIN = 20;
 constexpr int TOOLBAR_SPACING = 10;
 }  // namespace
@@ -38,17 +41,41 @@ LobbyFrame::LobbyFrame(QWidget* parent):
     toolbar_layout->setContentsMargins(0, 0, 0, 0);
     toolbar_layout->setSpacing(TOOLBAR_SPACING);
 
+    ImageButton* volume_on = new ImageButton(VOLUME_ON_PATH, "", toolbar);
+    ImageButton* volume_off = new ImageButton(VOLUME_OFF_PATH, "", toolbar);
+    ImageButton* settings_button = new ImageButton(SETTINGS_PATH, "", toolbar);
     ImageButton* close_button = new ImageButton(CLOSE_PATH, "", toolbar);
-    close_button->setFixedSize(CLOSE_SIZE, CLOSE_SIZE);
-    close_button->setToolTip("SALIR");
-    toolbar_layout->addWidget(close_button);
 
+    for (ImageButton* button: {volume_on, volume_off, settings_button, close_button}) {
+        button->setFixedSize(TOOLBAR_BUTTON_SIZE, TOOLBAR_BUTTON_SIZE);
+        toolbar_layout->addWidget(button);
+    }
+
+    volume_on->setToolTip("SILENCIAR");
+    volume_off->setToolTip("ACTIVAR SONIDO");
+    settings_button->setToolTip("CONFIGURACION");
+    close_button->setToolTip("SALIR");
+    volume_off->hide();
+
+    connect(volume_on, &ImageButton::clicked, this, [this, volume_on, volume_off]() {
+        volume_on->hide();
+        volume_off->show();
+        emit mute_toggled(true);
+    });
+    connect(volume_off, &ImageButton::clicked, this, [this, volume_on, volume_off]() {
+        volume_off->hide();
+        volume_on->show();
+        emit mute_toggled(false);
+    });
+    connect(settings_button, &ImageButton::clicked, this, &LobbyFrame::settings_requested);
     connect(close_button, &ImageButton::clicked, this, &LobbyFrame::close);
 }
 
 void LobbyFrame::add_page(QWidget* page) { stack->addWidget(page); }
 
 void LobbyFrame::show_page(QWidget* page) { stack->setCurrentWidget(page); }
+
+QWidget* LobbyFrame::current_page() const { return stack->currentWidget(); }
 
 void LobbyFrame::resizeEvent(QResizeEvent* /* event */) {
     if (!original_background.isNull()) {

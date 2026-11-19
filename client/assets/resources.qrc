@@ -17,6 +17,9 @@
         <file alias="right_arrow_button.png">ui/right_arrow_button.png</file>
         <file alias="close_button.png">ui/cancel_button.png</file>
         <file alias="title_frame.png">ui/title_frame.png</file>
+        <file alias="settings_button.png">ui/settings_button.png</file>
+        <file alias="volume_on_button.png">ui/volume_on_button.png</file>
+        <file alias="volume_off_button.png">ui/volume_off_button.png</file>
         <file alias="bodies.png">../../assets/Characters/StardewValley/bodies.png</file>
         <file alias="hairstyles.png">../../assets/Characters/StardewValley/hairstyles.png</file>
         <file alias="hats.png">../../assets/Characters/StardewValley/hats.png</file>

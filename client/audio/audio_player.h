@@ -9,7 +9,12 @@ private:
     SDL2pp::Music lobby_music;
     SDL2pp::Chunk click;
 
+    int music_percent;
+    int effects_percent;
+    bool muted;
+
     static int to_sdl_volume(int percent);
+    void apply_volumes();
 
 public:
     AudioPlayer();
@@ -20,6 +25,11 @@ public:
 
     void set_music_volume(int percent);
     void set_effects_volume(int percent);
+
+    int music_volume() const;
+    int effects_volume() const;
+
+    void set_muted(bool value);
 
     AudioPlayer(const AudioPlayer&) = delete;
     AudioPlayer& operator=(const AudioPlayer&) = delete;

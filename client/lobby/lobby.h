@@ -27,6 +27,7 @@ class NewGamePage;
 class LoadGamePage;
 class GameListPage;
 class CodeOverlay;
+class SettingsPage;
 
 class Lobby: public QObject {
     Q_OBJECT
@@ -46,6 +47,8 @@ private:
     Appearance player_appearance;
     LobbyFrame frame;
     CodeOverlay* code_overlay;
+    SettingsPage* settings_page;
+    QWidget* settings_return_page = nullptr;
     ConnectPage* connect_page;
     MainMenuPage* main_menu;
     NewGamePage* new_game_page;
@@ -81,6 +84,8 @@ private slots:
     void on_character_confirmed(const QString& name, const Appearance& appearance);
     void on_character_back_requested();
     void on_back_to_menu_requested();
+    void on_settings_requested();
+    void on_settings_back_requested();
 
 public:
     Lobby();

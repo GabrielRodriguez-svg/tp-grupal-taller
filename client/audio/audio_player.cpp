@@ -19,9 +19,35 @@ constexpr int LOOP_FOREVER = -1;
 AudioPlayer::AudioPlayer():
         mixer(MIX_DEFAULT_FREQUENCY, MIX_DEFAULT_FORMAT, STEREO, CHUNK_SIZE),
         lobby_music(std::string(AUDIO_DIR) + "lobby_music.wav"),
-        click(std::string(AUDIO_DIR) + "click.wav") {
-    set_music_volume(DEFAULT_MUSIC_VOLUME);
-    set_effects_volume(DEFAULT_EFFECTS_VOLUME);
+        click(std::string(AUDIO_DIR) + "click.wav"),
+        music_percent(DEFAULT_MUSIC_VOLUME),
+        effects_percent(DEFAULT_EFFECTS_VOLUME),
+        muted(false) {
+    apply_volumes();
+}
+
+void AudioPlayer::apply_volumes() {
+    mixer.SetMusicVolume(muted ? 0 : to_sdl_volume(music_percent));
+    mixer.SetVolume(ALL_CHANNELS, muted ? 0 : to_sdl_volume(effects_percent));
+}
+
+void AudioPlayer::set_music_volume(int percent) {
+    music_percent = std::clamp(percent, 0, MAX_PERCENT);
+    apply_volumes();
+}
+
+void AudioPlayer::set_effects_volume(int percent) {
+    effects_percent = std::clamp(percent, 0, MAX_PERCENT);
+    apply_volumes();
+}
+
+int AudioPlayer::music_volume() const { return music_percent; }
+
+int AudioPlayer::effects_volume() const { return effects_percent; }
+
+void AudioPlayer::set_muted(bool value) {
+    muted = value;
+    apply_volumes();
 }
 
 int AudioPlayer::to_sdl_volume(int percent) {
@@ -34,9 +60,3 @@ void AudioPlayer::play_lobby_music() { mixer.PlayMusic(lobby_music, LOOP_FOREVER
 void AudioPlayer::stop_music() { mixer.HaltMusic(); }
 
 void AudioPlayer::play_click() { mixer.PlayChannel(FIRST_FREE_CHANNEL, click); }
-
-void AudioPlayer::set_music_volume(int percent) { mixer.SetMusicVolume(to_sdl_volume(percent)); }
-
-void AudioPlayer::set_effects_volume(int percent) {
-    mixer.SetVolume(ALL_CHANNELS, to_sdl_volume(percent));
-}
