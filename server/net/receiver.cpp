@@ -1,11 +1,11 @@
 #include "receiver.h"
 
 Receiver::Receiver(ServerProtocol& protocol, MapCatalog& catalog, GamesMonitor& monitor,
-                   CommandFactory& factory, ClientQueue client_queue):
+                   ClientQueue client_queue):
         protocol(protocol),
         catalog(catalog),
         monitor(monitor),
-        factory(factory),
+        // factory(factory),
         game_queue(),
         client_queue(client_queue) {
     joined = false;

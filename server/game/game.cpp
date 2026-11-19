@@ -141,6 +141,10 @@ AddPlayerResult Game::add_player(const std::string& name, ClientQueue client_que
     return AddPlayerResult::ERROR;
 }
 
+bool Game::is_multiplayer() const { return code.has_value(); }
+
+std::optional<std::string> Game::get_code() const { return code; }
+
 ReconnectPlayerResult Game::reconnect_player(const std::string& name, ClientQueue client_queue) {
     std::lock_guard<std::mutex> lock(mutex);
 

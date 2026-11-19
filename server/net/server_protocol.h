@@ -9,13 +9,14 @@
 #include "../../common/constants.h"
 #include "../../common/map/map_info.h"
 #include "../../common/protocol.h"
-#include "../../common/protocol/appearance_dto.h"
-#include "../../common/protocol/create_request.h"
 #include "../../common/protocol/game/game_operations.h"
 #include "../../common/protocol/game/server_to_client/zone_info.h"
 #include "../../common/protocol/game/server_to_client/zone_state.h"
-#include "../../common/protocol/join_request.h"
-#include "../../common/protocol/resume_request.h"
+#include "../../common/protocol/game_operations.h"
+#include "../../common/protocol/lobby/appearance_dto.h"
+#include "../../common/protocol/lobby/create_request.h"
+#include "../../common/protocol/lobby/join_request.h"
+#include "../../common/protocol/lobby/resume_request.h"
 #include "../../common/request.h"
 #include "../../common/snapshot.h"
 #include "../game/game_info.h"
@@ -24,13 +25,14 @@ class ServerProtocol: public SVYProtocol {
 private:
     // all lobby operations
 
+    AppearanceDTO recv_appearance_dto();
 
     // all game operations
 
 public:
     explicit ServerProtocol(Socket&& skt);
 
-    // explicit; lobby operations section
+    // lobby operations section
 
     std::optional<LobbyOperation> recv_lobby_operation();
 
@@ -56,7 +58,7 @@ public:
 
     void send_zone_state(const ServerOp::ZoneStateDTO& zone_state);
 
-    void send_snapshot(const Snapshot& snpt);
+    // void send_snapshot(const Snapshot& snpt);
 };
 
 #endif  // __SERVER_PROTOCOL_H__

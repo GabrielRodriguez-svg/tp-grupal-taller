@@ -1,8 +1,7 @@
 #include "acceptor.h"
 
-Acceptor::Acceptor(Socket&& skt, MapCatalog& catalog, GamesMonitor& monitor,
-                   CommandFactory& factory):
-        skt(std::move(skt)), catalog(catalog), monitor(monitor), factory(factory) {}
+Acceptor::Acceptor(Socket&& skt, MapCatalog& catalog, GamesMonitor& monitor):
+        skt(std::move(skt)), catalog(catalog), monitor(monitor) {}
 
 
 void Acceptor::reap() {
@@ -27,7 +26,7 @@ void Acceptor::run() {
     while (should_keep_running()) {
         try {
             auto peer = skt.accept();
-            auto c = std::make_unique<ClientHandler>(std::move(peer), catalog, monitor, factory);
+            auto c = std::make_unique<ClientHandler>(std::move(peer), catalog, monitor);
             reap();
             clients.push_back(std::move(c));
             clients.back()->start();

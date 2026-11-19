@@ -10,7 +10,7 @@
 #include <vector>
 
 #include "../../common/constants.h"
-#include "../../common/protocol/lobby_protocol.h"
+#include "../../common/protocol/lobby/lobby_protocol.h"
 #include "../../common/queue.h"
 #include "../commands/command.h"
 #include "entity/player/appearance.h"

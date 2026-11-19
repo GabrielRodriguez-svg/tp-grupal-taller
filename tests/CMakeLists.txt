@@ -7,8 +7,10 @@ target_sources(taller_tests
     common/loader/loader_test.cpp
     server/game/inventory/inventory_test.cpp
     server/game/plant/test_plant.cpp
+    server/game/entity/player/vitals_tests.cpp
 
     ${CMAKE_SOURCE_DIR}/server/game/plant/plant.cpp
+    ${CMAKE_SOURCE_DIR}/server/game/entity/player/vitals.cpp
 
     main.cpp
     PUBLIC

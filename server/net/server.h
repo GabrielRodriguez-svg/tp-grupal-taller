@@ -8,7 +8,7 @@
 #include "../../common/input.h"
 #include "../../common/printer.h"
 #include "../../common/queue.h"
-#include "../commands/command_factory.h"
+// #include "../commands/command_factory.h"
 #include "../game/games_monitor.h"
 #include "../game/map/load_maps.h"
 #include "../game/map_catalog.h"
@@ -25,7 +25,7 @@ private:
     MapLoader map_loader;
     MapsLoader maps_loader;
     MapCatalog catalog;
-    CommandFactory factory;
+    // CommandFactory factory;
     GamesMonitor monitor;
     Acceptor acceptor;
 
