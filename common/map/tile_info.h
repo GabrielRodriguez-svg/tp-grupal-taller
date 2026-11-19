@@ -12,9 +12,9 @@ struct TileRuntimeInfo {
     uint16_t y_tile_position;
     ContentType type;
     uint8_t sub_type;
-    bool is_tilled;
     uint8_t grow_state;  // 0 = no aplica --> a partir de 1 en adelante son las faces de crecimiento
                          // cada planta tiene 5 fases (solo una tiene 6)
+    uint8_t flags;
 };
 
 // información estática del tile mapa que no se modifica (el map es constante)

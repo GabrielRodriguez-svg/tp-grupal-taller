@@ -8,9 +8,9 @@
 namespace ClientOp {
 struct InteractEntityDTO {
     ClientOp::GameOperations operation;
-    ClientOp::EntityID entity;
+    EntityID entity;
 
-    InteractEntityDTO(const ClientOp::GameOperations& oper, const ClientOp::EntityID& entity):
+    InteractEntityDTO(const ClientOp::GameOperations& oper, const EntityID& entity):
             operation(oper), entity(entity) {}
 };
 }  // namespace ClientOp

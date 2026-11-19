@@ -148,12 +148,11 @@ public:
     // son capas con sus respectivos tiles
     std::vector<LayerInfo> get_static_zone(const ZoneType& zone, const SubzoneID& subzone) const;
 
-    // -- por el momento desactivado --
-    // std::vector<TileRuntimeInfo> get_runtime_zone(const ZoneType& zone) const;
+    std::vector<TileRuntimeInfo> get_runtime_zone(const ZoneType& zone,
+                                                  int current_time_minutes) const;
 
-    // -- por el momento desactivado --
-    // std::vector<TileRuntimeInfo> get_runtime_zone(const ZoneType& zone, const SubzoneID& subzone)
-    // const;
+    std::vector<TileRuntimeInfo> get_runtime_zone(const ZoneType& zone, const SubzoneID& subzone,
+                                                  int current_time_minutes) const;
 
     uint16_t get_map_width() const;
 

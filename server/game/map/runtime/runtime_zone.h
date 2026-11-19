@@ -73,12 +73,13 @@ public:
     // retorna la información necesaria para protocolo de lo que hay en el tile dinámicamente
     // internamente llama a get_tiles_info con subzone = 0;
     // aplica los mismos valores de retorno y pre-condiciones
-    std::vector<TileRuntimeInfo> get_tiles_info() const;
+    std::vector<TileRuntimeInfo> get_tiles_info(int current_time_minutes) const;
 
     // retorna la información necesaria para protocolo de lo que hay en el tile actualmente
     // de la subzona especificada
     // pre-condición: la subzona debe ser una subzona válida
-    std::vector<TileRuntimeInfo> get_tiles_info(const SubzoneID& subzone) const;
+    std::vector<TileRuntimeInfo> get_tiles_info(const SubzoneID& subzone,
+                                                int current_time_minutes) const;
 
     // riega la planta en la posición, subzona y el momento recibido por parámetro.
     // riega la planta solo si es necesario regarla. Si no se necesita regar (porque ya fue regada)

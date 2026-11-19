@@ -240,3 +240,14 @@ std::vector<LayerInfo> World::get_static_zone(const ZoneType& zone,
                                               const SubzoneID& subzone) const {
     return static_map.get_layers_info(zone, subzone);
 }
+
+std::vector<TileRuntimeInfo> World::get_runtime_zone(const ZoneType& zone,
+                                                     int current_time_minutes) const {
+    return get_runtime_zone(zone, 0, current_time_minutes);
+}
+
+std::vector<TileRuntimeInfo> World::get_runtime_zone(const ZoneType& zone, const SubzoneID& subzone,
+                                                     int current_time_minutes) const {
+    return subzone == 0 ? dynamic_map.get_zone(zone).get_tiles_info(current_time_minutes) :
+                          dynamic_map.get_zone(zone).get_tiles_info(subzone, current_time_minutes);
+}

@@ -28,7 +28,7 @@ CreateRequestDTO ServerProtocol::recv_create_request() {
     recv_string(game_name);
     recv_string(character_name);
 
-    auto map_id = static_cast<MapID>(recv_uint16_t());
+    auto map_id = static_cast<MapID>(recv_uint8_t());
     auto hairstyle = static_cast<HairID>(recv_uint8_t());
     auto accessory = static_cast<AccessoryID>(recv_uint8_t());
     auto hat = static_cast<HatID>(recv_uint8_t());
@@ -64,6 +64,8 @@ void ServerProtocol::send_lobby_status(const LobbyStatus& status) {
     send_uint8_t(static_cast<uint8_t>(status));
 }
 
+void ServerProtocol::send_game_id(const GameID& game_id) { send_uint16_t(game_id); }
+
 /*
 
 GAME OPERATION SECTION
@@ -89,5 +91,17 @@ void ServerProtocol::send_zone_info(const ServerOp::ZoneInfoDTO& zone_info) {
         for (const auto& tile: layer.tiles) {
             send_uint8_t(static_cast<uint8_t>(tile.type));
         }
+    }
+}
+
+void ServerProtocol::send_zone_state(const ServerOp::ZoneStateDTO& zone_state) {
+    send_uint16_t(zone_state.tiles.size());
+    for (const auto& tile_run_info: zone_state.tiles) {
+        send_uint16_t(tile_run_info.x_tile_position);
+        send_uint16_t(tile_run_info.y_tile_position);
+        send_uint8_t(static_cast<uint8_t>(tile_run_info.type));
+        send_uint8_t(static_cast<uint8_t>(tile_run_info.sub_type));
+        send_uint8_t(static_cast<uint8_t>(tile_run_info.grow_state));
+        send_uint8_t(static_cast<uint8_t>(tile_run_info.flags));
     }
 }

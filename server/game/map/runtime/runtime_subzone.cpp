@@ -1,5 +1,6 @@
 #include "runtime_subzone.h"
 
+#include <cstdint>
 #include <variant>
 
 #include "runtime_tile.h"
@@ -62,8 +63,8 @@ const RuntimeTile& RuntimeSubzone::get_tile(const TilePosition& position) const 
 }
 
 
-const std::vector<std::pair<TilePosition*, RuntimeTile*>> RuntimeSubzone::get_tiles() const {
-    std::vector<std::pair<TilePosition*, RuntimeTile*>> tiles_{};
+std::vector<std::pair<const TilePosition*, const RuntimeTile*>> RuntimeSubzone::get_tiles() const {
+    std::vector<std::pair<const TilePosition*, const RuntimeTile*>> tiles_{};
 
     for (const auto& [pos, tile]: runtime_content) {
         tiles_.emplace_back(std::make_pair(&pos, &tile));
@@ -84,7 +85,8 @@ std::vector<Plant*> RuntimeSubzone::get_all_plants() {
     return all_plants;
 }
 
-std::vector<TileRuntimeInfo> RuntimeSubzone::list_tiles_with_content() const {
+std::vector<TileRuntimeInfo> RuntimeSubzone::list_tiles_with_content(
+        int current_time_minutes) const {
     std::vector<TileRuntimeInfo> tiles_list{};
 
     for (const auto& [pos, info]: runtime_content) {
@@ -92,6 +94,7 @@ std::vector<TileRuntimeInfo> RuntimeSubzone::list_tiles_with_content() const {
         ContentType type = ContentType::NONE;
         uint8_t sub_type = 0x00;
         uint8_t grow_state = 0x00;
+        uint8_t flags = static_cast<uint8_t>(TileFlags::TILE_FLAG_NONE);
 
         if (const auto* plant = std::get_if<Plant>(&info.content)) {
 
@@ -99,6 +102,21 @@ std::vector<TileRuntimeInfo> RuntimeSubzone::list_tiles_with_content() const {
             sub_type = static_cast<uint8_t>(plant->get_type());
             grow_state =
                     static_cast<uint8_t>(plant->growth_stage());  // verificar si el caso 0 es NONE
+
+            if (info.tilled) {
+                flags |= static_cast<uint8_t>(TileFlags::TILE_FLAG_TILLED);
+            }
+
+            if (plant->needs_water(current_time_minutes)) {
+                flags |= static_cast<uint8_t>(TileFlags::TILE_FLAG_NEEDS_WATER);
+            } else {
+                flags |= static_cast<uint8_t>(TileFlags::TILE_FLAG_WATERED);
+            }
+
+            if (plant->ready_to_harvest()) {
+                flags |= static_cast<uint8_t>(TileFlags::TILE_FLAG_READY_TO_HARVEST);
+            }
+
 
         } else if (const auto* decoration = std::get_if<PlacedDecoration>(&info.content)) {
             type = ContentType::DECORATION;
@@ -113,8 +131,9 @@ std::vector<TileRuntimeInfo> RuntimeSubzone::list_tiles_with_content() const {
                                          .y_tile_position = pos.get_y(),
                                          .type = type,
                                          .sub_type = sub_type,
-                                         .is_tilled = info.tilled,
-                                         .grow_state = grow_state};
+                                         .grow_state = grow_state,
+                                         .flags = flags};
+
 
         tiles_list.emplace_back(info_tile);
     }

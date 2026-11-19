@@ -7,12 +7,14 @@
 #include "../game_operations.h"
 
 #include "zone_info.h"
+#include "zone_state.h"
 
 namespace ServerOp {
 struct ServerMessage {
-    std::variant<ZoneInfoDTO> message;
+    std::variant<ZoneInfoDTO, ZoneStateDTO> message;
 
-    explicit ServerMessage(std::variant<ZoneInfoDTO>&& message): message(std::move(message)) {}
+    explicit ServerMessage(std::variant<ZoneInfoDTO, ZoneStateDTO>&& message):
+            message(std::move(message)) {}
 };
 }  // namespace ServerOp
 

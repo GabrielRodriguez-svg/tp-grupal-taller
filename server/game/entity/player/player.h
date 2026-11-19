@@ -7,7 +7,7 @@
 
 #include "../../../../common/loader/trigger_target.h"
 #include "../../../../common/map/zone_type.h"
-#include "../../../../common/protocol/game/client_to_server/direction.h"
+#include "../../../../common/protocol/game/direction.h"
 #include "../../inventory/inventory.h"
 #include "../../map/tile_position.h"
 

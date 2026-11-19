@@ -9,6 +9,7 @@
 
 #include "../../common/constants.h"
 #include "entity/player/zone_location.h"
+#include "map/zone.h"
 
 Game::Game(const std::string& name, const uint8_t size, const GameMap& game_map,
            RuntimeMap&& run_map):
@@ -54,19 +55,34 @@ void Game::process_commands() {
 
 void Game::send_snapshots() {
 
-    for (auto& pair: players) {
-        auto& queue = pair.second.first;
+    for (const auto& pair: players) {
         try {
-            auto&& layers = world.get_static_zone(ZoneType::FARM);
-            auto info_zone = ServerOp::ZoneInfoDTO(ZoneType::FARM, 0, world.get_map_width(),
-                                                   world.get_map_height(), std::move(layers));
-            queue->push(ServerOp::ServerMessage(ServerOp::GameOperations::ZONE_INFO,
-                                                std::move(info_zone)));
+            // to do; send snapshot
         } catch (const ClosedQueue&) {
             // si se ejecuta push en la cola de un cliente cerrado que todavia no fue removido, este
             // lanza closed queue
         }
     }
+}
+
+void Game::send_zone_info(const ZoneLocation& location, ClientQueue queue) {
+    auto&& layers = world.get_static_zone(location.zone, location.subzone);
+    auto info_zone = ServerOp::ZoneInfoDTO(location.zone, location.subzone, world.get_map_width(),
+                                           world.get_map_height(), std::move(layers));
+    queue->push(ServerOp::ServerMessage(std::move(info_zone)));
+}
+
+void Game::send_zone_state(const ZoneLocation& location, ClientQueue queue) {
+    auto&& info_run_tiles = world.get_runtime_zone(location.zone, location.subzone);
+    auto info_state = ServerOp::ZoneStateDTO(std::move(info_run_tiles));
+
+    queue->push(ServerOp::ServerMessage(std::move(info_state)));
+}
+
+void Game::send_first_join(const Player& player, ClientQueue queue) {
+    auto& actual_location = player.get_actual_location();
+    send_zone_info(actual_location, queue);
+    send_zone_state(actual_location, queue);
 }
 
 
@@ -117,6 +133,8 @@ AddPlayerResult Game::add_player(const std::string& name, ClientQueue client_que
             players.insert({name, std::make_pair(client_queue, new_player)});
             all_players.insert({name, new_player});
 
+            // se manda al entrar al juego antes de las snapshots
+            send_first_join(new_player, client_queue);
             return AddPlayerResult::OK;
         }
     }
@@ -139,6 +157,9 @@ ReconnectPlayerResult Game::reconnect_player(const std::string& name, ClientQueu
             return ReconnectPlayerResult::PLAYER_NOT_FOUND;
         } else {
             players.insert_or_assign(name, std::make_pair(client_queue, player->second));
+
+            // se manda al entrar al juego, antes de las snapshots
+            send_first_join(player->second, client_queue);
             return ReconnectPlayerResult::OK;
         }
     }

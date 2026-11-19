@@ -1,9 +1,8 @@
 #ifndef __MOVE_H__
 #define __MOVE_H__
 
+#include "../direction.h"
 #include "../game_operations.h"
-
-#include "direction.h"
 
 namespace ClientOp {
 struct MoveDTO {

@@ -54,10 +54,11 @@ void Receiver::lobby_operation(const LobbyOperation& oper) {
 
             auto res = monitor.create_and_join(client_queue, req);
 
+            protocol.send_lobby_status(res.status);
             if (res.status == LobbyStatus::SUCCESS) {
                 join_game(res.game_queue);
+                protocol.send_game_id(res.game_id);
             }
-            protocol.send_lobby_status(res.status);
             break;
         }
         case (LobbyOperation::JOIN_GAME): {
@@ -71,20 +72,21 @@ void Receiver::lobby_operation(const LobbyOperation& oper) {
 
             auto res = monitor.join(client_queue, req);
 
+            protocol.send_lobby_status(res.status);
             if (res.status == LobbyStatus::SUCCESS) {
                 join_game(res.game_queue);
+                protocol.send_game_id(res.game_id);
             }
-            protocol.send_lobby_status(res.status);
             break;
         }
         case (LobbyOperation::RESUME_GAME): {
             const auto body = protocol.recv_resume_request();
             auto res = monitor.resume(client_queue,
                                       ResumeRequirements(body.character_name, body.game_id));
+            protocol.send_lobby_status(res.status);
             if (res.status == LobbyStatus::SUCCESS) {
                 join_game(res.game_queue);
             }
-            protocol.send_lobby_status(res.status);
             break;
         }
         case (LobbyOperation::LIST_MAPS): {
@@ -102,13 +104,13 @@ void Receiver::lobby_operation(const LobbyOperation& oper) {
     }
 }
 
-void Receiver::game_operation(const GameOperation& rqst) {
-    try {
-        // to do
-    } catch (const ClosedQueue& cq) {
-        leave_game();  // nos salimos de ese game porque ya está cerrada la queue de la partida
-    }
-}
+// void Receiver::game_operation(const GameOperation& rqst) {
+//     try {
+//         // to do
+//     } catch (const ClosedQueue& cq) {
+//         leave_game();  // nos salimos de ese game porque ya está cerrada la queue de la partida
+//     }
+// }
 
 void Receiver::run() {
     while (should_keep_running()) {
@@ -125,7 +127,7 @@ void Receiver::run() {
             } else {  // game operations
                 auto is_oper = protocol.recv_game_operation();
                 if (is_oper) {
-                    game_operation(is_oper.value());
+                    // game_operation(is_oper.value());
                 } else {  // socket cerrado
                     stop();
                     break;

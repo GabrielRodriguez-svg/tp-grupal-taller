@@ -14,7 +14,7 @@
 #include "server_protocol.h"
 
 using GameQueue = std::shared_ptr<Queue<std::shared_ptr<Command>>>;
-using ClientQueue = std::shared_ptr<Queue<Snapshot>>;
+using ClientQueue = std::shared_ptr<Queue<ServerOp::ServerMessage>>;
 
 class Receiver: public Thread {
 private:
@@ -37,7 +37,7 @@ private:
 
     void lobby_operation(const LobbyOperation& oper);
 
-    void game_operation(const GameOperation& oper);
+    // void game_operation(const GameOperation& oper);
 
     void close_client_queue();
 

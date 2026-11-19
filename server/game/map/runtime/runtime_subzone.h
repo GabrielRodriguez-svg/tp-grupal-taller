@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "../../../../common/map/runtime/subzone_info.h"
+#include "../../../../common/map/tile_flags.h"
 #include "../../../../common/map/tile_info.h"
 #include "../../animal/animal.h"
 #include "../tile_position.h"
@@ -67,10 +68,11 @@ public:
 
     // retorna los pares de position y el tile de toda la subzona. El retorno
     // es de solo lectura y no es posible modificar
-    const std::vector<std::pair<TilePosition*, RuntimeTile*>> get_tiles() const;
+    std::vector<std::pair<const TilePosition*, const RuntimeTile*>> get_tiles() const;
 
     // devuelve la info de todos los tiles con su respectivo content (tenga o no)
-    std::vector<TileRuntimeInfo> list_tiles_with_content() const;
+    // recibe como parámetro el minuto del día actúal
+    std::vector<TileRuntimeInfo> list_tiles_with_content(int current_time_minutes) const;
 };
 
 #endif  // __RUNTIME_SUBZONE_H__

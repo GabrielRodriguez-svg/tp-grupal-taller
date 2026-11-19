@@ -19,6 +19,7 @@
 #include "../commands/command.h"
 #include "entity/player/appearance.h"
 #include "entity/player/player.h"
+#include "entity/player/zone_location.h"
 #include "map/game_map.h"
 #include "map/runtime/runtime_map.h"
 
@@ -67,6 +68,12 @@ private:
     void advance_clock();
 
     void send_snapshots();
+
+    void send_zone_info(const ZoneLocation& location, ClientQueue client_queue);
+
+    void send_zone_state(const ZoneLocation& location, ClientQueue client_queue);
+
+    void send_first_join(const Player& player, ClientQueue client_queue);
 
 public:
     Game(const std::string& name, const uint8_t size, const GameMap& game_map,

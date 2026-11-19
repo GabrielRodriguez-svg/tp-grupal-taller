@@ -8,8 +8,8 @@ void Sender::run() {
     MessageSerializer serializer(protocol);
     while (should_keep_running()) {
         try {
-            auto msg = client_queue->pop();  // bloqueado hasta que reciba estados
-            std::visit(serializer, msg.message);
+            auto msg = client_queue->pop();       // bloqueado hasta que reciba estados
+            std::visit(serializer, msg.message);  // manda el mensaje por el serializer con el visit
 
         } catch (const ClosedQueue& cq) {  // nos cerraron la queue (probablemente el handler)
             stop();

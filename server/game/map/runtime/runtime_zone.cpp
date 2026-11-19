@@ -43,11 +43,14 @@ bool RuntimeZone::set_tile_content(const TilePosition& position, const SubzoneID
     return runtime_subzones.at(subzone).set_tile_content(position, std::move(content));
 }
 
-std::vector<TileRuntimeInfo> RuntimeZone::get_tiles_info() const { return get_tiles_info(0); }
+std::vector<TileRuntimeInfo> RuntimeZone::get_tiles_info(int current_time_minutes) const {
+    return get_tiles_info(0, current_time_minutes);
+}
 
-std::vector<TileRuntimeInfo> RuntimeZone::get_tiles_info(const SubzoneID& subzone) const {
+std::vector<TileRuntimeInfo> RuntimeZone::get_tiles_info(const SubzoneID& subzone,
+                                                         int current_time_minutes) const {
     const auto& subzone_ = runtime_subzones.at(subzone);
-    return subzone_.list_tiles_with_content();
+    return subzone_.list_tiles_with_content(current_time_minutes);
 }
 
 void RuntimeZone::water_plant(const TilePosition& position, int now) {

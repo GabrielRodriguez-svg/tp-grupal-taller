@@ -3,11 +3,11 @@
 
 #include <cstdint>
 
+using EntityID = uint16_t;
 
 namespace ClientOp {
 
 using SlotIDX = uint8_t;
-using EntityID = uint32_t;
 using DirectionFlag = uint8_t;
 
 // son las operaciones que hace un cliente y le manda al server las intenciones
@@ -35,6 +35,7 @@ enum class GameOperations : uint8_t {
 namespace ServerOp {
 // son las respuestas/operaciones que le manda el server al cliente
 enum class GameOperations : uint8_t {
+
     /* MAPA */
     WELCOME = 0x80,
     ZONE_INFO = 0x81,
