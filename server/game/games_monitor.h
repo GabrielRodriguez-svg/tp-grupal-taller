@@ -13,8 +13,8 @@
 #include "../../common/protocol/lobby_protocol.h"
 #include "../../common/queue.h"
 #include "../commands/command.h"
+#include "entity/player/appearance.h"
 
-#include "appearance.h"
 #include "game.h"
 #include "game_info.h"
 #include "game_requirements.h"
@@ -23,7 +23,7 @@
 #include "monitor_game_result.h"
 
 using Games = std::map<GameID, std::unique_ptr<Game>>;
-using ClientQueue = std::shared_ptr<Queue<Snapshot>>;
+using ClientQueue = std::shared_ptr<Queue<ServerOp::ServerMessage>>;
 using InfoGames = std::vector<GameInfo>;
 
 class GamesMonitor {

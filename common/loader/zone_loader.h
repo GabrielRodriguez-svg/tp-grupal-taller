@@ -8,6 +8,8 @@
 #include <utility>
 #include <vector>
 
+#include "../../server/game/map/properties.h"
+#include "../../server/game/map/runtime/runtime_subzone.h"
 #include "../../server/game/map/zone.h"
 #include "../printer.h"
 
@@ -27,7 +29,7 @@ private:
 
     std::vector<Tile> obtain_tiles(const json& j);
 
-    std::map<Position, TriggerTarget> obtain_triggers(const json& j);
+    std::map<TilePosition, TriggerTarget> obtain_triggers(const json& j);
 
     std::optional<std::map<LayerType, Layer>> obtain_layers(const json& j, const SubzoneID& id_sbz,
                                                             const ZoneType& type);

@@ -35,6 +35,8 @@ public:
 
     const SubZone& get_subzone(const SubzoneID& subzone_id) const;
 
+    std::vector<const SubZone*> get_all_subzones() const;
+
     // retorna un booleano que indica si dado un x e y de la posición en tiles
     // el mismo está en el rango de las dimensiones
     bool is_in_range(const uint16_t x, const uint16_t y) const;

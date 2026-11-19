@@ -17,8 +17,8 @@ std::vector<Tile> ZoneLoader::obtain_tiles(const json& j) {
     return tiles;
 }
 
-std::map<Position, TriggerTarget> ZoneLoader::obtain_triggers(const json& j) {
-    std::map<Position, TriggerTarget> triggers{};
+std::map<TilePosition, TriggerTarget> ZoneLoader::obtain_triggers(const json& j) {
+    std::map<TilePosition, TriggerTarget> triggers{};
 
     for (const auto& trigger_json: j.at(triggers_json_key)) {
         const auto& x = static_cast<uint32_t>(trigger_json.at(x_json_key));
@@ -30,8 +30,8 @@ std::map<Position, TriggerTarget> ZoneLoader::obtain_triggers(const json& j) {
         const auto& x_target = static_cast<uint32_t>(to_json.at(x_json_key));
         const auto& y_target = static_cast<uint32_t>(to_json.at(y_json_key));
 
-        triggers.emplace(Position(x, y),
-                         TriggerTarget(zone_target, subzone_target, x_target, y_target));
+        triggers.emplace(TilePosition(x, y), TriggerTarget(zone_target, subzone_target,
+                                                           TilePosition(x_target, y_target)));
     }
 
     return triggers;

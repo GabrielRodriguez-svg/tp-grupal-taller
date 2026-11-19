@@ -12,6 +12,16 @@ const SubZone& Zone::get_subzone(const SubzoneID& subzone_id) const {
     return subzones.at(subzone_id);
 }
 
+std::vector<const SubZone*> Zone::get_all_subzones() const {
+    std::vector<const SubZone*> all_subzones{};
+
+    for (const auto& [id, subzone]: subzones) {
+        all_subzones.emplace_back(&subzone);
+    }
+
+    return all_subzones;
+}
+
 const Tile& Zone::get_tile(const SubzoneID& id, const LayerType layer_type, const uint32_t x,
                            const uint32_t y) const {
     return subzones.at(id).get_layer(layer_type).get_tile(x, y, dimensions.get_width());

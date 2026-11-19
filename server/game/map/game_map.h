@@ -29,6 +29,8 @@ public:
 
     const Zone& get_zone(const ZoneType& type) const;
 
+    std::vector<const Zone*> get_all_zones() const;
+
     // retorna la informacion estática de cada tile de la zona recibida por parámetro
     // internamente llama a get_tiles_info con subzone = 0.
     std::vector<LayerInfo> get_layers_info(const ZoneType& zone) const;

@@ -3,6 +3,7 @@
 
 #include <map>
 #include <utility>
+#include <vector>
 
 #include "../../../common/map/zone_type.h"
 
@@ -17,6 +18,8 @@ public:
     explicit ZoneManager(std::map<ZoneType, Zone>&& zones);
 
     const Zone& get_zone(const ZoneType& type) const;
+
+    std::vector<const Zone*> get_zones() const;
 };
 
 #endif  // __ZONE_MANAGER_H__

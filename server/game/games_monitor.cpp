@@ -1,17 +1,5 @@
 #include "games_monitor.h"
 
-#include <memory>
-#include <mutex>
-#include <utility>
-
-#include "map/error/map_not_found_error.h"
-
-#include "appearance.h"
-#include "game.h"
-#include "game_requirements.h"
-#include "game_result.h"
-#include "monitor_game_result.h"
-
 GamesMonitor::GamesMonitor(const MapCatalog& catalog): catalog(catalog) {
 
     result_add_player_translation[AddPlayerResult::OK] = LobbyStatus::SUCCESS;
@@ -74,8 +62,9 @@ GameResult GamesMonitor::create_and_join(ClientQueue client_queue, CreateRequire
     auto status = is_valid_data_create(req);
     if (status == LobbyStatus::SUCCESS) {
 
-        const auto& map = catalog.get_map(req.map_id);
-        auto game = std::make_unique<Game>(req.game_name, MAX_SIZE_GAME, map);
+        auto pair = catalog.get_map(req.map_id);
+        auto game = std::make_unique<Game>(req.game_name, MAX_SIZE_GAME, pair.first,
+                                           std::move(pair.second));
         game->add_player(req.character_name, client_queue, std::move(req.appearance));
 
         auto game_res = GameResult{

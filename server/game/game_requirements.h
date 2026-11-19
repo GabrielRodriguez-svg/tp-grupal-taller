@@ -7,8 +7,7 @@
 
 #include "../../common/constants.h"
 #include "../../common/map/map_info.h"
-
-#include "appearance.h"
+#include "entity/player/appearance.h"
 
 struct CreateRequirements {
     std::string character_name;
