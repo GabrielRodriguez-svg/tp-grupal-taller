@@ -31,8 +31,6 @@ Lobby::Lobby():
         game_list_page(new GameListPage()),
         load_game_page(new LoadGamePage(character_renderer)),
         character_page(new CharacterPage(character_renderer)),
-        character_mode(CharacterMode::NEW_GAME),
-        pending_code(),
         saved_games() {
     frame.add_page(connect_page);
     frame.add_page(main_menu);
@@ -122,9 +120,7 @@ void Lobby::on_new_game_requested() {
 }
 
 void Lobby::on_new_game_confirmed(const QString& game_name, MapID map_id) {
-    pending_game_name = game_name;
-    pending_map_id = map_id;
-    character_mode = CharacterMode::NEW_GAME;
+    entry_intent = EntryIntent::new_game(game_name.toStdString(), map_id);
     character_return_page = new_game_page;
     frame.show_page(character_page);
 }
@@ -189,39 +185,32 @@ void Lobby::on_code_submitted(const QString& code) {
                                                   status_message(*status));
                              return;
                          }
-                         pending_code = code;
-                         character_mode = CharacterMode::JOIN_GAME;
+                         entry_intent = EntryIntent::join_with_code(code.toStdString());
                          frame.show_page(character_page);
                      });
 }
 
 void Lobby::on_character_confirmed(const QString& name, const Appearance& appearance) {
+    if (!entry_intent) {
+        return;
+    }
     player_appearance = appearance;
 
     Connection* conn = server_link.get();
     const auto result = std::make_shared<EnterResult>();
+    const std::string character_name = name.toStdString();
+    const AppearanceDTO dto = to_dto(appearance);
 
-    std::function<void()> work;
-    if (character_mode == CharacterMode::NEW_GAME) {
-        const CreateRequestDTO request(pending_game_name.toStdString(), name.toStdString(),
-                                       MapID(pending_map_id), to_dto(appearance));
-        work = [conn, request, result]() {
-            result->status = conn->create_game(request, result->game_id);
-        };
-    } else {
-        const JoinRequestDTO request(pending_code.toStdString(), name.toStdString(),
-                                     to_dto(appearance));
-        work = [conn, request, result]() {
-            result->status = conn->join_game(request, result->game_id);
-        };
-    }
-
-    async_runner.run(std::move(work), [this, result, name, appearance]() {
-        if (result->status == LobbyStatus::SUCCESS) {
-            saved_games.add({result->game_id, name.toStdString(), appearance});
-        }
-        enter_game(result->status, result->game_id);
-    });
+    async_runner.run(
+            [conn, entry = *entry_intent, character_name, dto, result]() {
+                result->status = entry.enter(*conn, character_name, dto, result->game_id);
+            },
+            [this, result, name, appearance]() {
+                if (result->status == LobbyStatus::SUCCESS) {
+                    saved_games.add({result->game_id, name.toStdString(), appearance});
+                }
+                enter_game(result->status, result->game_id);
+            });
 }
 
 void Lobby::on_character_back_requested() {

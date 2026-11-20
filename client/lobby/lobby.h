@@ -5,6 +5,7 @@
 #include <QString>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 
 #include <SDL2/SDL.h>
@@ -16,6 +17,7 @@
 #include "common/protocol/lobby_protocol.h"
 #include "lobby/async_runner.h"
 #include "lobby/lobby_frame.h"
+#include "lobby/model/entry_intent.h"
 #include "lobby/model/saved_games.h"
 #include "lobby/pages/character_page.h"
 #include "lobby/widgets/character_renderer.h"
@@ -33,8 +35,6 @@ class Lobby: public QObject {
     Q_OBJECT
 
 private:
-    enum class CharacterMode { NEW_GAME, JOIN_GAME };
-
     struct EnterResult {
         LobbyStatus status = LobbyStatus::SUCCESS;
         GameID game_id = 0;
@@ -57,10 +57,7 @@ private:
     GameListPage* game_list_page;
     LoadGamePage* load_game_page;
     CharacterPage* character_page;
-    CharacterMode character_mode;
-    QString pending_code;
-    QString pending_game_name;
-    MapID pending_map_id = 0;
+    std::optional<EntryIntent> entry_intent;
     QWidget* character_return_page = nullptr;
     SavedGames saved_games;
 
