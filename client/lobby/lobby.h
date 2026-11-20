@@ -41,6 +41,7 @@ private:
     };
 
     SDL2pp::SDL sdl{SDL_INIT_VIDEO | SDL_INIT_AUDIO};
+    SDL2pp::SDLTTF ttf;
     AudioPlayer audio;
     std::unique_ptr<Connection> connection;
     CharacterRenderer character_renderer;

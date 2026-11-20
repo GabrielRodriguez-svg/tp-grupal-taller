@@ -293,7 +293,7 @@ void Lobby::enter_game(LobbyStatus status, GameID game_id) {
     audio.stop_music();
     frame.hide();
     try {
-        Game game(character_renderer, player_appearance);
+        Game game(character_renderer, player_appearance, audio);
         game.run();
     } catch (const std::exception& e) {
         QMessageBox::critical(&frame, "Error", QString::fromStdString(e.what()));

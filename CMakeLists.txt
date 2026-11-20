@@ -98,6 +98,8 @@ if(TALLER_CLIENT OR TALLER_EDITOR)
     )
 
     set(SDL2PP_WITH_MIXER ON)
+    set(SDL2PP_WITH_TTF ON)
+    set(SDL2PP_WITH_IMAGE ON)
     FetchContent_MakeAvailable(SDL2 SDL2_image SDL2_mixer SDL2_ttf libSDL2pp)
 endif()
 

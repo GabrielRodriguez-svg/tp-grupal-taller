@@ -13,11 +13,13 @@ constexpr int CHARACTER_SCALE = 3;
 constexpr int MOVE_SPEED = 4;
 }  // namespace
 
-Game::Game(const CharacterRenderer& character_renderer, const Appearance& appearance):
+Game::Game(const CharacterRenderer& character_renderer, const Appearance& appearance,
+           AudioPlayer& audio):
         window("Stardew Valley", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, WINDOW_SIZE,
                WINDOW_SIZE, SDL_WINDOW_SHOWN),
         renderer(window, -1, SDL_RENDERER_ACCELERATED),
         character(renderer, character_renderer.render_sheet(appearance)),
+        menu(renderer, audio),
         running(true),
         held(),
         direction(Direction::NONE),
@@ -46,34 +48,64 @@ std::optional<Direction> Game::to_direction(SDL_Keycode key) {
 void Game::handle_events() {
     SDL_Event event;
     while (SDL_PollEvent(&event)) {
-        switch (event.type) {
-            case SDL_QUIT:
-                running = false;
-                break;
-            case SDL_KEYDOWN:
-                if (event.key.keysym.sym == SDLK_ESCAPE) {
-                    running = false;
-                } else if (event.key.repeat == 0) {  // ignoramos el autorepeat del teclado
-                    if (auto pressed = to_direction(event.key.keysym.sym)) {
-                        press(*pressed);
-                    }
-                }
-                break;
-            case SDL_KEYUP:
-                if (auto released = to_direction(event.key.keysym.sym)) {
-                    release(*released);
-                }
-                break;
-            case SDL_WINDOWEVENT:
-                if (event.window.event == SDL_WINDOWEVENT_FOCUS_LOST) {
-                    held.clear();
-                    refresh_direction();
-                }
-                break;
-            default:
-                break;
+        if (event.type == SDL_QUIT) {
+            running = false;
+        } else if (menu.is_open()) {
+            handle_menu_action(menu.handle_event(event));
+        } else {
+            handle_game_event(event);
         }
     }
+}
+
+void Game::handle_game_event(const SDL_Event& event) {
+    switch (event.type) {
+        case SDL_KEYDOWN:
+            if (event.key.keysym.sym == SDLK_ESCAPE) {
+                open_menu();
+            } else if (event.key.repeat == 0) {  // ignoramos el autorepeat del teclado
+                if (auto pressed = to_direction(event.key.keysym.sym)) {
+                    press(*pressed);
+                }
+            }
+            break;
+        case SDL_KEYUP:
+            if (auto released = to_direction(event.key.keysym.sym)) {
+                release(*released);
+            }
+            break;
+        case SDL_WINDOWEVENT:
+            if (event.window.event == SDL_WINDOWEVENT_FOCUS_LOST) {
+                held.clear();
+                refresh_direction();
+            }
+            break;
+        default:
+            break;
+    }
+}
+
+void Game::handle_menu_action(SettingsMenu::Action action) {
+    switch (action) {
+        case SettingsMenu::Action::RESUME:
+            menu.close();
+            break;
+        case SettingsMenu::Action::LEAVE_GAME:
+            running = false;
+            break;
+        case SettingsMenu::Action::REQUEST_MULTIPLAYER_CODE:
+            // TODO(server): connection.send_request(REQUEST_MULTIPLAYER_CODE) y mostrar
+            // el código que responda el servidor (MULTIPLAYER_CODE).
+            break;
+        case SettingsMenu::Action::NONE:
+            break;
+    }
+}
+
+void Game::open_menu() {
+    held.clear();
+    refresh_direction();
+    menu.open();
 }
 
 void Game::press(Direction pressed) {
@@ -95,7 +127,11 @@ void Game::refresh_direction() {
     }
 }
 
-void Game::on_direction_changed() { character.set_direction(direction); }
+void Game::on_direction_changed() {
+    // TODO(server): connection.send_request(MOVE, direction). El protocolo pide
+    // mandarlo solo cuando cambia, que es justo cuando llegamos acá.
+    character.set_direction(direction);
+}
 
 void Game::update() {
     switch (direction) {
@@ -123,6 +159,10 @@ void Game::draw() {
     renderer.Clear();
 
     character.draw(renderer, position_x, position_y, CHARACTER_SCALE);
+
+    if (menu.is_open()) {
+        menu.draw();
+    }
 
     renderer.Present();
 }
