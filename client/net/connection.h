@@ -12,6 +12,11 @@
 #include "net/receiver.h"
 #include "net/sender.h"
 
+/*
+    Conexión con el servidor. Se divide en dos fases:
+    1. lobby: el hilo principal habla directamente con el servidor. (sincrónico)
+    2. game: dos hilos, uno recibe snapshots y el otro envía requests. (asincrónico)
+*/
 class Connection {
 private:
     Queue<Snapshot> snapshot_queue;
@@ -28,18 +33,13 @@ public:
     explicit Connection(Socket&& skt);
 
     void start();
-
     void stop();
-
-    // lobby operations
+    LobbyStatus create_game(const CreateRequestDTO& request, GameID& game_id);
+    LobbyStatus resume_game(const ResumeRequestDTO& request);
     std::vector<GameInfo> list_games();
     std::vector<MapInfo> list_maps();
-    LobbyStatus create_game(const CreateRequestDTO& request, GameID& game_id);
     LobbyStatus join_game(const JoinRequestDTO& request, GameID& game_id);
-    LobbyStatus resume_game(const ResumeRequestDTO& request);
     LobbyStatus check_code(const std::string& code);
-
-    // game operations
     void send_request(const Request& request);
     std::optional<Snapshot> recv_snapshot();
 

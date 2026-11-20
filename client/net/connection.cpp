@@ -20,6 +20,16 @@ void Connection::start() {
 
 void Connection::stop() { shutdown(); }
 
+LobbyStatus Connection::create_game(const CreateRequestDTO& request, GameID& game_id) {
+    require_lobby_phase();
+    return protocol.create_game(request, game_id);
+}
+
+LobbyStatus Connection::resume_game(const ResumeRequestDTO& request) {
+    require_lobby_phase();
+    return protocol.resume_game(request);
+}
+
 std::vector<GameInfo> Connection::list_games() {
     require_lobby_phase();
     return protocol.list_games();
@@ -30,19 +40,9 @@ std::vector<MapInfo> Connection::list_maps() {
     return protocol.list_maps();
 }
 
-LobbyStatus Connection::create_game(const CreateRequestDTO& request, GameID& game_id) {
-    require_lobby_phase();
-    return protocol.create_game(request, game_id);
-}
-
 LobbyStatus Connection::join_game(const JoinRequestDTO& request, GameID& game_id) {
     require_lobby_phase();
     return protocol.join_game(request, game_id);
-}
-
-LobbyStatus Connection::resume_game(const ResumeRequestDTO& request) {
-    require_lobby_phase();
-    return protocol.resume_game(request);
 }
 
 LobbyStatus Connection::check_code(const std::string& code) {
@@ -59,6 +59,8 @@ std::optional<Snapshot> Connection::recv_snapshot() {
     }
     return snapshot;
 }
+
+// private methods
 
 void Connection::shutdown() {
     if (!started) {

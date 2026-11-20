@@ -19,7 +19,7 @@
 #include "lobby/widgets/image_button.h"
 
 Lobby::Lobby():
-        connection(),
+        server_link(),
         async_runner(),
         character_renderer(),
         frame(),
@@ -103,15 +103,14 @@ void Lobby::start() {
 // slots
 
 void Lobby::on_connect_requested(const QString& host, const QString& port) {
-    host_name = host.toStdString();
-    service = port.toStdString();
-
     connect_page->set_busy(true);
-    connect_to_server();
+    async_runner.run([this, host = host.toStdString(),
+                      port = port.toStdString()]() { server_link.connect(host, port); },
+                     [this]() { frame.show_page(main_menu); });
 }
 
 void Lobby::on_new_game_requested() {
-    Connection* conn = connection.get();
+    Connection* conn = server_link.get();
     const auto maps = std::make_shared<std::vector<MapInfo>>();
 
     async_runner.run([conn, maps]() { *maps = conn->list_maps(); },
@@ -131,7 +130,7 @@ void Lobby::on_new_game_confirmed(const QString& game_name, MapID map_id) {
 }
 
 void Lobby::on_load_game_requested() {
-    Connection* conn = connection.get();
+    Connection* conn = server_link.get();
     const std::vector<SavedGame> saved = saved_games.load();
     const auto games = std::make_shared<std::vector<GameInfo>>();
 
@@ -149,7 +148,7 @@ void Lobby::on_load_game_selected(GameID game_id) {
     }
     player_appearance = saved->appearance;
 
-    Connection* conn = connection.get();
+    Connection* conn = server_link.get();
     const ResumeRequestDTO request(game_id, saved->character_name);
     const auto status = std::make_shared<LobbyStatus>(LobbyStatus::SUCCESS);
 
@@ -168,7 +167,7 @@ void Lobby::on_load_game_selected(GameID game_id) {
 }
 
 void Lobby::on_list_games_requested() {
-    Connection* conn = connection.get();
+    Connection* conn = server_link.get();
     const auto games = std::make_shared<std::vector<GameInfo>>();
 
     async_runner.run([conn, games]() { *games = conn->list_games(); },
@@ -179,7 +178,7 @@ void Lobby::on_list_games_requested() {
 }
 
 void Lobby::on_code_submitted(const QString& code) {
-    Connection* conn = connection.get();
+    Connection* conn = server_link.get();
     const std::string code_text = code.toStdString();
     const auto status = std::make_shared<LobbyStatus>(LobbyStatus::SUCCESS);
 
@@ -199,7 +198,7 @@ void Lobby::on_code_submitted(const QString& code) {
 void Lobby::on_character_confirmed(const QString& name, const Appearance& appearance) {
     player_appearance = appearance;
 
-    Connection* conn = connection.get();
+    Connection* conn = server_link.get();
     const auto result = std::make_shared<EnterResult>();
 
     std::function<void()> work;
@@ -243,32 +242,20 @@ void Lobby::on_settings_requested() {
 void Lobby::on_settings_back_requested() { frame.show_page(settings_return_page); }
 
 void Lobby::on_task_failed(const QString& message) {
-    QMessageBox::critical(&frame, "Error de conexion", message);
-    if (connection) {
-        connection.reset();
+    QMessageBox::critical(&frame, "Error de conexión", message);
+    if (server_link.is_connected()) {
+        server_link.close();
         frame.show_page(connect_page);
     }
 }
 
 // private methods
 
-void Lobby::connect_to_server() {
-    const auto created = std::make_shared<std::unique_ptr<Connection>>();
-
-    async_runner.run(
-            [host = host_name, port = service, created]() {
-                *created = std::make_unique<Connection>(Socket(host.c_str(), port.c_str()));
-            },
-            [this, created]() {
-                connection = std::move(*created);
-                frame.show_page(main_menu);
-            });
-}
-
 void Lobby::reconnect() {
     connect_page->set_busy(true);
     frame.show_page(connect_page);
-    connect_to_server();
+    async_runner.run([this]() { server_link.reconnect(); },
+                     [this]() { frame.show_page(main_menu); });
 }
 
 void Lobby::enter_game(LobbyStatus status, GameID game_id) {
@@ -289,7 +276,7 @@ void Lobby::enter_game(LobbyStatus status, GameID game_id) {
     }
     frame.show();
     audio.play_lobby_music();
-    connection.reset();
+    server_link.close();
     QMetaObject::invokeMethod(this, &Lobby::reconnect, Qt::QueuedConnection);
 }
 

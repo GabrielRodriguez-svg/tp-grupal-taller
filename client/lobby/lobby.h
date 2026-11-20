@@ -19,7 +19,7 @@
 #include "lobby/model/saved_games.h"
 #include "lobby/pages/character_page.h"
 #include "lobby/widgets/character_renderer.h"
-#include "net/connection.h"
+#include "net/server_link.h"
 
 class ConnectPage;
 class MainMenuPage;
@@ -43,7 +43,7 @@ private:
     SDL2pp::SDL sdl{SDL_INIT_VIDEO | SDL_INIT_AUDIO};
     SDL2pp::SDLTTF ttf;
     AudioPlayer audio;
-    std::unique_ptr<Connection> connection;
+    ServerLink server_link;
     AsyncRunner async_runner;
     CharacterRenderer character_renderer;
     Appearance player_appearance;
@@ -63,10 +63,7 @@ private:
     MapID pending_map_id = 0;
     QWidget* character_return_page = nullptr;
     SavedGames saved_games;
-    std::string host_name;
-    std::string service;
 
-    void connect_to_server();
     void reconnect();
     void enter_game(LobbyStatus status, GameID game_id);
     static QString status_message(LobbyStatus status);
