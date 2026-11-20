@@ -87,6 +87,12 @@ LobbyStatus ClientProtocol::resume_game(const ResumeRequestDTO& request) {
     return recv_status();
 }
 
+LobbyStatus ClientProtocol::check_code(const std::string& code) {
+    send_operation(LobbyOperation::CHECK_CODE);
+    send_string(code);
+    return recv_status();
+}
+
 void ClientProtocol::send_request(const Request&) {
     // TODO(game): serializar el request cuando este definido el protocolo del juego
     throw std::logic_error("ClientProtocol::send_request sin implementar");

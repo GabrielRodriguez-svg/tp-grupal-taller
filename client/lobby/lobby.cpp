@@ -223,9 +223,21 @@ void Lobby::on_list_games_requested() {
 }
 
 void Lobby::on_code_submitted(const QString& code) {
-    pending_code = code;
-    character_mode = CharacterMode::JOIN_GAME;
-    frame.show_page(character_page);
+    Connection* conn = connection.get();
+    const std::string code_text = code.toStdString();
+    const auto status = std::make_shared<LobbyStatus>(LobbyStatus::SUCCESS);
+
+    run_async([conn, code_text, status]() { *status = conn->check_code(code_text); },
+              [this, code, status]() {
+                  if (*status != LobbyStatus::SUCCESS) {
+                      QMessageBox::warning(&frame, "No se pudo unir a la partida",
+                                           status_message(*status));
+                      return;
+                  }
+                  pending_code = code;
+                  character_mode = CharacterMode::JOIN_GAME;
+                  frame.show_page(character_page);
+              });
 }
 
 void Lobby::on_load_game_selected(GameID game_id) {

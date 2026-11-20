@@ -45,6 +45,11 @@ LobbyStatus Connection::resume_game(const ResumeRequestDTO& request) {
     return protocol.resume_game(request);
 }
 
+LobbyStatus Connection::check_code(const std::string& code) {
+    require_lobby_phase();
+    return protocol.check_code(code);
+}
+
 void Connection::send_request(const Request& request) { request_queue.push(request); }
 
 std::optional<Snapshot> Connection::recv_snapshot() {

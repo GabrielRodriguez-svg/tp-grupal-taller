@@ -9,6 +9,7 @@ enum class LobbyOperation : uint8_t {
     LIST_GAMES = 0x03,   // list all games created of server
     LIST_MAPS = 0x04,
     CREATE_GAME = 0x05,
+    CHECK_CODE = 0x06,
 };
 
 

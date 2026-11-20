@@ -2,6 +2,7 @@
 #define CLIENT_CONNECTION_H_
 
 #include <optional>
+#include <string>
 #include <vector>
 
 #include "common/queue.h"
@@ -36,7 +37,7 @@ public:
     LobbyStatus create_game(const CreateRequestDTO& request, GameID& game_id);
     LobbyStatus join_game(const JoinRequestDTO& request, GameID& game_id);
     LobbyStatus resume_game(const ResumeRequestDTO& request);
-
+    LobbyStatus check_code(const std::string& code);
 
     // game operations
     void send_request(const Request& request);
