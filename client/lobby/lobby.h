@@ -28,9 +28,12 @@ class MainMenuPage;
 class NewGamePage;
 class LoadGamePage;
 class GameListPage;
-class CodeOverlay;
 class SettingsPage;
 
+/*
+    Coordina el flujo del lobby: conecta las pantallas con las operaciones de red y lanza el juego
+   una vez que el jugador entra a una partida.
+*/
 class Lobby: public QObject {
     Q_OBJECT
 
@@ -40,29 +43,25 @@ private:
         GameID game_id = 0;
     };
 
-    SDL2pp::SDL sdl{SDL_INIT_VIDEO | SDL_INIT_AUDIO};
-    SDL2pp::SDLTTF ttf;
-    AudioPlayer audio;
+    AudioPlayer& audio;
     ServerLink server_link;
     AsyncRunner async_runner;
     CharacterRenderer character_renderer;
-    Appearance player_appearance;
     LobbyFrame frame;
-    CodeOverlay* code_overlay;
-    SettingsPage* settings_page;
     QWidget* settings_return_page = nullptr;
     ConnectPage* connect_page;
-    MainMenuPage* main_menu;
+    MainMenuPage* main_menu_page;
     NewGamePage* new_game_page;
-    GameListPage* game_list_page;
     LoadGamePage* load_game_page;
+    GameListPage* game_list_page;
+    SettingsPage* settings_page;
     CharacterPage* character_page;
     std::optional<EntryIntent> entry_intent;
     QWidget* character_return_page = nullptr;
     SavedGames saved_games;
 
     void reconnect();
-    void enter_game(LobbyStatus status, GameID game_id);
+    void enter_game(LobbyStatus status, GameID game_id, const Appearance& appearance);
     static QString status_message(LobbyStatus status);
 
 private slots:
@@ -81,7 +80,7 @@ private slots:
     void on_task_failed(const QString& message);
 
 public:
-    Lobby();
+    explicit Lobby(AudioPlayer& audio_player);
 
     void start();
 };

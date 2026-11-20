@@ -18,37 +18,44 @@
 #include "lobby/widgets/code_overlay.h"
 #include "lobby/widgets/image_button.h"
 
-Lobby::Lobby():
+Lobby::Lobby(AudioPlayer& audio_player):
+        audio(audio_player),
         server_link(),
         async_runner(),
         character_renderer(),
         frame(),
-        code_overlay(new CodeOverlay(&frame)),
-        settings_page(new SettingsPage()),
         connect_page(new ConnectPage()),
-        main_menu(new MainMenuPage()),
+        main_menu_page(new MainMenuPage()),
         new_game_page(new NewGamePage()),
-        game_list_page(new GameListPage()),
         load_game_page(new LoadGamePage(character_renderer)),
+        game_list_page(new GameListPage()),
+        settings_page(new SettingsPage()),
         character_page(new CharacterPage(character_renderer)),
         saved_games() {
-    frame.add_page(connect_page);
-    frame.add_page(main_menu);
-    frame.add_page(new_game_page);
-    frame.add_page(game_list_page);
-    frame.add_page(load_game_page);
-    frame.add_page(character_page);
-    frame.add_page(settings_page);
+    const std::vector<LobbyPage*> pages = {connect_page,   main_menu_page, new_game_page,
+                                           game_list_page, load_game_page, character_page,
+                                           settings_page};
+    for (LobbyPage* page: pages) {
+        frame.add_page(page);
+    }
+
+    auto* code_overlay = new CodeOverlay(&frame);
 
     connect(connect_page, &ConnectPage::connect_requested, this, &Lobby::on_connect_requested);
 
-    connect(main_menu, &MainMenuPage::new_game_requested, this, &Lobby::on_new_game_requested);
-    connect(main_menu, &MainMenuPage::load_game_requested, this, &Lobby::on_load_game_requested);
-    connect(main_menu, &MainMenuPage::list_games_requested, this, &Lobby::on_list_games_requested);
-    connect(main_menu, &MainMenuPage::join_with_code_requested, code_overlay, &CodeOverlay::open);
+    connect(main_menu_page, &MainMenuPage::new_game_requested, this, &Lobby::on_new_game_requested);
+    connect(main_menu_page, &MainMenuPage::load_game_requested, this,
+            &Lobby::on_load_game_requested);
+    connect(main_menu_page, &MainMenuPage::list_games_requested, this,
+            &Lobby::on_list_games_requested);
+    connect(main_menu_page, &MainMenuPage::join_with_code_requested, code_overlay,
+            &CodeOverlay::open);
 
     connect(new_game_page, &NewGamePage::back_requested, this, &Lobby::on_back_to_menu_requested);
     connect(new_game_page, &NewGamePage::new_game_confirmed, this, &Lobby::on_new_game_confirmed);
+
+    connect(load_game_page, &LoadGamePage::load_requested, this, &Lobby::on_load_game_selected);
+    connect(load_game_page, &LoadGamePage::back_requested, this, &Lobby::on_back_to_menu_requested);
 
     connect(game_list_page, &GameListPage::refresh_requested, this,
             &Lobby::on_list_games_requested);
@@ -58,20 +65,6 @@ Lobby::Lobby():
     });
     connect(game_list_page, &GameListPage::back_requested, this, &Lobby::on_back_to_menu_requested);
 
-    connect(load_game_page, &LoadGamePage::load_requested, this, &Lobby::on_load_game_selected);
-    connect(load_game_page, &LoadGamePage::back_requested, this, &Lobby::on_back_to_menu_requested);
-
-    connect(code_overlay, &CodeOverlay::code_submitted, this, [this](const QString& code) {
-        character_return_page = main_menu;
-        on_code_submitted(code);
-    });
-
-    connect(character_page, &CharacterPage::character_confirmed, this,
-            &Lobby::on_character_confirmed);
-    connect(character_page, &CharacterPage::back_requested, this,
-            &Lobby::on_character_back_requested);
-
-    connect(&frame, &LobbyFrame::settings_requested, this, &Lobby::on_settings_requested);
     connect(settings_page, &SettingsPage::back_requested, this, &Lobby::on_settings_back_requested);
     connect(settings_page, &SettingsPage::music_volume_changed, this,
             [this](int percent) { audio.set_music_volume(percent); });
@@ -79,6 +72,17 @@ Lobby::Lobby():
             [this](int percent) { audio.set_effects_volume(percent); });
     connect(settings_page, &SettingsPage::effects_volume_released, this,
             [this]() { audio.play_click(); });
+    connect(&frame, &LobbyFrame::settings_requested, this, &Lobby::on_settings_requested);
+
+    connect(character_page, &CharacterPage::character_confirmed, this,
+            &Lobby::on_character_confirmed);
+    connect(character_page, &CharacterPage::back_requested, this,
+            &Lobby::on_character_back_requested);
+
+    connect(code_overlay, &CodeOverlay::code_submitted, this, [this](const QString& code) {
+        character_return_page = main_menu_page;
+        on_code_submitted(code);
+    });
 
     connect(&async_runner, &AsyncRunner::finished, this,
             [this]() { connect_page->set_busy(false); });
@@ -104,7 +108,7 @@ void Lobby::on_connect_requested(const QString& host, const QString& port) {
     connect_page->set_busy(true);
     async_runner.run([this, host = host.toStdString(),
                       port = port.toStdString()]() { server_link.connect(host, port); },
-                     [this]() { frame.show_page(main_menu); });
+                     [this]() { frame.show_page(main_menu_page); });
 }
 
 void Lobby::on_new_game_requested() {
@@ -142,20 +146,19 @@ void Lobby::on_load_game_selected(GameID game_id) {
     if (!saved) {
         return;
     }
-    player_appearance = saved->appearance;
 
     Connection* conn = server_link.get();
     const ResumeRequestDTO request(game_id, saved->character_name);
     const auto status = std::make_shared<LobbyStatus>(LobbyStatus::SUCCESS);
 
     async_runner.run([conn, request, status]() { *status = conn->resume_game(request); },
-                     [this, status, game_id]() {
+                     [this, status, game_id, appearance = saved->appearance]() {
                          const bool stale = *status == LobbyStatus::GAME_NOT_FOUND ||
                                             *status == LobbyStatus::PLAYER_NOT_FOUND;
                          if (stale) {
                              saved_games.remove(game_id);
                          }
-                         enter_game(*status, game_id);
+                         enter_game(*status, game_id, appearance);
                          if (stale) {
                              on_load_game_requested();
                          }
@@ -194,7 +197,6 @@ void Lobby::on_character_confirmed(const QString& name, const Appearance& appear
     if (!entry_intent) {
         return;
     }
-    player_appearance = appearance;
 
     Connection* conn = server_link.get();
     const auto result = std::make_shared<EnterResult>();
@@ -209,15 +211,15 @@ void Lobby::on_character_confirmed(const QString& name, const Appearance& appear
                 if (result->status == LobbyStatus::SUCCESS) {
                     saved_games.add({result->game_id, name.toStdString(), appearance});
                 }
-                enter_game(result->status, result->game_id);
+                enter_game(result->status, result->game_id, appearance);
             });
 }
 
 void Lobby::on_character_back_requested() {
-    frame.show_page(character_return_page != nullptr ? character_return_page : main_menu);
+    frame.show_page(character_return_page != nullptr ? character_return_page : main_menu_page);
 }
 
-void Lobby::on_back_to_menu_requested() { frame.show_page(main_menu); }
+void Lobby::on_back_to_menu_requested() { frame.show_page(main_menu_page); }
 
 void Lobby::on_settings_requested() {
     if (frame.current_page() == settings_page) {
@@ -244,10 +246,10 @@ void Lobby::reconnect() {
     connect_page->set_busy(true);
     frame.show_page(connect_page);
     async_runner.run([this]() { server_link.reconnect(); },
-                     [this]() { frame.show_page(main_menu); });
+                     [this]() { frame.show_page(main_menu_page); });
 }
 
-void Lobby::enter_game(LobbyStatus status, GameID game_id) {
+void Lobby::enter_game(LobbyStatus status, GameID game_id, const Appearance& appearance) {
     if (status != LobbyStatus::SUCCESS) {
         QMessageBox::warning(&frame, "No se pudo entrar a la partida", status_message(status));
         return;
@@ -258,7 +260,7 @@ void Lobby::enter_game(LobbyStatus status, GameID game_id) {
     audio.stop_music();
     frame.hide();
     try {
-        Game game(character_renderer, player_appearance, audio);
+        Game game(character_renderer, appearance, audio);
         game.run();
     } catch (const std::exception& e) {
         QMessageBox::critical(&frame, "Error", QString::fromStdString(e.what()));

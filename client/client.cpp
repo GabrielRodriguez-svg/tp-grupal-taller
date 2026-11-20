@@ -3,6 +3,9 @@
 #include <QApplication>
 #include <QCoreApplication>
 
+#include <SDL2pp/SDL2pp.hh>
+
+#include "audio/audio_player.h"
 #include "lobby/lobby.h"
 #include "lobby/theme.h"
 
@@ -17,7 +20,11 @@ int Client::run(int& argc, char* argv[]) {
     Theme theme;
     theme.apply(qt_app);
 
-    Lobby lobby;
+    SDL2pp::SDL sdl(SDL_INIT_VIDEO | SDL_INIT_AUDIO);
+    SDL2pp::SDLTTF ttf;
+    AudioPlayer audio;
+
+    Lobby lobby(audio);
     lobby.start();
 
     return qt_app.exec();
