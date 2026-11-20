@@ -3,15 +3,8 @@
 
 #include <QObject>
 #include <QString>
-#include <functional>
-#include <memory>
 #include <optional>
-#include <string>
 
-#include <SDL2/SDL.h>
-#include <SDL2pp/SDL2pp.hh>
-
-#include "audio/audio_player.h"
 #include "common/constants.h"
 #include "common/map/map_info.h"
 #include "common/protocol/lobby_protocol.h"
@@ -19,16 +12,17 @@
 #include "lobby/lobby_frame.h"
 #include "lobby/model/entry_intent.h"
 #include "lobby/model/saved_games.h"
-#include "lobby/pages/character_page.h"
-#include "lobby/widgets/character_renderer.h"
 #include "net/server_link.h"
 
+class AudioPlayer;
+class CharacterRenderer;
 class ConnectPage;
 class MainMenuPage;
 class NewGamePage;
 class LoadGamePage;
 class GameListPage;
 class SettingsPage;
+class CharacterPage;
 
 /*
     Coordina el flujo del lobby: conecta las pantallas con las operaciones de red y lanza el juego
@@ -44,6 +38,7 @@ private:
     };
 
     AudioPlayer& audio;
+    const CharacterRenderer& renderer;
     ServerLink server_link;
     AsyncRunner async_runner;
     LobbyFrame frame;
@@ -54,15 +49,11 @@ private:
     GameListPage* game_list_page;
     SettingsPage* settings_page;
     CharacterPage* character_page;
-    const CharacterRenderer& character_renderer;
     std::optional<EntryIntent> entry_intent;
     SavedGames saved_games;
 
     void reconnect();
     void enter_game(LobbyStatus status, GameID game_id, const Appearance& appearance);
-    static QString status_message(LobbyStatus status);
-
-private slots:
     void on_connect_requested(const QString& host, const QString& port);
     void on_new_game_requested();
     void on_new_game_confirmed(const QString& game_name, MapID map_id);

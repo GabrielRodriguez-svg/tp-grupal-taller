@@ -8,18 +8,23 @@
 #include <utility>
 #include <vector>
 
+#include "audio/audio_player.h"
 #include "game/game.h"
+#include "lobby/lobby_status_text.h"
+#include "lobby/pages/character_page.h"
 #include "lobby/pages/connect_page.h"
 #include "lobby/pages/game_list_page.h"
 #include "lobby/pages/load_game_page.h"
 #include "lobby/pages/main_menu_page.h"
 #include "lobby/pages/new_game_page.h"
 #include "lobby/pages/settings_page.h"
+#include "lobby/widgets/character_renderer.h"
 #include "lobby/widgets/code_overlay.h"
 #include "lobby/widgets/image_button.h"
 
 Lobby::Lobby(AudioPlayer& audio_player, const CharacterRenderer& character_renderer):
         audio(audio_player),
+        renderer(character_renderer),
         server_link(),
         async_runner(),
         frame(),
@@ -30,7 +35,6 @@ Lobby::Lobby(AudioPlayer& audio_player, const CharacterRenderer& character_rende
         game_list_page(new GameListPage()),
         settings_page(new SettingsPage()),
         character_page(new CharacterPage(character_renderer)),
-        character_renderer(character_renderer),
         saved_games() {
     const std::vector<LobbyPage*> pages = {connect_page,   main_menu_page, new_game_page,
                                            game_list_page, load_game_page, character_page,
@@ -95,7 +99,37 @@ void Lobby::start() {
     frame.show();
 }
 
-// slots
+// private methods
+
+void Lobby::reconnect() {
+    connect_page->set_busy(true);
+    frame.reset_to(connect_page);
+    async_runner.run([this]() { server_link.reconnect(); },
+                     [this]() { frame.reset_to(main_menu_page); });
+}
+
+void Lobby::enter_game(LobbyStatus status, GameID game_id, const Appearance& appearance) {
+    if (status != LobbyStatus::SUCCESS) {
+        QMessageBox::warning(&frame, "No se pudo entrar a la partida",
+                             LobbyStatusText::describe(status));
+        return;
+    }
+
+    // TODO(game): connection->start()
+
+    audio.stop_music();
+    frame.hide();
+    try {
+        Game game(renderer, appearance, audio);
+        game.run();
+    } catch (const std::exception& e) {
+        QMessageBox::critical(&frame, "Error", QString::fromStdString(e.what()));
+    }
+    frame.show();
+    audio.play_lobby_music();
+    server_link.close();
+    QMetaObject::invokeMethod(this, &Lobby::reconnect, Qt::QueuedConnection);
+}
 
 void Lobby::on_connect_requested(const QString& host, const QString& port) {
     connect_page->set_busy(true);
@@ -177,7 +211,7 @@ void Lobby::on_code_submitted(const QString& code) {
                      [this, code, status]() {
                          if (*status != LobbyStatus::SUCCESS) {
                              QMessageBox::warning(&frame, "No se pudo unir a la partida",
-                                                  status_message(*status));
+                                                  LobbyStatusText::describe(*status));
                              return;
                          }
                          entry_intent = EntryIntent::join_with_code(code.toStdString());
@@ -223,61 +257,4 @@ void Lobby::on_task_failed(const QString& message) {
         server_link.close();
         frame.reset_to(connect_page);
     }
-}
-
-// private methods
-
-void Lobby::reconnect() {
-    connect_page->set_busy(true);
-    frame.reset_to(connect_page);
-    async_runner.run([this]() { server_link.reconnect(); },
-                     [this]() { frame.reset_to(main_menu_page); });
-}
-
-void Lobby::enter_game(LobbyStatus status, GameID game_id, const Appearance& appearance) {
-    if (status != LobbyStatus::SUCCESS) {
-        QMessageBox::warning(&frame, "No se pudo entrar a la partida", status_message(status));
-        return;
-    }
-
-    // TODO(game): connection->start()
-
-    audio.stop_music();
-    frame.hide();
-    try {
-        Game game(character_renderer, appearance, audio);
-        game.run();
-    } catch (const std::exception& e) {
-        QMessageBox::critical(&frame, "Error", QString::fromStdString(e.what()));
-    }
-    frame.show();
-    audio.play_lobby_music();
-    server_link.close();
-    QMetaObject::invokeMethod(this, &Lobby::reconnect, Qt::QueuedConnection);
-}
-
-QString Lobby::status_message(LobbyStatus status) {
-    switch (status) {
-        case LobbyStatus::SUCCESS:
-            return "La operación se realizó correctamente.";
-        case LobbyStatus::INVALID_CODE:
-            return "El código no corresponde a ninguna partida.";
-        case LobbyStatus::GAME_FULL:
-            return "La partida está llena.";
-        case LobbyStatus::NAME_TAKEN:
-            return "Ya hay un personaje con ese nombre en la partida.";
-        case LobbyStatus::GAME_NOT_FOUND:
-            return "No se encontró la partida.";
-        case LobbyStatus::PLAYER_NOT_FOUND:
-            return "No se encontró tu personaje en esa partida.";
-        case LobbyStatus::PLAYER_ALREADY_CONNECTED:
-            return "Ese personaje ya está conectado.";
-        case LobbyStatus::MAP_NOT_FOUND:
-            return "El mapa elegido ya no existe.";
-        case LobbyStatus::INVALID_DATA:
-            return "Los datos ingresados no son válidos.";
-        case LobbyStatus::INVALID_OPERATION:
-            return "Error interno: el servidor no reconoció la operación.";
-    }
-    return QString("Error desconocido del servidor (código %1).").arg(static_cast<int>(status));
 }
