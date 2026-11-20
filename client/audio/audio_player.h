@@ -1,6 +1,9 @@
 #ifndef CLIENT_AUDIO_AUDIO_PLAYER_H_
 #define CLIENT_AUDIO_AUDIO_PLAYER_H_
 
+#include <QSettings>
+#include <QString>
+
 #include <SDL2pp/SDL2pp.hh>
 
 class AudioPlayer {
@@ -9,10 +12,13 @@ private:
     SDL2pp::Music lobby_music;
     SDL2pp::Chunk click;
 
+    QSettings settings;
+
     int music_percent;
     int effects_percent;
     bool muted;
 
+    static QString settings_path();
     static int to_sdl_volume(int percent);
     void apply_volumes();
 
