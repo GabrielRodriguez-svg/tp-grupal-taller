@@ -20,22 +20,22 @@ constexpr SDL_Color DARK_BROWN = {107, 36, 16, 255};
 constexpr int FONT_SIZE = 24;
 constexpr int PANEL_SLICE = 70;
 constexpr int PANEL_BORDER = 40;
-constexpr int PANEL_W = 560;
-constexpr int PANEL_H = 660;
+constexpr int PANEL_W = 460;
+constexpr int PANEL_H = 580;
 constexpr int PANEL_X = (WINDOW_SIZE - PANEL_W) / 2;
 constexpr int PANEL_Y = (WINDOW_SIZE - PANEL_H) / 2;
 constexpr int TITLE_FONT_SIZE = 36;
 constexpr int TITLE_FRAME_SLICE = 48;
 constexpr int TITLE_FRAME_BORDER = 12;
-constexpr int TITLE_Y = PANEL_Y + 50;
+constexpr int TITLE_Y = PANEL_Y + 45;
 constexpr int TITLE_PADDING_X = 40;
 constexpr int TITLE_PADDING_Y = 14;
-constexpr int CONTENT_W = 360;
+constexpr int CONTENT_W = 300;
 constexpr int CONTENT_X = PANEL_X + (PANEL_W - CONTENT_W) / 2;
 
 // sliders
-constexpr int MUSIC_SLIDER_Y = PANEL_Y + 170;
-constexpr int EFFECTS_SLIDER_Y = PANEL_Y + 270;
+constexpr int MUSIC_SLIDER_Y = PANEL_Y + 165;
+constexpr int EFFECTS_SLIDER_Y = PANEL_Y + 240;
 constexpr int SLIDER_H = 28;
 constexpr int TRACK_H = 10;
 constexpr int TRACK_BORDER = 3;
@@ -46,12 +46,12 @@ constexpr int MAX_PERCENT = 100;
 constexpr uint8_t OVERLAY_ALPHA = 150;
 
 // buttons
-constexpr int BUTTON_FONT_SIZE = 18;
+constexpr int BUTTON_FONT_SIZE = 16;
 constexpr uint8_t HOVER_GLOW = 60;
 constexpr int BUTTON_IMAGE_W = 544;
 constexpr int BUTTON_IMAGE_H = 200;
-constexpr int BUTTONS_Y = PANEL_Y + 320;
-constexpr int BUTTON_W = 260;
+constexpr int BUTTONS_Y = PANEL_Y + 295;
+constexpr int BUTTON_W = 220;
 constexpr int BUTTON_H = BUTTON_W * BUTTON_IMAGE_H / BUTTON_IMAGE_W;  // 117
 constexpr int BUTTON_X = PANEL_X + (PANEL_W - BUTTON_W) / 2;
 constexpr int BUTTON_SPACING = 0;
@@ -74,9 +74,9 @@ SettingsMenu::SettingsMenu(SDL2pp::Renderer& renderer, AudioPlayer& audio):
         title_font(FONT_PATH, TITLE_FONT_SIZE),
         font(FONT_PATH, FONT_SIZE),
         button_font(FONT_PATH, BUTTON_FONT_SIZE),
-        panel(renderer, PANEL_PATH),
+        panel(renderer, PANEL_PATH, PANEL_SLICE, PANEL_BORDER),
         button_image(renderer, BUTTON_PATH),
-        title_frame(renderer, TITLE_FRAME_PATH),
+        title_frame(renderer, TITLE_FRAME_PATH, TITLE_FRAME_SLICE, TITLE_FRAME_BORDER),
         title(make_text(title_font, "CONFIGURACIÓN", DARK_BROWN)),
         music{SDL2pp::Rect(CONTENT_X, MUSIC_SLIDER_Y, CONTENT_W, SLIDER_H),
               make_text(font, "Música", TEXT_COLOR)},
@@ -195,30 +195,6 @@ void SettingsMenu::drag_to(int x) {
     }
 }
 
-void SettingsMenu::draw_panel(SDL2pp::Texture& image, int slice, int border,
-                              const SDL2pp::Rect& dst) {
-    const int src_w = image.GetWidth();
-    const int src_h = image.GetHeight();
-
-    const std::array<int, 3> src_x = {0, slice, src_w - slice};
-    const std::array<int, 3> src_widths = {slice, src_w - 2 * slice, slice};
-    const std::array<int, 3> src_y = {0, slice, src_h - slice};
-    const std::array<int, 3> src_heights = {slice, src_h - 2 * slice, slice};
-
-    const std::array<int, 3> dst_x = {dst.x, dst.x + border, dst.x + dst.w - border};
-    const std::array<int, 3> dst_widths = {border, dst.w - 2 * border, border};
-    const std::array<int, 3> dst_y = {dst.y, dst.y + border, dst.y + dst.h - border};
-    const std::array<int, 3> dst_heights = {border, dst.h - 2 * border, border};
-
-    for (size_t row = 0; row < 3; ++row) {
-        for (size_t col = 0; col < 3; ++col) {
-            renderer.Copy(image,
-                          SDL2pp::Rect(src_x[col], src_y[row], src_widths[col], src_heights[row]),
-                          SDL2pp::Rect(dst_x[col], dst_y[row], dst_widths[col], dst_heights[row]));
-        }
-    }
-}
-
 void SettingsMenu::draw_slider(Slider& slider, int percent) {
     const SDL2pp::Rect& area = slider.bounds;
     const int track_y = area.y + (area.h - TRACK_H) / 2;
@@ -268,13 +244,12 @@ void SettingsMenu::draw_button(Button& button) {
 
 void SettingsMenu::draw() {
     renderer.SetDrawBlendMode(SDL_BLENDMODE_BLEND);
-    draw_panel(panel, PANEL_SLICE, PANEL_BORDER, SDL2pp::Rect(PANEL_X, PANEL_Y, PANEL_W, PANEL_H));
+    panel.draw(SDL2pp::Rect(PANEL_X, PANEL_Y, PANEL_W, PANEL_H));
 
     const int frame_w = title.GetWidth() + 2 * TITLE_PADDING_X;
     const int frame_h = title.GetHeight() + 2 * TITLE_PADDING_Y;
     const int frame_x = (WINDOW_SIZE - frame_w) / 2;
-    draw_panel(title_frame, TITLE_FRAME_SLICE, TITLE_FRAME_BORDER,
-               SDL2pp::Rect(frame_x, TITLE_Y, frame_w, frame_h));
+    title_frame.draw(SDL2pp::Rect(frame_x, TITLE_Y, frame_w, frame_h));
     renderer.Copy(title, SDL2pp::NullOpt,
                   SDL2pp::Rect(frame_x + TITLE_PADDING_X, TITLE_Y + TITLE_PADDING_Y,
                                title.GetWidth(), title.GetHeight()));
