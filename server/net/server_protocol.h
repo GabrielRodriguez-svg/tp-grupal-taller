@@ -9,17 +9,15 @@
 #include "../../common/constants.h"
 #include "../../common/map/map_info.h"
 #include "../../common/protocol.h"
+#include "../../common/protocol/game/game_info.h"
 #include "../../common/protocol/game/game_operations.h"
 #include "../../common/protocol/game/server_to_client/zone_info.h"
 #include "../../common/protocol/game/server_to_client/zone_state.h"
-#include "../../common/protocol/game_operations.h"
 #include "../../common/protocol/lobby/appearance_dto.h"
 #include "../../common/protocol/lobby/create_request.h"
 #include "../../common/protocol/lobby/join_request.h"
 #include "../../common/protocol/lobby/resume_request.h"
-#include "../../common/request.h"
-#include "../../common/snapshot.h"
-#include "../game/game_info.h"
+
 
 class ServerProtocol: public SVYProtocol {
 private:

@@ -13,8 +13,6 @@
 #include "../../common/protocol/game/game_operations.h"
 #include "../../common/protocol/game/server_to_client/server_msg.h"
 #include "../../common/queue.h"
-#include "../../common/request.h"
-#include "../../common/snapshot.h"
 #include "../../common/thread.h"
 #include "../commands/command.h"
 #include "entity/player/appearance.h"
@@ -32,8 +30,8 @@ constexpr uint8_t MAX_ZONES = 4;
 using ClientQueue = std::shared_ptr<Queue<ServerOp::ServerMessage>>;
 
 using Client = std::pair<ClientQueue, Player>;
+
 using Players = std::map<std::string, Client>;
-using AllPlayers = std::map<std::string, Player>;
 
 // shared ya que muchos clientes pueden apuntar a la misma queue
 using GameQueue = std::shared_ptr<Queue<std::shared_ptr<Command>>>;
@@ -51,17 +49,14 @@ private:
 
     World world;
 
-
-    Players players;         // jugadores activos
-    AllPlayers all_players;  // todos los jugadores estén o no activos
+    Players players;
 
     const std::string name;
     const uint8_t max_size = MAX_SIZE_GAME;  // esto puede cambiarse igualmente
 
     std::optional<std::string> code;
 
-    // se actualiza el estado de un jugador
-    void update_player(const std::string& name, const Player& player);
+    Inventory make_default_inventory();
 
     void process_commands();
 
@@ -81,8 +76,6 @@ public:
 
     const std::string& get_name() const;
 
-    uint8_t get_active() const;
-
     uint8_t get_max() const;
 
     uint64_t get_ticks() const;
@@ -101,7 +94,13 @@ public:
     ReconnectPlayerResult reconnect_player(const std::string& player_name,
                                            ClientQueue client_queue);
 
-    uint8_t disconnect_player(const std::string& name);
+    void disconnect_player(const std::string& name);
+
+    uint8_t get_joined_players() const;
+
+    // retorna un booleano que indica si no hay más jugadores conectados
+    // toma mutex de jugadores, ya que pueden estarse conectando/desconectando
+    bool no_players_connected();
 
     GameQueue get_game_queue() const;
 

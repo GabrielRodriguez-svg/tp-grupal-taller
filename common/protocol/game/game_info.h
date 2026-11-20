@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <string>
 
-#include "../../common/constants.h"
+#include "../../../common/constants.h"
 
 // game info para listar los games, no para los resume games
 struct GameInfo {

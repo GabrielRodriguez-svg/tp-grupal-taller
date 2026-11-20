@@ -11,6 +11,7 @@
 #include "../inventory/item/seed/seed.h"
 
 #include "crop_data.h"
+#include "quality_rules.h"
 
 // mas adelante decidimos la herencia
 class Plant {
@@ -51,6 +52,7 @@ public:
 
     int growth_stage() const;  // calcula la etapa del crecimiento usando los datos de plant
 
+    double water_factor() const;
 
     std::unique_ptr<Crop> harvest(int now, double luck, const QualityRules& rules = QualityRules{});
 };

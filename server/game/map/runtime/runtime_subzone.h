@@ -7,7 +7,6 @@
 #include <variant>
 #include <vector>
 
-#include "../../../../common/map/runtime/subzone_info.h"
 #include "../../../../common/map/tile_flags.h"
 #include "../../../../common/map/tile_info.h"
 #include "../../animal/animal.h"
@@ -19,7 +18,7 @@ using TileContent = std::variant<std::monostate, Plant, PlacedDecoration, Ore>;
 
 class RuntimeSubzone {
 private:
-    const SubzoneID id;
+    SubzoneID id;
     std::map<TilePosition, RuntimeTile> runtime_content;
 
 public:

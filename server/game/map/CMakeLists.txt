@@ -9,10 +9,10 @@ target_sources(taller_server_lib
     layer.cpp
     load_maps.cpp
     subzone.cpp
-    tile_properties.cpp
     zone_manager.cpp
+    properties.cpp
+    tile_position.cpp
     #zone_validator.cpp
-    position.cpp
 
     PUBLIC
 
@@ -25,11 +25,14 @@ target_sources(taller_server_lib
     layer.h
     load_maps.h
     subzone.h
-    tile_properties.h
     zone_manager.h
     #zone_validator.h
+    properties.h
+    tile_position.h
     property.h
-    position.h
+
+
+
 
     error/dimension_error.h
     error/directory_error.h

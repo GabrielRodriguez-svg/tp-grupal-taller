@@ -20,14 +20,13 @@ const Layer& SubZone::get_layer(const LayerType& type) const {
 std::vector<LayerInfo> SubZone::get_all_layers_with_tiles() const {
     std::vector<LayerInfo> all_layers{};
 
-    for (const auto& layer: layer_manager.get_layers()) {
+    auto& layers = layer_manager.get_layers();
 
-        std::transform(all_layers.begin(), all_layers.end(), std::back_inserter(all_layers),
-                       [&layer]() {
-                           return LayerInfo{.layer_type = layer.first,
-                                            .tiles = layer.second.get_all_tiles()};
-                       });
-    }
+    std::transform(
+            layers.begin(), layers.end(), std::back_inserter(all_layers), [](const auto& entry) {
+                auto& layer = entry.second;
+                return LayerInfo{.layer_type = layer.get_type(), .tiles = layer.get_all_tiles()};
+            });
 
     return all_layers;
 }

@@ -131,7 +131,7 @@ InfoGames GamesMonitor::list() const {
     InfoGames games_info{};
 
     for (const auto& [id, game]: games) {
-        auto info = GameInfo(id, game->get_name(), game->have_code(), game->get_active(),
+        auto info = GameInfo(id, game->get_name(), game->have_code(), game->get_joined_players(),
                              game->get_max());
         games_info.push_back(std::move(info));
     }

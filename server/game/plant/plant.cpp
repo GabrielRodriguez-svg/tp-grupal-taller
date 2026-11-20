@@ -10,7 +10,7 @@ Plant::Plant(const SeedType& type_) {
     crop = crop_data(type);
 }
 
-Plant::Plant(const CropData& crop): crop(crop) {}
+Plant::Plant(const CropData& crop, const CropType& type): crop(crop), type(type) {}
 
 int Plant::get_lost_water() const { return lost_water; }
 
@@ -32,7 +32,9 @@ void Plant::advance_day() {
 
     int missed_waterings = std::max(0, crop.water_per_day - times_watered_today);
 
-    lost_water += missed_waterings;
+    if (!ready_to_harvest()) {
+        lost_water += missed_waterings;
+    }
 
     if (missed_waterings == 0) {
         days_grown += 1;
@@ -47,6 +49,10 @@ void Plant::advance_day() {
 }
 
 bool Plant::needs_water(int now) const {
+
+    if (ready_to_harvest()) {
+        return false;
+    }
 
     int day_minutes_elapsed = now - day_start;  // minutos desde que empezo el día
 
@@ -94,11 +100,36 @@ int Plant::growth_stage() const {
     return std::min(stage, GROWTH_STAGES - 2);
 }
 
+double Plant::water_factor() const {
 
-std::unique_ptr<Crop> Plant::harvest() {
+    int worst_case = crop.days_to_harvest * DAY_LENGTH_MINUTES;
+
+    if (worst_case == 0 || crop.water_per_day == 0) {
+        return 1.0;
+    }
+
+    int window = DAY_LENGTH_MINUTES / crop.water_per_day;
+    int penalty =
+            water_delay + lost_water * window;  // cada riego perdido cuenta como una ventana entera
+
+    double factor = 1.0 - static_cast<double>(penalty) / worst_case;
+
+    return std::clamp(factor, 0.0, 1.0);
+}
+
+std::unique_ptr<Crop> Plant::harvest(int now, double luck, const QualityRules& rules) {
     if (!ready_to_harvest()) {
         return nullptr;
     }
-    // luego cambiar a la calidad correcta
-    return std::make_unique<Crop>(Crop(type, Quality::Base));
+
+    int days_of_delay = (now - ready_since.value_or(0)) / DAY_LENGTH_MINUTES;
+
+    double water_score = water_factor();
+    double harvest_score = harvest_factor(days_of_delay, rules);
+
+    double score = quality_score(water_score, harvest_score, luck, rules);
+
+    auto quality = quality_from_score(score, rules);
+
+    return std::make_unique<Crop>(Crop(type, quality));
 }

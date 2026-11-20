@@ -1,25 +1,28 @@
 target_sources(taller_server_lib
     PRIVATE
     #.cpp
-    appearance.cpp
     games_monitor.cpp
     game.cpp
-
     map_catalog.cpp
-
-    player.cpp
+    world.cpp
 
 
     PUBLIC
     #.h
-    appearance.h
     games_monitor.h
     game.h
-
     map_catalog.h
+    game_requirements.h
+    game_result.h
+    action_result_game.h
+    monitor_game_result.h
+    ore.h
+    placed_decoration.h
 
-    player.h
+    world.h
 
 )
+add_subdirectory(entity)
 add_subdirectory(inventory)
 add_subdirectory(map)
+add_subdirectory(plant)

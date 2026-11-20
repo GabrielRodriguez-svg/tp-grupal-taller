@@ -4,23 +4,33 @@
 
 #include "appearance.h"
 #include "position.h"
+#include "vitals.h"
 #include "wallet.h"
 #include "zone_location.h"
 
 Player::Player(Position&& position, Appearance&& appear, ZoneLocation&& location,
-               const std::string& name, uint32_t wallet_amount):
+               const std::string& name, uint32_t wallet_amount, Inventory&& inventory):
         position(std::move(position)),
         appearance(std::move(appear)),
         actual_location(std::move(location)),
         name(name),
         wallet(wallet_amount),
-        invetory() {}
+        inventory(std::move(inventory)),
+        vitals(100, 100) {}  // luego definir bien la vida y energía
 
 
 Position Player::next_position(const Direction& direction, uint32_t dt) const {
     // to do
     return position;
 }
+
+
+void Player::connect() { is_connected = true; }
+
+void Player::disconnect() { is_connected = false; }
+
+bool Player::connected() const { return is_connected; }
+
 
 void Player::set_position(Position&& new_position) { position = std::move(position); }
 

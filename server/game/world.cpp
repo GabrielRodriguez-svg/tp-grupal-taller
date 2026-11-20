@@ -251,3 +251,7 @@ std::vector<TileRuntimeInfo> World::get_runtime_zone(const ZoneType& zone, const
     return subzone == 0 ? dynamic_map.get_zone(zone).get_tiles_info(current_time_minutes) :
                           dynamic_map.get_zone(zone).get_tiles_info(subzone, current_time_minutes);
 }
+
+const Dimension& World::get_zone_dimensions(const ZoneType& zone) const {
+    return static_map.get_zone(zone).get_dimensions();
+}

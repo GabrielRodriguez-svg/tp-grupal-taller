@@ -25,17 +25,23 @@ private:
     Appearance appearance;
     std::string name;
     Wallet wallet;
-    Inventory invetory;
     Vitals vitals;
+    Inventory inventory;
 
-    uint8_t speed = 10;
+    bool is_connected = false;  // por default cada jugador está desconectado
 
 
 public:
     Player(Position&& position, Appearance&& appear, ZoneLocation&& location,
-           const std::string& name, uint32_t wallet_amount);
+           const std::string& name, uint32_t wallet_amount, Inventory&& inventory);
 
     Position next_position(const Direction& direction, uint32_t dt) const;
+
+    void connect();
+
+    void disconnect();
+
+    bool connected() const;
 
     void set_position(Position&& new_position);
 

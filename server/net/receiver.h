@@ -5,7 +5,6 @@
 #include <utility>
 
 #include "../../common/queue.h"
-#include "../../common/snapshot.h"
 #include "../../common/thread.h"
 #include "../commands/command.h"
 #include "../commands/command_factory.h"

@@ -8,6 +8,7 @@
 #include <variant>
 #include <vector>
 
+#include "../../common/protocol/game/animal_type.h"
 #include "inventory/item/crop/crop.h"
 #include "inventory/item/decoration/decoration.h"
 #include "inventory/item/product/product.h"
@@ -17,10 +18,10 @@
 #include "map/runtime/runtime_map.h"
 #include "map/subzone.h"
 #include "map/tile_position.h"
+#include "map/zone.h"
 #include "plant/plant.h"
 
 #include "action_result_game.h"
-#include "animal_type.h"
 #include "map_catalog.h"
 
 class World {
@@ -154,9 +155,8 @@ public:
     std::vector<TileRuntimeInfo> get_runtime_zone(const ZoneType& zone, const SubzoneID& subzone,
                                                   int current_time_minutes) const;
 
-    uint16_t get_map_width() const;
 
-    uint16_t get_map_height() const;
+    const Dimension& get_zone_dimensions(const ZoneType& zone) const;
 };
 
 
