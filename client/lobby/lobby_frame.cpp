@@ -73,9 +73,33 @@ LobbyFrame::LobbyFrame(QWidget* parent):
 
 void LobbyFrame::add_page(QWidget* page) { stack->addWidget(page); }
 
-void LobbyFrame::show_page(QWidget* page) { stack->setCurrentWidget(page); }
+void LobbyFrame::show_page(QWidget* page) {
+    QWidget* current = stack->currentWidget();
+    if (page == current) {
+        return;
+    }
+    if (current != nullptr) {
+        history.push_back(current);
+    }
+    stack->setCurrentWidget(page);
+}
+
+void LobbyFrame::go_back() {
+    if (history.empty()) {
+        return;
+    }
+    stack->setCurrentWidget(history.back());
+    history.pop_back();
+}
+
+void LobbyFrame::reset_to(QWidget* page) {
+    history.clear();
+    stack->setCurrentWidget(page);
+}
 
 QWidget* LobbyFrame::current_page() const { return stack->currentWidget(); }
+
+// protected methods
 
 void LobbyFrame::resizeEvent(QResizeEvent* /* event */) {
     if (!original_background.isNull()) {
@@ -108,6 +132,8 @@ void LobbyFrame::paintEvent(QPaintEvent* /* event */) {
     const int y = (height() - background.height()) / 2;
     painter.drawPixmap(x, y, background);
 }
+
+// private methods
 
 void LobbyFrame::place_toolbar() {
     toolbar->adjustSize();

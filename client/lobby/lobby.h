@@ -46,9 +46,7 @@ private:
     AudioPlayer& audio;
     ServerLink server_link;
     AsyncRunner async_runner;
-    CharacterRenderer character_renderer;
     LobbyFrame frame;
-    QWidget* settings_return_page = nullptr;
     ConnectPage* connect_page;
     MainMenuPage* main_menu_page;
     NewGamePage* new_game_page;
@@ -56,8 +54,8 @@ private:
     GameListPage* game_list_page;
     SettingsPage* settings_page;
     CharacterPage* character_page;
+    const CharacterRenderer& character_renderer;
     std::optional<EntryIntent> entry_intent;
-    QWidget* character_return_page = nullptr;
     SavedGames saved_games;
 
     void reconnect();
@@ -73,14 +71,12 @@ private slots:
     void on_list_games_requested();
     void on_code_submitted(const QString& code);
     void on_character_confirmed(const QString& name, const Appearance& appearance);
-    void on_character_back_requested();
-    void on_back_to_menu_requested();
     void on_settings_requested();
-    void on_settings_back_requested();
+    void on_back_to_menu_requested();
     void on_task_failed(const QString& message);
 
 public:
-    explicit Lobby(AudioPlayer& audio_player);
+    explicit Lobby(AudioPlayer& audio_player, const CharacterRenderer& character_renderer);
 
     void start();
 };

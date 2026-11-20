@@ -18,11 +18,10 @@
 #include "lobby/widgets/code_overlay.h"
 #include "lobby/widgets/image_button.h"
 
-Lobby::Lobby(AudioPlayer& audio_player):
+Lobby::Lobby(AudioPlayer& audio_player, const CharacterRenderer& character_renderer):
         audio(audio_player),
         server_link(),
         async_runner(),
-        character_renderer(),
         frame(),
         connect_page(new ConnectPage()),
         main_menu_page(new MainMenuPage()),
@@ -31,6 +30,7 @@ Lobby::Lobby(AudioPlayer& audio_player):
         game_list_page(new GameListPage()),
         settings_page(new SettingsPage()),
         character_page(new CharacterPage(character_renderer)),
+        character_renderer(character_renderer),
         saved_games() {
     const std::vector<LobbyPage*> pages = {connect_page,   main_menu_page, new_game_page,
                                            game_list_page, load_game_page, character_page,
@@ -59,13 +59,10 @@ Lobby::Lobby(AudioPlayer& audio_player):
 
     connect(game_list_page, &GameListPage::refresh_requested, this,
             &Lobby::on_list_games_requested);
-    connect(game_list_page, &GameListPage::code_submitted, this, [this](const QString& code) {
-        character_return_page = game_list_page;
-        on_code_submitted(code);
-    });
+    connect(game_list_page, &GameListPage::code_submitted, this, &Lobby::on_code_submitted);
     connect(game_list_page, &GameListPage::back_requested, this, &Lobby::on_back_to_menu_requested);
 
-    connect(settings_page, &SettingsPage::back_requested, this, &Lobby::on_settings_back_requested);
+    connect(settings_page, &SettingsPage::back_requested, &frame, &LobbyFrame::go_back);
     connect(settings_page, &SettingsPage::music_volume_changed, this,
             [this](int percent) { audio.set_music_volume(percent); });
     connect(settings_page, &SettingsPage::effects_volume_changed, this,
@@ -76,13 +73,9 @@ Lobby::Lobby(AudioPlayer& audio_player):
 
     connect(character_page, &CharacterPage::character_confirmed, this,
             &Lobby::on_character_confirmed);
-    connect(character_page, &CharacterPage::back_requested, this,
-            &Lobby::on_character_back_requested);
+    connect(character_page, &CharacterPage::back_requested, &frame, &LobbyFrame::go_back);
 
-    connect(code_overlay, &CodeOverlay::code_submitted, this, [this](const QString& code) {
-        character_return_page = main_menu_page;
-        on_code_submitted(code);
-    });
+    connect(code_overlay, &CodeOverlay::code_submitted, this, &Lobby::on_code_submitted);
 
     connect(&async_runner, &AsyncRunner::finished, this,
             [this]() { connect_page->set_busy(false); });
@@ -98,7 +91,7 @@ void Lobby::start() {
                 [this](bool muted) { audio.set_muted(muted); });
     }
 
-    frame.show_page(connect_page);
+    frame.reset_to(connect_page);
     frame.show();
 }
 
@@ -108,7 +101,7 @@ void Lobby::on_connect_requested(const QString& host, const QString& port) {
     connect_page->set_busy(true);
     async_runner.run([this, host = host.toStdString(),
                       port = port.toStdString()]() { server_link.connect(host, port); },
-                     [this]() { frame.show_page(main_menu_page); });
+                     [this]() { frame.reset_to(main_menu_page); });
 }
 
 void Lobby::on_new_game_requested() {
@@ -125,7 +118,6 @@ void Lobby::on_new_game_requested() {
 
 void Lobby::on_new_game_confirmed(const QString& game_name, MapID map_id) {
     entry_intent = EntryIntent::new_game(game_name.toStdString(), map_id);
-    character_return_page = new_game_page;
     frame.show_page(character_page);
 }
 
@@ -215,28 +207,21 @@ void Lobby::on_character_confirmed(const QString& name, const Appearance& appear
             });
 }
 
-void Lobby::on_character_back_requested() {
-    frame.show_page(character_return_page != nullptr ? character_return_page : main_menu_page);
-}
-
-void Lobby::on_back_to_menu_requested() { frame.show_page(main_menu_page); }
-
 void Lobby::on_settings_requested() {
     if (frame.current_page() == settings_page) {
         return;
     }
-    settings_return_page = frame.current_page();
     settings_page->set_volumes(audio.music_volume(), audio.effects_volume());
     frame.show_page(settings_page);
 }
 
-void Lobby::on_settings_back_requested() { frame.show_page(settings_return_page); }
+void Lobby::on_back_to_menu_requested() { frame.reset_to(main_menu_page); }
 
 void Lobby::on_task_failed(const QString& message) {
     QMessageBox::critical(&frame, "Error de conexión", message);
     if (server_link.is_connected()) {
         server_link.close();
-        frame.show_page(connect_page);
+        frame.reset_to(connect_page);
     }
 }
 
@@ -244,9 +229,9 @@ void Lobby::on_task_failed(const QString& message) {
 
 void Lobby::reconnect() {
     connect_page->set_busy(true);
-    frame.show_page(connect_page);
+    frame.reset_to(connect_page);
     async_runner.run([this]() { server_link.reconnect(); },
-                     [this]() { frame.show_page(main_menu_page); });
+                     [this]() { frame.reset_to(main_menu_page); });
 }
 
 void Lobby::enter_game(LobbyStatus status, GameID game_id, const Appearance& appearance) {

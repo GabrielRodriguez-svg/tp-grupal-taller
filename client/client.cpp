@@ -8,6 +8,7 @@
 #include "audio/audio_player.h"
 #include "lobby/lobby.h"
 #include "lobby/theme.h"
+#include "lobby/widgets/character_renderer.h"
 
 namespace {
 constexpr const char* APP_NAME = "stardew-valley";
@@ -23,8 +24,9 @@ int Client::run(int& argc, char* argv[]) {
     SDL2pp::SDL sdl(SDL_INIT_VIDEO | SDL_INIT_AUDIO);
     SDL2pp::SDLTTF ttf;
     AudioPlayer audio;
+    CharacterRenderer character_renderer;
 
-    Lobby lobby(audio);
+    Lobby lobby(audio, character_renderer);
     lobby.start();
 
     return qt_app.exec();
