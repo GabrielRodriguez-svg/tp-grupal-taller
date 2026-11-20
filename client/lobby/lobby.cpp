@@ -18,34 +18,9 @@
 #include "lobby/widgets/code_overlay.h"
 #include "lobby/widgets/image_button.h"
 
-QString Lobby::status_message(LobbyStatus status) {
-    switch (status) {
-        case LobbyStatus::SUCCESS:
-            return "La operación se realizó correctamente.";
-        case LobbyStatus::INVALID_CODE:
-            return "El código no corresponde a ninguna partida.";
-        case LobbyStatus::GAME_FULL:
-            return "La partida está llena.";
-        case LobbyStatus::NAME_TAKEN:
-            return "Ya hay un personaje con ese nombre en la partida.";
-        case LobbyStatus::GAME_NOT_FOUND:
-            return "No se encontró la partida.";
-        case LobbyStatus::PLAYER_NOT_FOUND:
-            return "No se encontró tu personaje en esa partida.";
-        case LobbyStatus::PLAYER_ALREADY_CONNECTED:
-            return "Ese personaje ya está conectado.";
-        case LobbyStatus::MAP_NOT_FOUND:
-            return "El mapa elegido ya no existe.";
-        case LobbyStatus::INVALID_DATA:
-            return "Los datos ingresados no son válidos.";
-        case LobbyStatus::INVALID_OPERATION:
-            return "Error interno: el servidor no reconoció la operación.";
-    }
-    return QString("Error desconocido del servidor (código %1).").arg(static_cast<int>(status));
-}
-
 Lobby::Lobby():
         connection(),
+        async_runner(),
         character_renderer(),
         frame(),
         code_overlay(new CodeOverlay(&frame)),
@@ -58,8 +33,7 @@ Lobby::Lobby():
         character_page(new CharacterPage(character_renderer)),
         character_mode(CharacterMode::NEW_GAME),
         pending_code(),
-        saved_games(),
-        task() {
+        saved_games() {
     frame.add_page(connect_page);
     frame.add_page(main_menu);
     frame.add_page(new_game_page);
@@ -107,12 +81,10 @@ Lobby::Lobby():
             [this](int percent) { audio.set_effects_volume(percent); });
     connect(settings_page, &SettingsPage::effects_volume_released, this,
             [this]() { audio.play_click(); });
-}
 
-Lobby::~Lobby() {
-    if (task) {
-        task->join();
-    }
+    connect(&async_runner, &AsyncRunner::finished, this,
+            [this]() { connect_page->set_busy(false); });
+    connect(&async_runner, &AsyncRunner::failed, this, &Lobby::on_task_failed);
 }
 
 void Lobby::start() {
@@ -128,37 +100,7 @@ void Lobby::start() {
     frame.show();
 }
 
-void Lobby::run_async(std::function<void()> work, std::function<void()> on_success) {
-    if (task) {
-        return;
-    }
-    task_done = std::move(on_success);
-    QApplication::setOverrideCursor(Qt::WaitCursor);
-    task = std::make_unique<AsyncTask>(std::move(work), [this]() {
-        QMetaObject::invokeMethod(this, &Lobby::on_task_finished, Qt::QueuedConnection);
-    });
-    task->start();
-}
-
-void Lobby::on_task_finished() {
-    task->join();
-    const std::unique_ptr<AsyncTask> finished = std::move(task);
-    const std::function<void()> done = std::move(task_done);
-
-    QApplication::restoreOverrideCursor();
-    connect_page->set_busy(false);
-
-    if (finished->failed()) {
-        QMessageBox::critical(&frame, "Error de conexion",
-                              QString::fromStdString(finished->error_message()));
-        if (connection) {
-            connection.reset();
-            frame.show_page(connect_page);
-        }
-        return;
-    }
-    done();
-}
+// slots
 
 void Lobby::on_connect_requested(const QString& host, const QString& port) {
     host_name = host.toStdString();
@@ -168,35 +110,24 @@ void Lobby::on_connect_requested(const QString& host, const QString& port) {
     connect_to_server();
 }
 
-void Lobby::connect_to_server() {
-    const auto created = std::make_shared<std::unique_ptr<Connection>>();
-
-    run_async(
-            [host = host_name, port = service, created]() {
-                *created = std::make_unique<Connection>(Socket(host.c_str(), port.c_str()));
-            },
-            [this, created]() {
-                connection = std::move(*created);
-                frame.show_page(main_menu);
-            });
-}
-
-void Lobby::reconnect() {
-    connect_page->set_busy(true);
-    frame.show_page(connect_page);
-    connect_to_server();
-}
-
 void Lobby::on_new_game_requested() {
     Connection* conn = connection.get();
     const auto maps = std::make_shared<std::vector<MapInfo>>();
 
-    run_async([conn, maps]() { *maps = conn->list_maps(); },
-              [this, maps]() {
-                  new_game_page->set_maps(*maps);
-                  new_game_page->reset();
-                  frame.show_page(new_game_page);
-              });
+    async_runner.run([conn, maps]() { *maps = conn->list_maps(); },
+                     [this, maps]() {
+                         new_game_page->set_maps(*maps);
+                         new_game_page->reset();
+                         frame.show_page(new_game_page);
+                     });
+}
+
+void Lobby::on_new_game_confirmed(const QString& game_name, MapID map_id) {
+    pending_game_name = game_name;
+    pending_map_id = map_id;
+    character_mode = CharacterMode::NEW_GAME;
+    character_return_page = new_game_page;
+    frame.show_page(character_page);
 }
 
 void Lobby::on_load_game_requested() {
@@ -204,40 +135,11 @@ void Lobby::on_load_game_requested() {
     const std::vector<SavedGame> saved = saved_games.load();
     const auto games = std::make_shared<std::vector<GameInfo>>();
 
-    run_async([conn, games]() { *games = conn->list_games(); },
-              [this, saved, games]() {
-                  load_game_page->set_games(saved, *games);
-                  frame.show_page(load_game_page);
-              });
-}
-
-void Lobby::on_list_games_requested() {
-    Connection* conn = connection.get();
-    const auto games = std::make_shared<std::vector<GameInfo>>();
-
-    run_async([conn, games]() { *games = conn->list_games(); },
-              [this, games]() {
-                  game_list_page->set_games(*games);
-                  frame.show_page(game_list_page);
-              });
-}
-
-void Lobby::on_code_submitted(const QString& code) {
-    Connection* conn = connection.get();
-    const std::string code_text = code.toStdString();
-    const auto status = std::make_shared<LobbyStatus>(LobbyStatus::SUCCESS);
-
-    run_async([conn, code_text, status]() { *status = conn->check_code(code_text); },
-              [this, code, status]() {
-                  if (*status != LobbyStatus::SUCCESS) {
-                      QMessageBox::warning(&frame, "No se pudo unir a la partida",
-                                           status_message(*status));
-                      return;
-                  }
-                  pending_code = code;
-                  character_mode = CharacterMode::JOIN_GAME;
-                  frame.show_page(character_page);
-              });
+    async_runner.run([conn, games]() { *games = conn->list_games(); },
+                     [this, saved, games]() {
+                         load_game_page->set_games(saved, *games);
+                         frame.show_page(load_game_page);
+                     });
 }
 
 void Lobby::on_load_game_selected(GameID game_id) {
@@ -251,18 +153,47 @@ void Lobby::on_load_game_selected(GameID game_id) {
     const ResumeRequestDTO request(game_id, saved->character_name);
     const auto status = std::make_shared<LobbyStatus>(LobbyStatus::SUCCESS);
 
-    run_async([conn, request, status]() { *status = conn->resume_game(request); },
-              [this, status, game_id]() {
-                  const bool stale = *status == LobbyStatus::GAME_NOT_FOUND ||
-                                     *status == LobbyStatus::PLAYER_NOT_FOUND;
-                  if (stale) {
-                      saved_games.remove(game_id);
-                  }
-                  enter_game(*status, game_id);
-                  if (stale) {
-                      on_load_game_requested();
-                  }
-              });
+    async_runner.run([conn, request, status]() { *status = conn->resume_game(request); },
+                     [this, status, game_id]() {
+                         const bool stale = *status == LobbyStatus::GAME_NOT_FOUND ||
+                                            *status == LobbyStatus::PLAYER_NOT_FOUND;
+                         if (stale) {
+                             saved_games.remove(game_id);
+                         }
+                         enter_game(*status, game_id);
+                         if (stale) {
+                             on_load_game_requested();
+                         }
+                     });
+}
+
+void Lobby::on_list_games_requested() {
+    Connection* conn = connection.get();
+    const auto games = std::make_shared<std::vector<GameInfo>>();
+
+    async_runner.run([conn, games]() { *games = conn->list_games(); },
+                     [this, games]() {
+                         game_list_page->set_games(*games);
+                         frame.show_page(game_list_page);
+                     });
+}
+
+void Lobby::on_code_submitted(const QString& code) {
+    Connection* conn = connection.get();
+    const std::string code_text = code.toStdString();
+    const auto status = std::make_shared<LobbyStatus>(LobbyStatus::SUCCESS);
+
+    async_runner.run([conn, code_text, status]() { *status = conn->check_code(code_text); },
+                     [this, code, status]() {
+                         if (*status != LobbyStatus::SUCCESS) {
+                             QMessageBox::warning(&frame, "No se pudo unir a la partida",
+                                                  status_message(*status));
+                             return;
+                         }
+                         pending_code = code;
+                         character_mode = CharacterMode::JOIN_GAME;
+                         frame.show_page(character_page);
+                     });
 }
 
 void Lobby::on_character_confirmed(const QString& name, const Appearance& appearance) {
@@ -286,12 +217,58 @@ void Lobby::on_character_confirmed(const QString& name, const Appearance& appear
         };
     }
 
-    run_async(std::move(work), [this, result, name, appearance]() {
+    async_runner.run(std::move(work), [this, result, name, appearance]() {
         if (result->status == LobbyStatus::SUCCESS) {
             saved_games.add({result->game_id, name.toStdString(), appearance});
         }
         enter_game(result->status, result->game_id);
     });
+}
+
+void Lobby::on_character_back_requested() {
+    frame.show_page(character_return_page != nullptr ? character_return_page : main_menu);
+}
+
+void Lobby::on_back_to_menu_requested() { frame.show_page(main_menu); }
+
+void Lobby::on_settings_requested() {
+    if (frame.current_page() == settings_page) {
+        return;
+    }
+    settings_return_page = frame.current_page();
+    settings_page->set_volumes(audio.music_volume(), audio.effects_volume());
+    frame.show_page(settings_page);
+}
+
+void Lobby::on_settings_back_requested() { frame.show_page(settings_return_page); }
+
+void Lobby::on_task_failed(const QString& message) {
+    QMessageBox::critical(&frame, "Error de conexion", message);
+    if (connection) {
+        connection.reset();
+        frame.show_page(connect_page);
+    }
+}
+
+// private methods
+
+void Lobby::connect_to_server() {
+    const auto created = std::make_shared<std::unique_ptr<Connection>>();
+
+    async_runner.run(
+            [host = host_name, port = service, created]() {
+                *created = std::make_unique<Connection>(Socket(host.c_str(), port.c_str()));
+            },
+            [this, created]() {
+                connection = std::move(*created);
+                frame.show_page(main_menu);
+            });
+}
+
+void Lobby::reconnect() {
+    connect_page->set_busy(true);
+    frame.show_page(connect_page);
+    connect_to_server();
 }
 
 void Lobby::enter_game(LobbyStatus status, GameID game_id) {
@@ -316,27 +293,28 @@ void Lobby::enter_game(LobbyStatus status, GameID game_id) {
     QMetaObject::invokeMethod(this, &Lobby::reconnect, Qt::QueuedConnection);
 }
 
-void Lobby::on_character_back_requested() {
-    frame.show_page(character_return_page != nullptr ? character_return_page : main_menu);
-}
-
-void Lobby::on_back_to_menu_requested() { frame.show_page(main_menu); }
-
-void Lobby::on_new_game_confirmed(const QString& game_name, MapID map_id) {
-    pending_game_name = game_name;
-    pending_map_id = map_id;
-    character_mode = CharacterMode::NEW_GAME;
-    character_return_page = new_game_page;
-    frame.show_page(character_page);
-}
-
-void Lobby::on_settings_requested() {
-    if (frame.current_page() == settings_page) {
-        return;
+QString Lobby::status_message(LobbyStatus status) {
+    switch (status) {
+        case LobbyStatus::SUCCESS:
+            return "La operación se realizó correctamente.";
+        case LobbyStatus::INVALID_CODE:
+            return "El código no corresponde a ninguna partida.";
+        case LobbyStatus::GAME_FULL:
+            return "La partida está llena.";
+        case LobbyStatus::NAME_TAKEN:
+            return "Ya hay un personaje con ese nombre en la partida.";
+        case LobbyStatus::GAME_NOT_FOUND:
+            return "No se encontró la partida.";
+        case LobbyStatus::PLAYER_NOT_FOUND:
+            return "No se encontró tu personaje en esa partida.";
+        case LobbyStatus::PLAYER_ALREADY_CONNECTED:
+            return "Ese personaje ya está conectado.";
+        case LobbyStatus::MAP_NOT_FOUND:
+            return "El mapa elegido ya no existe.";
+        case LobbyStatus::INVALID_DATA:
+            return "Los datos ingresados no son válidos.";
+        case LobbyStatus::INVALID_OPERATION:
+            return "Error interno: el servidor no reconoció la operación.";
     }
-    settings_return_page = frame.current_page();
-    settings_page->set_volumes(audio.music_volume(), audio.effects_volume());
-    frame.show_page(settings_page);
+    return QString("Error desconocido del servidor (código %1).").arg(static_cast<int>(status));
 }
-
-void Lobby::on_settings_back_requested() { frame.show_page(settings_return_page); }

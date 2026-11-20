@@ -14,11 +14,11 @@
 #include "common/constants.h"
 #include "common/map/map_info.h"
 #include "common/protocol/lobby_protocol.h"
+#include "lobby/async_runner.h"
 #include "lobby/lobby_frame.h"
 #include "lobby/model/saved_games.h"
 #include "lobby/pages/character_page.h"
 #include "lobby/widgets/character_renderer.h"
-#include "net/async_task.h"
 #include "net/connection.h"
 
 class ConnectPage;
@@ -44,6 +44,7 @@ private:
     SDL2pp::SDLTTF ttf;
     AudioPlayer audio;
     std::unique_ptr<Connection> connection;
+    AsyncRunner async_runner;
     CharacterRenderer character_renderer;
     Appearance player_appearance;
     LobbyFrame frame;
@@ -62,13 +63,9 @@ private:
     MapID pending_map_id = 0;
     QWidget* character_return_page = nullptr;
     SavedGames saved_games;
-    std::unique_ptr<AsyncTask> task;
-    std::function<void()> task_done;
     std::string host_name;
     std::string service;
 
-    void run_async(std::function<void()> work, std::function<void()> on_success);
-    void on_task_finished();
     void connect_to_server();
     void reconnect();
     void enter_game(LobbyStatus status, GameID game_id);
@@ -87,10 +84,10 @@ private slots:
     void on_back_to_menu_requested();
     void on_settings_requested();
     void on_settings_back_requested();
+    void on_task_failed(const QString& message);
 
 public:
     Lobby();
-    ~Lobby() override;
 
     void start();
 };

@@ -6,6 +6,10 @@
 
 #include "common/thread.h"
 
+/*
+    Hilo encargado de ejecutar una `task`. `work` es lo que hay que hacer y `on_finished` es un
+   aviso de que terminó.
+*/
 class AsyncTask: public Thread {
 private:
     std::function<void()> work;
@@ -17,7 +21,6 @@ public:
     AsyncTask(std::function<void()> work, std::function<void()> on_finished);
 
     void run() override;
-
     bool failed() const;
     const std::string& error_message() const;
 };
