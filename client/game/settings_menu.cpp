@@ -47,7 +47,6 @@ constexpr uint8_t OVERLAY_ALPHA = 150;
 
 // buttons
 constexpr int BUTTON_FONT_SIZE = 16;
-constexpr uint8_t HOVER_GLOW = 60;
 constexpr int BUTTON_IMAGE_W = 544;
 constexpr int BUTTON_IMAGE_H = 200;
 constexpr int BUTTONS_Y = PANEL_Y + 295;
@@ -82,14 +81,16 @@ SettingsMenu::SettingsMenu(SDL2pp::Renderer& renderer, AudioPlayer& audio):
               make_text(font, "Música", TEXT_COLOR)},
         effects{SDL2pp::Rect(CONTENT_X, EFFECTS_SLIDER_Y, CONTENT_W, SLIDER_H),
                 make_text(font, "Efectos", TEXT_COLOR)},
-        buttons(),
+        options(),
         dragged(Dragged::NONE),
         opened(false),
         hand_cursor(SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_HAND), SDL_FreeCursor) {
     int y = BUTTONS_Y;
     for (const ButtonSpec& spec: BUTTON_SPECS) {
-        buttons.push_back(Button{SDL2pp::Rect(BUTTON_X, y, BUTTON_W, BUTTON_H),
-                                 make_text(button_font, spec.text, DARK_BROWN), spec.action});
+        options.push_back(Option{
+                MenuButton(renderer, button_image, make_text(button_font, spec.text, DARK_BROWN),
+                           SDL2pp::Rect(BUTTON_X, y, BUTTON_W, BUTTON_H)),
+                spec.action});
         y += BUTTON_H + BUTTON_SPACING;
     }
 }
@@ -120,8 +121,8 @@ void SettingsMenu::open() {
 void SettingsMenu::close() {
     opened = false;
     dragged = Dragged::NONE;
-    for (Button& button: buttons) {
-        button.hovered = false;
+    for (Option& option: options) {
+        option.button.set_hovered(false);
     }
     SDL_SetCursor(SDL_GetDefaultCursor());
 }
@@ -166,10 +167,10 @@ SettingsMenu::Action SettingsMenu::press(int x, int y) {
         drag_to(x);
         return Action::NONE;
     }
-    for (const Button& button: buttons) {
-        if (inside(button.bounds, x, y)) {
+    for (const Option& option: options) {
+        if (option.button.contains(x, y)) {
             audio.play_click();
-            return button.action;
+            return option.action;
         }
     }
     return Action::NONE;
@@ -225,23 +226,6 @@ void SettingsMenu::draw_slider(Slider& slider, int percent) {
                                value.GetHeight()));
 }
 
-void SettingsMenu::draw_button(Button& button) {
-    renderer.Copy(button_image, SDL2pp::NullOpt, button.bounds);
-
-    if (button.hovered) {
-        button_image.SetBlendMode(SDL_BLENDMODE_ADD);
-        button_image.SetAlphaMod(HOVER_GLOW);
-        renderer.Copy(button_image, SDL2pp::NullOpt, button.bounds);
-        button_image.SetBlendMode(SDL_BLENDMODE_BLEND);
-        button_image.SetAlphaMod(255);
-    }
-
-    renderer.Copy(button.label, SDL2pp::NullOpt,
-                  SDL2pp::Rect(button.bounds.x + (button.bounds.w - button.label.GetWidth()) / 2,
-                               button.bounds.y + (button.bounds.h - button.label.GetHeight()) / 2,
-                               button.label.GetWidth(), button.label.GetHeight()));
-}
-
 void SettingsMenu::draw() {
     renderer.SetDrawBlendMode(SDL_BLENDMODE_BLEND);
     panel.draw(SDL2pp::Rect(PANEL_X, PANEL_Y, PANEL_W, PANEL_H));
@@ -257,16 +241,17 @@ void SettingsMenu::draw() {
     draw_slider(music, audio.music_volume());
     draw_slider(effects, audio.effects_volume());
 
-    for (Button& button: buttons) {
-        draw_button(button);
+    for (Option& option: options) {
+        option.button.draw();
     }
 }
 
 void SettingsMenu::update_hover(int x, int y) {
     bool over_usable = inside(music.bounds, x, y) || inside(effects.bounds, x, y);
-    for (Button& button: buttons) {
-        button.hovered = inside(button.bounds, x, y);
-        over_usable = over_usable || button.hovered;
+    for (Option& option: options) {
+        const bool over = option.button.contains(x, y);
+        option.button.set_hovered(over);
+        over_usable = over_usable || over;
     }
     SDL_SetCursor(over_usable ? hand_cursor.get() : SDL_GetDefaultCursor());
 }

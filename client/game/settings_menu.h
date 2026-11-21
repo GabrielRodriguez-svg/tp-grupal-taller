@@ -10,6 +10,7 @@
 
 #include "audio/audio_player.h"
 #include "game/ui/border_image.h"
+#include "game/ui/menu_button.h"
 
 class SettingsMenu {
 public:
@@ -23,11 +24,9 @@ private:
         SDL2pp::Texture label;
     };
 
-    struct Button {
-        SDL2pp::Rect bounds;
-        SDL2pp::Texture label;
+    struct Option {
+        MenuButton button;
         Action action;
-        bool hovered = false;
     };
 
     using CursorPtr = std::unique_ptr<SDL_Cursor, decltype(&SDL_FreeCursor)>;
@@ -43,7 +42,7 @@ private:
     SDL2pp::Texture title;
     Slider music;
     Slider effects;
-    std::vector<Button> buttons;
+    std::vector<Option> options;
     Dragged dragged;
     bool opened;
     CursorPtr hand_cursor;
@@ -55,7 +54,6 @@ private:
     void release();
     void drag_to(int x);
     void draw_slider(Slider& slider, int percent);
-    void draw_button(Button& button);
     void update_hover(int x, int y);
 
 public:
