@@ -13,7 +13,6 @@ constexpr const char* BUTTON_PATH = ASSETS_DIR "/ui/button.png";
 constexpr const char* TITLE_FRAME_PATH = ASSETS_DIR "/ui/title_frame.png";
 
 // colors
-constexpr SDL_Color TEXT_COLOR = {255, 235, 205, 255};
 constexpr SDL_Color DARK_BROWN = {107, 36, 16, 255};
 
 // sizes and titles
@@ -37,12 +36,6 @@ constexpr int CONTENT_X = PANEL_X + (PANEL_W - CONTENT_W) / 2;
 constexpr int MUSIC_SLIDER_Y = PANEL_Y + 165;
 constexpr int EFFECTS_SLIDER_Y = PANEL_Y + 240;
 constexpr int SLIDER_H = 28;
-constexpr int TRACK_H = 10;
-constexpr int TRACK_BORDER = 3;
-constexpr int HANDLE_W = 14;
-constexpr int HANDLE_H = 24;
-constexpr int HANDLE_BORDER = 2;
-constexpr int MAX_PERCENT = 100;
 constexpr uint8_t OVERLAY_ALPHA = 150;
 
 // buttons
@@ -70,48 +63,34 @@ constexpr std::array<ButtonSpec, 3> BUTTON_SPECS = {{
 SettingsMenu::SettingsMenu(SDL2pp::Renderer& renderer, AudioPlayer& audio):
         renderer(renderer),
         audio(audio),
-        title_font(FONT_PATH, TITLE_FONT_SIZE),
-        font(FONT_PATH, FONT_SIZE),
-        button_font(FONT_PATH, BUTTON_FONT_SIZE),
+        title_text(renderer, FONT_PATH, TITLE_FONT_SIZE),
+        body_text(renderer, FONT_PATH, FONT_SIZE),
+        button_text(renderer, FONT_PATH, BUTTON_FONT_SIZE),
         panel(renderer, PANEL_PATH, PANEL_SLICE, PANEL_BORDER),
         button_image(renderer, BUTTON_PATH),
         title_frame(renderer, TITLE_FRAME_PATH, TITLE_FRAME_SLICE, TITLE_FRAME_BORDER),
-        title(make_text(title_font, "CONFIGURACIÓN", DARK_BROWN)),
-        music{SDL2pp::Rect(CONTENT_X, MUSIC_SLIDER_Y, CONTENT_W, SLIDER_H),
-              make_text(font, "Música", TEXT_COLOR)},
-        effects{SDL2pp::Rect(CONTENT_X, EFFECTS_SLIDER_Y, CONTENT_W, SLIDER_H),
-                make_text(font, "Efectos", TEXT_COLOR)},
+        title(title_text.render("CONFIGURACIÓN", DARK_BROWN)),
+        music(renderer, body_text, "Música",
+              SDL2pp::Rect(CONTENT_X, MUSIC_SLIDER_Y, CONTENT_W, SLIDER_H)),
+        effects(renderer, body_text, "Efectos",
+                SDL2pp::Rect(CONTENT_X, EFFECTS_SLIDER_Y, CONTENT_W, SLIDER_H)),
         options(),
-        dragged(Dragged::NONE),
         opened(false),
         hand_cursor(SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_HAND), SDL_FreeCursor) {
     int y = BUTTONS_Y;
     for (const ButtonSpec& spec: BUTTON_SPECS) {
-        options.push_back(Option{
-                MenuButton(renderer, button_image, make_text(button_font, spec.text, DARK_BROWN),
-                           SDL2pp::Rect(BUTTON_X, y, BUTTON_W, BUTTON_H)),
-                spec.action});
+        options.push_back(
+                Option{MenuButton(renderer, button_image, button_text.render(spec.text, DARK_BROWN),
+                                  SDL2pp::Rect(BUTTON_X, y, BUTTON_W, BUTTON_H)),
+                       spec.action});
         y += BUTTON_H + BUTTON_SPACING;
     }
 }
 
-SDL2pp::Texture SettingsMenu::make_text(SDL2pp::Font& source_font, const std::string& text,
-                                        SDL_Color color) {
-    SDL2pp::Surface surface = source_font.RenderUTF8_Blended(text, color);
-    return SDL2pp::Texture(renderer, surface);
-}
-
-bool SettingsMenu::inside(const SDL2pp::Rect& area, int x, int y) {
-    return x >= area.x && x < area.x + area.w && y >= area.y && y < area.y + area.h;
-}
-
-int SettingsMenu::percent_at(const SDL2pp::Rect& track, int x) {
-    const int offset = std::clamp(x - track.x, 0, track.w);
-    return offset * MAX_PERCENT / track.w;
-}
-
 void SettingsMenu::open() {
     opened = true;
+    music.set_percent(audio.music_volume());
+    effects.set_percent(audio.effects_volume());
     int x = 0;
     int y = 0;
     SDL_GetMouseState(&x, &y);
@@ -120,11 +99,8 @@ void SettingsMenu::open() {
 
 void SettingsMenu::close() {
     opened = false;
-    dragged = Dragged::NONE;
-    for (Option& option: options) {
-        option.button.set_hovered(false);
-    }
-    SDL_SetCursor(SDL_GetDefaultCursor());
+    music.release();
+    effects.release();
 }
 
 bool SettingsMenu::is_open() const { return opened; }
@@ -156,76 +132,6 @@ SettingsMenu::Action SettingsMenu::handle_event(const SDL_Event& event) {
     return Action::NONE;
 }
 
-SettingsMenu::Action SettingsMenu::press(int x, int y) {
-    if (inside(music.bounds, x, y)) {
-        dragged = Dragged::MUSIC;
-        drag_to(x);
-        return Action::NONE;
-    }
-    if (inside(effects.bounds, x, y)) {
-        dragged = Dragged::EFFECTS;
-        drag_to(x);
-        return Action::NONE;
-    }
-    for (const Option& option: options) {
-        if (option.button.contains(x, y)) {
-            audio.play_click();
-            return option.action;
-        }
-    }
-    return Action::NONE;
-}
-
-void SettingsMenu::release() {
-    if (dragged == Dragged::EFFECTS) {
-        audio.play_click();
-    }
-    dragged = Dragged::NONE;
-}
-
-void SettingsMenu::drag_to(int x) {
-    switch (dragged) {
-        case Dragged::MUSIC:
-            audio.set_music_volume(percent_at(music.bounds, x));
-            break;
-        case Dragged::EFFECTS:
-            audio.set_effects_volume(percent_at(effects.bounds, x));
-            break;
-        case Dragged::NONE:
-            break;
-    }
-}
-
-void SettingsMenu::draw_slider(Slider& slider, int percent) {
-    const SDL2pp::Rect& area = slider.bounds;
-    const int track_y = area.y + (area.h - TRACK_H) / 2;
-
-    renderer.SetDrawColor(139, 69, 19, 255);
-    renderer.FillRect(SDL2pp::Rect(area.x - TRACK_BORDER, track_y - TRACK_BORDER,
-                                   area.w + 2 * TRACK_BORDER, TRACK_H + 2 * TRACK_BORDER));
-    renderer.SetDrawColor(86, 22, 12, 255);
-    renderer.FillRect(SDL2pp::Rect(area.x, track_y, area.w, TRACK_H));
-    renderer.SetDrawColor(179, 85, 0, 255);
-    renderer.FillRect(SDL2pp::Rect(area.x, track_y, area.w * percent / MAX_PERCENT, TRACK_H));
-
-    const int handle_x = area.x + area.w * percent / MAX_PERCENT - HANDLE_W / 2;
-    const int handle_y = area.y + (area.h - HANDLE_H) / 2;
-    renderer.SetDrawColor(86, 22, 12, 255);
-    renderer.FillRect(SDL2pp::Rect(handle_x - HANDLE_BORDER, handle_y - HANDLE_BORDER,
-                                   HANDLE_W + 2 * HANDLE_BORDER, HANDLE_H + 2 * HANDLE_BORDER));
-    renderer.SetDrawColor(233, 170, 68, 255);
-    renderer.FillRect(SDL2pp::Rect(handle_x, handle_y, HANDLE_W, HANDLE_H));
-
-    const int label_y = area.y - slider.label.GetHeight() - 6;
-    renderer.Copy(slider.label, SDL2pp::NullOpt,
-                  SDL2pp::Rect(area.x, label_y, slider.label.GetWidth(), slider.label.GetHeight()));
-
-    SDL2pp::Texture value = make_text(font, std::to_string(percent) + "%", TEXT_COLOR);
-    renderer.Copy(value, SDL2pp::NullOpt,
-                  SDL2pp::Rect(area.x + area.w - value.GetWidth(), label_y, value.GetWidth(),
-                               value.GetHeight()));
-}
-
 void SettingsMenu::draw() {
     renderer.SetDrawBlendMode(SDL_BLENDMODE_BLEND);
     panel.draw(SDL2pp::Rect(PANEL_X, PANEL_Y, PANEL_W, PANEL_H));
@@ -238,20 +144,56 @@ void SettingsMenu::draw() {
                   SDL2pp::Rect(frame_x + TITLE_PADDING_X, TITLE_Y + TITLE_PADDING_Y,
                                title.GetWidth(), title.GetHeight()));
 
-    draw_slider(music, audio.music_volume());
-    draw_slider(effects, audio.effects_volume());
+    music.draw();
+    effects.draw();
 
     for (Option& option: options) {
         option.button.draw();
     }
 }
 
+// private methods
+
 void SettingsMenu::update_hover(int x, int y) {
-    bool over_usable = inside(music.bounds, x, y) || inside(effects.bounds, x, y);
+    bool over_usable = music.contains(x, y) || effects.contains(x, y);
     for (Option& option: options) {
         const bool over = option.button.contains(x, y);
         option.button.set_hovered(over);
         over_usable = over_usable || over;
     }
     SDL_SetCursor(over_usable ? hand_cursor.get() : SDL_GetDefaultCursor());
+}
+
+SettingsMenu::Action SettingsMenu::press(int x, int y) {
+    if (music.press(x, y)) {
+        audio.set_music_volume(music.percent());
+        return Action::NONE;
+    }
+    if (effects.press(x, y)) {
+        audio.set_effects_volume(effects.percent());
+        return Action::NONE;
+    }
+    for (const Option& option: options) {
+        if (option.button.contains(x, y)) {
+            audio.play_click();
+            return option.action;
+        }
+    }
+    return Action::NONE;
+}
+
+void SettingsMenu::release() {
+    music.release();
+    if (effects.release()) {
+        audio.play_click();
+    }
+}
+
+void SettingsMenu::drag_to(int x) {
+    if (music.drag_to(x)) {
+        audio.set_music_volume(music.percent());
+    }
+    if (effects.drag_to(x)) {
+        audio.set_effects_volume(effects.percent());
+    }
 }

@@ -11,19 +11,18 @@
 #include "audio/audio_player.h"
 #include "game/ui/border_image.h"
 #include "game/ui/menu_button.h"
+#include "game/ui/slider.h"
+#include "game/ui/text_renderer.h"
 
+/*
+    Menú de configuración que se abre sobre la partida: contiene los componentes requeridos por el
+   enunciado.
+*/
 class SettingsMenu {
 public:
     enum class Action { NONE, RESUME, REQUEST_MULTIPLAYER_CODE, LEAVE_GAME };
 
 private:
-    enum class Dragged { NONE, MUSIC, EFFECTS };
-
-    struct Slider {
-        SDL2pp::Rect bounds;
-        SDL2pp::Texture label;
-    };
-
     struct Option {
         MenuButton button;
         Action action;
@@ -33,9 +32,9 @@ private:
 
     SDL2pp::Renderer& renderer;
     AudioPlayer& audio;
-    SDL2pp::Font title_font;
-    SDL2pp::Font font;
-    SDL2pp::Font button_font;
+    TextRenderer title_text;
+    TextRenderer body_text;
+    TextRenderer button_text;
     BorderImage panel;
     SDL2pp::Texture button_image;
     BorderImage title_frame;
@@ -43,18 +42,13 @@ private:
     Slider music;
     Slider effects;
     std::vector<Option> options;
-    Dragged dragged;
     bool opened;
     CursorPtr hand_cursor;
 
-    SDL2pp::Texture make_text(SDL2pp::Font& source_font, const std::string& text, SDL_Color color);
-    static bool inside(const SDL2pp::Rect& area, int x, int y);
-    static int percent_at(const SDL2pp::Rect& track, int x);
+    void update_hover(int x, int y);
     Action press(int x, int y);
     void release();
     void drag_to(int x);
-    void draw_slider(Slider& slider, int percent);
-    void update_hover(int x, int y);
 
 public:
     SettingsMenu(SDL2pp::Renderer& renderer, AudioPlayer& audio);
@@ -64,6 +58,7 @@ public:
     bool is_open() const;
     Action handle_event(const SDL_Event& event);
     void draw();
+
     SettingsMenu(const SettingsMenu&) = delete;
     SettingsMenu& operator=(const SettingsMenu&) = delete;
 };
