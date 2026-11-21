@@ -4,7 +4,10 @@ target_sources(taller_server_lib
     games_monitor.cpp
     game.cpp
     map_catalog.cpp
+    placed_decoration.cpp
+
     world.cpp
+
 
 
     PUBLIC

@@ -14,6 +14,8 @@ Plant::Plant(const CropData& crop, const CropType& type): crop(crop), type(type)
 
 int Plant::get_lost_water() const { return lost_water; }
 
+CropType Plant::get_type() const { return type; }
+
 int Plant::calculate_open_windows(int day_minutes_elapsed) const {
 
     if (crop.water_per_day <= 0) {

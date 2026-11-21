@@ -1,20 +1,5 @@
 #include "game.h"
 
-#include <algorithm>
-#include <chrono>
-#include <cstdint>
-#include <memory>
-#include <mutex>
-#include <thread>
-#include <utility>
-
-#include "../../common/constants.h"
-#include "entity/player/zone_location.h"
-#include "inventory/inventory.h"
-#include "map/zone.h"
-
-#include "game_result.h"
-
 Game::Game(const std::string& name, const uint8_t size, const GameMap& game_map,
            RuntimeMap&& run_map):
         receiver(std::make_shared<Queue<std::shared_ptr<Command>>>()),
@@ -82,7 +67,7 @@ void Game::send_zone_info(const ZoneLocation& location, ClientQueue queue) {
 }
 
 void Game::send_zone_state(const ZoneLocation& location, ClientQueue queue) {
-    auto&& info_run_tiles = world.get_runtime_zone(location.zone, location.subzone);
+    auto&& info_run_tiles = world.get_runtime_zone(location.zone, location.subzone, minute_of_day);
     auto info_state = ServerOp::ZoneStateDTO(std::move(info_run_tiles));
 
     queue->push(ServerOp::ServerMessage(std::move(info_state)));
@@ -233,4 +218,8 @@ void Game::run() {
         std::this_thread::sleep_until(next);
     }
     receiver->close();
+}
+
+Game::~Game() {
+    // to do
 }

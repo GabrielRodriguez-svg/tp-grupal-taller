@@ -46,8 +46,9 @@ void Receiver::lobby_operation(const LobbyOperation& oper) {
             auto body = protocol.recv_create_request();
 
             auto appear = Appearance(body.appearance.accessory, body.appearance.hat,
-                                     body.appearance.hairstyle, body.appearance.shirt,
-                                     body.appearance.pants);
+                                     body.appearance.hairstyle, body.appearance.hair_color,
+                                     body.appearance.shirt, body.appearance.pants,
+                                     body.appearance.pants_color);
 
             auto req = CreateRequirements(body.character_name, body.game_name, body.map_id,
                                           std::move(appear));
@@ -65,8 +66,9 @@ void Receiver::lobby_operation(const LobbyOperation& oper) {
             auto body = protocol.recv_join_request();
 
             auto appear = Appearance(body.appearance.accessory, body.appearance.hat,
-                                     body.appearance.hairstyle, body.appearance.shirt,
-                                     body.appearance.pants);
+                                     body.appearance.hairstyle, body.appearance.hair_color,
+                                     body.appearance.shirt, body.appearance.pants,
+                                     body.appearance.pants_color);
 
             auto req = JoinRequirements(body.character_name, body.code, std::move(appear));
 

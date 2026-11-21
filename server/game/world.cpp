@@ -117,7 +117,7 @@ ActionResultGame World::water_plant(const ZoneType& zone, const TilePosition& po
         return ActionResultGame::INVALID_TARGET;
     }
 
-    if (!dynamic_zone.needs_water(position)) {
+    if (!dynamic_zone.needs_water(position, now)) {
         return ActionResultGame::NOT_READY;
     }
 
@@ -150,7 +150,7 @@ std::pair<ActionResultGame, std::unique_ptr<Crop>> World::harvest(const ZoneType
     }
 
     ActionResultGame act = ActionResultGame::OK;
-    auto&& ptr = dynamic_zone.harvest(position);
+    auto&& ptr = dynamic_zone.harvest(position, now);
 
     if (ptr == nullptr) {
         act = ActionResultGame::NOT_READY;

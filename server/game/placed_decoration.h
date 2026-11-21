@@ -10,11 +10,7 @@ private:
 public:
     explicit PlacedDecoration(const PlacedDecorationType& type);
 
-
     PlacedDecorationType get_type() const;
-
-    // realiza el callback
-    void action();
 };
 
 #endif  // __PLACED_DECORATION_H__

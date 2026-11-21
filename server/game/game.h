@@ -1,15 +1,19 @@
 #ifndef __GAME_H__
 #define __GAME_H__
 
+#include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <map>
 #include <memory>
 #include <mutex>
 #include <optional>
 #include <string>
+#include <thread>
 #include <utility>
 
+#include "../../common/constants.h"
 #include "../../common/protocol/game/game_operations.h"
 #include "../../common/protocol/game/server_to_client/server_msg.h"
 #include "../../common/queue.h"
@@ -18,6 +22,7 @@
 #include "entity/player/appearance.h"
 #include "entity/player/player.h"
 #include "entity/player/zone_location.h"
+#include "inventory/inventory.h"
 #include "map/game_map.h"
 #include "map/runtime/runtime_map.h"
 

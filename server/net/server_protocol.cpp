@@ -11,12 +11,25 @@ LOBBY OPERATION SECTION
 
 AppearanceDTO ServerProtocol::recv_appearance_dto() {
     auto hairstyle = static_cast<HairID>(recv_uint8_t());
+
+    auto red_h = recv_uint8_t();
+    auto green_h = recv_uint8_t();
+    auto blue_h = recv_uint8_t();
+    auto hair_color = Color{.red = red_h, .green = green_h, .blue = blue_h};
+
     auto accessory = static_cast<AccessoryID>(recv_uint8_t());
     auto hat = static_cast<HatID>(recv_uint8_t());
+
     auto pants = static_cast<PantsID>(recv_uint8_t());
+
+    auto red_p = recv_uint8_t();
+    auto green_p = recv_uint8_t();
+    auto blue_p = recv_uint8_t();
+    auto pants_color = Color{.red = red_p, .green = green_p, .blue = blue_p};
+
     auto shirt = static_cast<ShirtID>(recv_uint8_t());
 
-    return AppearanceDTO(hairstyle, accessory, hat, pants, shirt);
+    return AppearanceDTO(hairstyle, hair_color, accessory, hat, pants, pants_color, shirt);
 }
 
 std::optional<LobbyOperation> ServerProtocol::recv_lobby_operation() {

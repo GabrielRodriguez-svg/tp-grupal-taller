@@ -93,12 +93,12 @@ public:
     // recibida por parámetro necesita agua
     // pre-condicion:
     // * El tile correspondiente al position debe tener una planta
-    bool needs_water(const TilePosition& position) const;
+    bool needs_water(const TilePosition& position, int now) const;
 
     // cosecha la planta ubicada en la posición del tile
     // pre-condicion:
     // * debe haber una planta ubicada en la posición que le corresponde al tile
-    std::unique_ptr<Crop> harvest(const TilePosition& position);
+    std::unique_ptr<Crop> harvest(const TilePosition& position, int now);
 
     // avanza el día (actualiza las plantas si es que las tiene la zona)
     void advance_day();

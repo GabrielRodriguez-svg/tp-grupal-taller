@@ -64,11 +64,25 @@ void RuntimeZone::water_plant(const TilePosition& position, int now) {
     }
 }
 
-std::unique_ptr<Crop> RuntimeZone::harvest(const TilePosition& position) {
+bool RuntimeZone::needs_water(const TilePosition& position, int now) const {
+
+    auto& tile_ = runtime_subzones.at(0).get_tile(position);
+
+    if (const auto* plant = std::get_if<Plant>(&tile_.content)) {
+        return plant->needs_water(now);
+    }
+
+    // si no tiene planta, retorna false; pero dado que es poco probable
+    // ya que se recibe una posicion con una planta válida, entonces es para llenar el caso
+    return false;
+}
+
+
+std::unique_ptr<Crop> RuntimeZone::harvest(const TilePosition& position, int now) {
     auto& tile_ = runtime_subzones.at(0).get_tile(position);
 
     if (auto* plant = std::get_if<Plant>(&tile_.content)) {
-        return plant->harvest();
+        return plant->harvest(now, 100);  // cambiar por suerte válida
     }
 
     // este caso es poco probable que pase, ya que la pre-condición

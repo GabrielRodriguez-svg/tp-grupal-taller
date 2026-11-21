@@ -22,14 +22,17 @@ std::vector<const SubZone*> Zone::get_all_subzones() const {
     return all_subzones;
 }
 
-const Tile& Zone::get_tile(const SubzoneID& id, const LayerType layer_type, const uint32_t x,
-                           const uint32_t y) const {
-    return subzones.at(id).get_layer(layer_type).get_tile(x, y, dimensions.get_width());
+bool Zone::is_in_range(const uint16_t x, const uint16_t y) const {
+    return x < dimensions.get_width() && y < dimensions.get_height();
 }
-
 
 std::vector<LayerInfo> Zone::get_all_tiles() const { return get_all_tiles(0); }
 
 std::vector<LayerInfo> Zone::get_all_tiles(const SubzoneID& subzone) const {
     return subzones.at(subzone).get_all_layers_with_tiles();
+}
+
+const Tile& Zone::get_tile(const SubzoneID& id, const LayerType layer_type, const uint32_t x,
+                           const uint32_t y) const {
+    return subzones.at(id).get_layer(layer_type).get_tile(x, y, dimensions.get_width());
 }

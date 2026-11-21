@@ -77,7 +77,7 @@ std::vector<Plant*> RuntimeSubzone::get_all_plants() {
     // todas las plantas de la zona (si es que tiene)
     std::vector<Plant*> all_plants{};
 
-    for (const auto& [pos, info]: runtime_content) {
+    for (auto& [pos, info]: runtime_content) {
         if (auto* plant = std::get_if<Plant>(&info.content)) {
             all_plants.emplace_back(plant);
         }

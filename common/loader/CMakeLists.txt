@@ -3,7 +3,7 @@ target_sources(taller_common
     json_manager.cpp
     map_loader.cpp
     trigger_target.cpp
-    zone_loader.h
+    zone_loader.cpp
 
     PUBLIC
     file_error.h
