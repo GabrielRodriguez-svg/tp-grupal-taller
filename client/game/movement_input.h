@@ -6,7 +6,7 @@
 
 #include <SDL2/SDL.h>
 
-#include "game/direction.h"
+#include "common/protocol/game/direction.h"
 
 /*
     Traduce las teclas de movimiento apretadas en la dirección que quiere el jugador: gana la

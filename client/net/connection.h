@@ -5,22 +5,22 @@
 #include <string>
 #include <vector>
 
+#include "common/protocol/game/server_to_client/server_msg.h"
 #include "common/queue.h"
-#include "common/request.h"
-#include "common/snapshot.h"
 #include "net/client_protocol.h"
+#include "net/client_request.h"
 #include "net/receiver.h"
 #include "net/sender.h"
 
 /*
     Conexión con el servidor. Se divide en dos fases:
     1. lobby: el hilo principal habla directamente con el servidor. (sincrónico)
-    2. game: dos hilos, uno recibe snapshots y el otro envía requests. (asincrónico)
+    2. game: dos hilos, uno recibe mensajes del servidor y el otro envía requests. (asincrónico)
 */
 class Connection {
 private:
-    Queue<Snapshot> snapshot_queue;
-    Queue<Request> request_queue;
+    Queue<ServerOp::ServerMessage> message_queue;
+    Queue<ClientRequest> request_queue;
     ClientProtocol protocol;
     Receiver receiver;
     Sender sender;
@@ -40,8 +40,8 @@ public:
     std::vector<MapInfo> list_maps();
     LobbyStatus join_game(const JoinRequestDTO& request, GameID& game_id);
     LobbyStatus check_code(const std::string& code);
-    void send_request(const Request& request);
-    std::optional<Snapshot> recv_snapshot();
+    void send_request(const ClientRequest& request);
+    std::optional<ServerOp::ServerMessage> recv_message();
 
     Connection(const Connection&) = delete;
     Connection& operator=(const Connection&) = delete;

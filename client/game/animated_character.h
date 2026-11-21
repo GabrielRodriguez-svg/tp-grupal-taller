@@ -6,7 +6,7 @@
 
 #include <SDL2pp/SDL2pp.hh>
 
-#include "game/direction.h"
+#include "common/protocol/game/direction.h"
 
 class AnimatedCharacter {
 private:

@@ -5,10 +5,10 @@
 #include <vector>
 
 Connection::Connection(Socket&& skt):
-        snapshot_queue(),
+        message_queue(),
         request_queue(),
         protocol(std::move(skt)),
-        receiver(protocol, snapshot_queue),
+        receiver(protocol, message_queue),
         sender(protocol, request_queue),
         started(false) {}
 
@@ -50,14 +50,14 @@ LobbyStatus Connection::check_code(const std::string& code) {
     return protocol.check_code(code);
 }
 
-void Connection::send_request(const Request& request) { request_queue.push(request); }
+void Connection::send_request(const ClientRequest& request) { request_queue.push(request); }
 
-std::optional<Snapshot> Connection::recv_snapshot() {
-    Snapshot snapshot;
-    if (!snapshot_queue.try_pop(snapshot)) {
+std::optional<ServerOp::ServerMessage> Connection::recv_message() {
+    ServerOp::ServerMessage message{ServerOp::ZoneStateDTO(std::vector<TileRuntimeInfo>{})};
+    if (!message_queue.try_pop(message)) {
         return std::nullopt;
     }
-    return snapshot;
+    return message;
 }
 
 // private methods

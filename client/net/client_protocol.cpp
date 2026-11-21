@@ -93,12 +93,12 @@ LobbyStatus ClientProtocol::check_code(const std::string& code) {
     return recv_status();
 }
 
-void ClientProtocol::send_request(const Request&) {
+void ClientProtocol::send_request(const ClientRequest&) {
     // TODO(game): serializar el request cuando este definido el protocolo del juego
     throw std::logic_error("ClientProtocol::send_request sin implementar");
 }
 
-Snapshot ClientProtocol::recv_snapshot() {
-    // TODO(game): leer el snapshot cuando este definido el protocolo del juego
-    throw std::logic_error("ClientProtocol::recv_snapshot sin implementar");
+ServerOp::ServerMessage ClientProtocol::recv_message() {
+    // TODO(game): leer ZONE_INFO / ZONE_STATE cuando conectemos el juego
+    throw std::logic_error("ClientProtocol::recv_message sin implementar");
 }

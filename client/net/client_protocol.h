@@ -10,12 +10,12 @@
 #include "common/protocol.h"
 #include "common/protocol/appearance_dto.h"
 #include "common/protocol/create_request.h"
+#include "common/protocol/game/server_to_client/server_msg.h"
 #include "common/protocol/join_request.h"
 #include "common/protocol/lobby_protocol.h"
 #include "common/protocol/resume_request.h"
-#include "common/request.h"
-#include "common/snapshot.h"
 #include "lobby/model/game_info.h"
+#include "net/client_request.h"
 
 class ClientProtocol: public SVYProtocol {
 private:
@@ -35,8 +35,8 @@ public:
     LobbyStatus check_code(const std::string& code);
 
     // game operations
-    void send_request(const Request& request);
-    Snapshot recv_snapshot();
+    void send_request(const ClientRequest& request);
+    ServerOp::ServerMessage recv_message();
 };
 
 #endif  // CLIENT_PROTOCOL_H_
