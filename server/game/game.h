@@ -9,6 +9,7 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <random>
 #include <string>
 #include <thread>
 #include <utility>
@@ -19,6 +20,8 @@
 #include "../../common/queue.h"
 #include "../../common/thread.h"
 #include "../commands/command.h"
+#include "entity/entity.h"
+#include "entity/entity_id_generator.h"
 #include "entity/player/appearance.h"
 #include "entity/player/player.h"
 #include "entity/player/zone_location.h"
@@ -38,6 +41,8 @@ using Client = std::pair<ClientQueue, Player>;
 
 using Players = std::map<std::string, Client>;
 
+using Entities = std::map<EntityID, Entity*>;
+
 // shared ya que muchos clientes pueden apuntar a la misma queue
 using GameQueue = std::shared_ptr<Queue<std::shared_ptr<Command>>>;
 
@@ -51,10 +56,13 @@ private:
     std::atomic<uint64_t> total_ticks{0};
     std::atomic<int> minute_of_day{0};
     std::atomic<int> day_counting{1};
+    std::mt19937 seed{std::random_device{}()};
 
+
+    EntityIDGenerator id_generator;
     World world;
-
     Players players;
+    Entities all_entities;
 
     const std::string name;
     const uint8_t max_size = MAX_SIZE_GAME;  // esto puede cambiarse igualmente

@@ -1,8 +1,8 @@
 #ifndef __ZONE_LOCATION_H__
 #define __ZONE_LOCATION_H__
 
-#include "../../../../common/constants.h"
-#include "../../../../common/map/zone_type.h"
+#include "../../../common/constants.h"
+#include "../../../common/map/zone_type.h"
 
 struct ZoneLocation {
     ZoneType zone;

@@ -34,4 +34,15 @@ constexpr int TICKS_PER_GAME_MINUTE = TICKS_PER_DAY / DAY_LENGTH_MINUTES;
 constexpr int GROWTH_STAGES = 6;  // las etapas de crecimiento de las plantas que representan los
                                   // sprites desde semilla hasta lista
 
+
+constexpr uint8_t COW_DAYS_TO_PRODUCT = 2;
+constexpr uint8_t CHICKEN_DAYS_TO_PRODUCT = 1;
+
+constexpr uint32_t SPIKES_TRAP_ACTIVE_TIME = 1 * TICKS_PER_SECOND; /* medido en segundos por tick */
+constexpr uint32_t SPIKES_TRAP_INACTIVE_TIME = 3 * TICKS_PER_SECOND; /* medido en segundos */
+
+constexpr uint32_t FLAMETHROWER_ACTIVE_TIME = 2 * TICKS_PER_SECOND;   /* medido en segundos */
+constexpr uint32_t FLAMETHROWER_INACTIVE_TIME = 4 * TICKS_PER_SECOND; /* medido en segundos */
+
+
 #endif  // __CONSTANTS_H__

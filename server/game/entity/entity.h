@@ -1,9 +1,59 @@
 #ifndef __ENTITY_H__
 #define __ENTITY_H__
 
+#include <cstdint>
+#include <utility>
+
+#include "../../../common/entity/entity_kind.h"
+#include "../../../common/entity/entity_state.h"
+#include "../../../common/protocol/game/direction.h"
+#include "../map/tile_position.h"
+#include "../map/zone_location.h"
+
+#include "position.h"
+
+using EntityID = uint16_t;
+
 class Entity {
+protected:
+    ZoneLocation location;
+    EntityID id;
+    Position position;
+    Direction direction;
+    EntityState state;
+
 public:
-    virtual void update();
+    Entity(ZoneLocation&& location, EntityID id, Position&& position, Direction direction,
+           EntityState state);
+
+    EntityID get_id() const;
+
+    const Position& get_position() const;
+
+    TilePosition get_tile_position() const;
+
+    ZoneLocation get_location() const;
+
+    Direction get_direction() const;
+
+    EntityState get_state() const;
+
+    void set_new_state(EntityState state);
+
+    void set_position(Position&& position);
+
+    void set_direction(Direction direction);
+
+    // vacío, no hace nada. Si update se necesita, entonces se reescribe en la clase heredada
+    virtual void update(uint32_t dt) {}
+
+    virtual EntityKind get_kind() const = 0;
+
+    virtual uint8_t get_subtype() const = 0;
+
+    virtual uint8_t flags() const = 0;
+
+    virtual ~Entity() = 0;
 };
 
 #endif  // __ENTITY_H__
