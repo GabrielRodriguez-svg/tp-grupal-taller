@@ -1,13 +1,13 @@
 #include "trigger_target.h"
 
-TriggerTarget::TriggerTarget(const ZoneType& zone, const SubzoneID& subzone, const uint32_t x_pos,
-                             const uint32_t y_pos):
-        zone(zone), subzone(subzone), pos(x_pos, y_pos) {}
+TriggerTarget::TriggerTarget(const ZoneType& zone, const SubzoneID& subzone,
+                             TilePosition&& position):
+        zone(zone), subzone(subzone), pos(std::move(position)) {}
 
 ZoneType TriggerTarget::get_zone() const { return zone; }
 
 SubzoneID TriggerTarget::get_subzone() const { return subzone; }
 
-uint32_t TriggerTarget::get_x() const { return pos.get_x(); }
+uint16_t TriggerTarget::get_x() const { return pos.get_x(); }
 
-uint32_t TriggerTarget::get_y() const { return pos.get_y(); }
+uint16_t TriggerTarget::get_y() const { return pos.get_y(); }

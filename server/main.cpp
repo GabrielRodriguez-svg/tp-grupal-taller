@@ -2,7 +2,7 @@
 #include <exception>
 #include <iostream>
 
-#include "server.h"
+#include "./net/server.h"
 
 static constexpr int EXPECTED_ARGUMENTS = 2;
 static constexpr int IDX_PROGRAM = 0;

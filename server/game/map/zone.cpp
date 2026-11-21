@@ -1,0 +1,38 @@
+#include "zone.h"
+
+Zone::Zone(const ZoneType type, std::map<SubzoneID, SubZone>&& subzones, const uint32_t width,
+           const uint32_t height):
+        type(type), dimensions(width, height), subzones(std::move(subzones)) {}
+
+ZoneType Zone::get_type() const { return type; }
+
+const Dimension& Zone::get_dimensions() const { return dimensions; }
+
+const SubZone& Zone::get_subzone(const SubzoneID& subzone_id) const {
+    return subzones.at(subzone_id);
+}
+
+std::vector<const SubZone*> Zone::get_all_subzones() const {
+    std::vector<const SubZone*> all_subzones{};
+
+    for (const auto& [id, subzone]: subzones) {
+        all_subzones.emplace_back(&subzone);
+    }
+
+    return all_subzones;
+}
+
+bool Zone::is_in_range(const uint16_t x, const uint16_t y) const {
+    return x < dimensions.get_width() && y < dimensions.get_height();
+}
+
+std::vector<LayerInfo> Zone::get_all_tiles() const { return get_all_tiles(0); }
+
+std::vector<LayerInfo> Zone::get_all_tiles(const SubzoneID& subzone) const {
+    return subzones.at(subzone).get_all_layers_with_tiles();
+}
+
+const Tile& Zone::get_tile(const SubzoneID& id, const LayerType layer_type, const uint32_t x,
+                           const uint32_t y) const {
+    return subzones.at(id).get_layer(layer_type).get_tile(x, y, dimensions.get_width());
+}

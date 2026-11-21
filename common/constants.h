@@ -8,6 +8,8 @@
 
 using UserID = uint16_t;
 using GameID = uint16_t;
+using SubzoneID = uint8_t;
+using MapID = uint8_t;
 
 constexpr int MAX_PLAYERS = 4;
 
@@ -29,5 +31,7 @@ constexpr int TICKS_PER_DAY = REAL_DAY_SECONDS * TICKS_PER_SECOND;
 static_assert(TICKS_PER_DAY % DAY_LENGTH_MINUTES == 0);
 constexpr int TICKS_PER_GAME_MINUTE = TICKS_PER_DAY / DAY_LENGTH_MINUTES;
 
+constexpr int GROWTH_STAGES = 6;  // las etapas de crecimiento de las plantas que representan los
+                                  // sprites desde semilla hasta lista
 
 #endif  // __CONSTANTS_H__

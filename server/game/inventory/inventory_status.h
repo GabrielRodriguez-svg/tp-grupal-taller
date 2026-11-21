@@ -1,0 +1,18 @@
+#ifndef __INVENTORY_STATUS_H__
+#define __INVENTORY_STATUS_H__
+
+enum class InventoryResponse {
+    OK,
+    FULL_INVENTORY,
+    FULL_SLOT,
+    ITEM_NO_INVENTORY,
+    REPEATED_TOOL,
+    TOOL_CANNOT_BE_DROPPED,
+    SLOT_OCUPPIED,
+    INVALID_SLOT,
+    INVALID_AMOUNT,
+    INVALID_ITEM,
+    INSUFFICIENT_AMOUNT
+};
+
+#endif  // __INVENTORY_STATUS_H__

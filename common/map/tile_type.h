@@ -38,6 +38,12 @@ enum class TileType : uint8_t {
 
     // objects
 
+    FLOWERS,
+    ROCK,
+    STUMP,
+    SIGN,
+    LAMP,
+
     COUNT  // para recorrer el enum en tests
 };
 

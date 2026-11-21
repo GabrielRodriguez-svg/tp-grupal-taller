@@ -12,7 +12,7 @@ void SVYProtocol::send_uint16_t(const uint16_t value) {
 }
 
 uint8_t SVYProtocol::recv_uint8_t() {
-    uint8_t value;  // no importa el valor del network, pues es solo 1 byte
+    uint8_t value;
     auto res = skt.recvall(&value, sizeof(value));
     throw_if_is_necesary(res);
     return value;

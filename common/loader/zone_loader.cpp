@@ -17,8 +17,8 @@ std::vector<Tile> ZoneLoader::obtain_tiles(const json& j) {
     return tiles;
 }
 
-std::map<Position, TriggerTarget> ZoneLoader::obtain_triggers(const json& j) {
-    std::map<Position, TriggerTarget> triggers{};
+std::map<TilePosition, TriggerTarget> ZoneLoader::obtain_triggers(const json& j) {
+    std::map<TilePosition, TriggerTarget> triggers{};
 
     for (const auto& trigger_json: j.at(triggers_json_key)) {
         const auto& x = static_cast<uint32_t>(trigger_json.at(x_json_key));
@@ -30,8 +30,8 @@ std::map<Position, TriggerTarget> ZoneLoader::obtain_triggers(const json& j) {
         const auto& x_target = static_cast<uint32_t>(to_json.at(x_json_key));
         const auto& y_target = static_cast<uint32_t>(to_json.at(y_json_key));
 
-        triggers.insert_or_assign(Position(x, y),
-                                  TriggerTarget(zone_target, subzone_target, x_target, y_target));
+        triggers.emplace(TilePosition(x, y), TriggerTarget(zone_target, subzone_target,
+                                                           TilePosition(x_target, y_target)));
     }
 
     return triggers;
@@ -78,11 +78,9 @@ std::optional<Zone> ZoneLoader::load_zone_from_path(const filesystem::path& zone
 
         std::map<SubzoneID, SubZone> subzones_for_zone{};
 
-        const auto& id = static_cast<std::string>(json_zone.at(id_json_key));
         const auto& type_zone = static_cast<ZoneType>(json_zone.at(type_json_key));
         const auto& width = static_cast<uint32_t>(json_zone.at(width_json_key));
         const auto& height = static_cast<uint32_t>(json_zone.at(height_json_key));
-        const auto& tile_size = static_cast<uint8_t>(json_zone.at(tile_size_json_key));
 
         for (const auto& subzone_json: json_zone.at(subzones_json_key)) {
 
