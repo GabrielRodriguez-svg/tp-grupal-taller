@@ -26,6 +26,9 @@ private:
     int water_delay =
             0;  // el tiempo que se tardó en regar a la planta una vez que necesitaba riego
     std::optional<int> ready_since;
+    bool finished = false;
+    bool harvested_today = false;   // se cosechó en el dia actual
+                                    // sirve para el regrow de la frutilla
 
     int calculate_open_windows(int day_minutes_elapsed) const;
 
@@ -55,6 +58,8 @@ public:
     double water_factor() const;
 
     std::unique_ptr<Crop> harvest(int now, double luck, const QualityRules& rules = QualityRules{});
+
+    bool is_finished() const;
 };
 
 #endif  // __PLANT_H__
