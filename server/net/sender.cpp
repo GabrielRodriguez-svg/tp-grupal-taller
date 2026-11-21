@@ -5,10 +5,12 @@ Sender::Sender(ServerProtocol& protocol, ClientQueue client_queue):
 
 
 void Sender::run() {
+    MessageSerializer serializer(protocol);
     while (should_keep_running()) {
         try {
-            // auto snp = client_queue->pop();  // bloqueado hasta que reciba estados
-            // protocol.send_snapshot(snp);     // puede fallar si el socket estaba cerrado
+            auto msg = client_queue->pop();       // bloqueado hasta que reciba estados
+            std::visit(serializer, msg.message);  // manda el mensaje por el serializer con el visit
+
         } catch (const ClosedQueue& cq) {  // nos cerraron la queue (probablemente el handler)
             stop();
             break;

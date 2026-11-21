@@ -1,24 +1,25 @@
 #include "game.h"
 
-#include <chrono>
-#include <cstdint>
-#include <memory>
-#include <mutex>
-#include <thread>
-#include <utility>
-
-#include "../../common/constants.h"
-
-#include "appearance.h"
-#include "game_result.h"
-
-Game::Game(const std::string& name, const uint8_t size, const GameMap& game_map):
+Game::Game(const std::string& name, const uint8_t size, const GameMap& game_map,
+           RuntimeMap&& run_map):
         receiver(std::make_shared<Queue<std::shared_ptr<Command>>>()),
         name(name),
         max_size(size),
-        game_map(game_map) {}
+        world(game_map, std::move(run_map)) {}
 
-Game::~Game() {}
+
+/*
+
+    Private
+
+*/
+
+
+Inventory Game::make_default_inventory() {
+    auto&& inventory = Inventory();
+    // to do --> agregar las 4 herramientas
+    return inventory;
+}
 
 void Game::advance_clock() {
 
@@ -46,10 +47,9 @@ void Game::process_commands() {
 
 void Game::send_snapshots() {
 
-    for (auto& pair: players) {
-        auto& queue = pair.second.first;
+    for (const auto& pair: players) {
         try {
-            queue->push(Snapshot());
+            // to do; send snapshot
         } catch (const ClosedQueue&) {
             // si se ejecuta push en la cola de un cliente cerrado que todavia no fue removido, este
             // lanza closed queue
@@ -57,26 +57,49 @@ void Game::send_snapshots() {
     }
 }
 
+void Game::send_zone_info(const ZoneLocation& location, ClientQueue queue) {
+    auto layers = world.get_static_zone(location.zone, location.subzone);
+    auto& zone_dimensions = world.get_zone_dimensions(location.zone);
+    auto info_zone =
+            ServerOp::ZoneInfoDTO(location.zone, location.subzone, zone_dimensions.get_width(),
+                                  zone_dimensions.get_height(), std::move(layers));
+    queue->push(ServerOp::ServerMessage(std::move(info_zone)));
+}
+
+void Game::send_zone_state(const ZoneLocation& location, ClientQueue queue) {
+    auto&& info_run_tiles = world.get_runtime_zone(location.zone, location.subzone, minute_of_day);
+    auto info_state = ServerOp::ZoneStateDTO(std::move(info_run_tiles));
+
+    queue->push(ServerOp::ServerMessage(std::move(info_state)));
+}
+
+void Game::send_first_join(const Player& player, ClientQueue queue) {
+    auto& actual_location = player.get_actual_location();
+    send_zone_info(actual_location, queue);
+    send_zone_state(actual_location, queue);
+}
+
+
+/*
+
+    Public
+
+*/
+
 const std::string& Game::get_name() const { return name; }
 
 uint8_t Game::get_max() const { return max_size; }
 
-uint8_t Game::get_active() const {
-    std::lock_guard<std::mutex> lock(mutex);
-    return players.size();
-}
-
-bool Game::have_code() const { return code.has_value(); }
-
 uint64_t Game::get_ticks() const { return total_ticks.load(); }
+
+std::string Game::get_code() const { return code.value(); }
 
 int Game::get_minute_of_day() const { return minute_of_day.load(); }
 
 int Game::get_day_counting() const { return day_counting.load(); }
 
-void Game::update_player(const std::string& name, const Player& player) {
-    all_players.insert_or_assign(name, player);
-}
+bool Game::have_code() const { return code.has_value(); }
+
 
 AddPlayerResult Game::add_player(const std::string& name, ClientQueue client_queue,
                                  Appearance&& appearance) {
@@ -85,64 +108,79 @@ AddPlayerResult Game::add_player(const std::string& name, ClientQueue client_que
     if (should_keep_running()) {
 
         // verificamos que no esté lleno
-        if (all_players.size() >= max_size) {
+        if (players.size() >= max_size) {
             return AddPlayerResult::GAME_FULL;
         }
 
-        const auto& player = all_players.find(name);
-        if (player != all_players.end()) {  // ya hay uno con su nombre / no es válido
+        const auto& player = players.find(name);
+        if (player != players.end()) {  // ya hay uno con su nombre / no es válido
             return AddPlayerResult::NAME_TAKEN;
         } else {  // es jugador nuevo y es válido
 
-            players.insert({name, std::make_pair(client_queue,
-                                                 Player(0, 0, std::move(appearance), name))});
-            all_players.insert({name, Player(0, 0, std::move(appearance), name)});
+            auto default_inventory = make_default_inventory();
 
+            auto new_player = Player(Position(0, 0), std::move(appearance),
+                                     ZoneLocation{.zone = ZoneType::FARM, .subzone = 0}, name, 100,
+                                     std::move(default_inventory));
+
+            send_first_join(new_player, client_queue);
+
+            players.emplace(name, std::make_pair(client_queue, std::move(new_player)));
             return AddPlayerResult::OK;
         }
     }
     return AddPlayerResult::ERROR;
 }
 
-bool Game::is_multiplayer() const { return code.has_value(); }
-
-std::optional<std::string> Game::get_code() const { return code; }
-
 ReconnectPlayerResult Game::reconnect_player(const std::string& name, ClientQueue client_queue) {
     std::lock_guard<std::mutex> lock(mutex);
 
     if (should_keep_running()) {
 
-        // ya está conectado;
-        auto cant = players.count(name);
-        if (cant != 0) {
-            return ReconnectPlayerResult::ALREADY_CONNECTED;
-        }
-
-        const auto& player = all_players.find(name);
-        if (player == all_players.end()) {  // no existe el jugador
+        const auto& pair = players.find(name);
+        if (pair == players.end()) {  // no existe el jugador
             return ReconnectPlayerResult::PLAYER_NOT_FOUND;
+        } else if (pair->second.second.connected()) {
+            return ReconnectPlayerResult::ALREADY_CONNECTED;
         } else {
-            players.insert_or_assign(name, std::make_pair(client_queue, player->second));
+            auto& player = pair->second.second;
+            auto& queue = pair->second.first;
+
+            // lo reconectamos
+            player.connect();
+            queue = client_queue;
+
+            // se manda al entrar al juego, antes de las snapshots
+            send_first_join(player, queue);
             return ReconnectPlayerResult::OK;
         }
     }
     return ReconnectPlayerResult::ERROR;
 }
 
-uint8_t Game::disconnect_player(const std::string& name) {
+void Game::disconnect_player(const std::string& name) {
     std::lock_guard<std::mutex> lock(mutex);
 
-    auto player = players.find(name);
+    const auto& pair = players.find(name);
 
-    if (player != players.end()) {
-        player->second.first.reset();  // se borra el puntero de la cola
+    if (pair != players.end()) {
+        auto& player = pair->second.second;
+        auto& queue = pair->second.first;
 
-        update_player(name, player->second.second);
-        players.erase(name);
+        player.disconnect();
+        queue.reset();
     }
+}
 
+uint8_t Game::get_joined_players() const {
+    std::lock_guard<std::mutex> lock(mutex);
     return players.size();
+}
+
+bool Game::no_players_connected() {
+    std::lock_guard<std::mutex> lock(mutex);
+    return std::any_of(players.begin(), players.end(),
+                       [](const auto& pair) { return pair.second.second.connected(); });
 }
 
 GameQueue Game::get_game_queue() const { return receiver; }
@@ -164,8 +202,7 @@ void Game::run() {
     while (should_keep_running()) {
         bool empty = false;
         {
-            std::lock_guard<std::mutex> lock(mutex);
-            empty = players.empty();
+            empty = no_players_connected();
             if (empty) {
                 stop();
             }
@@ -181,4 +218,8 @@ void Game::run() {
         std::this_thread::sleep_until(next);
     }
     receiver->close();
+}
+
+Game::~Game() {
+    // to do
 }

@@ -1,8 +1,20 @@
 #include "plant.h"
 
-Plant::Plant(const CropData& crop): crop(crop) {}
+#include <memory>
+#include <optional>
+
+#include "crop_data.h"
+
+Plant::Plant(const SeedType& type_) {
+    type = static_cast<CropType>(type_);
+    crop = crop_data(type);
+}
+
+Plant::Plant(const CropData& crop, const CropType& type): crop(crop), type(type) {}
 
 int Plant::get_lost_water() const { return lost_water; }
+
+CropType Plant::get_type() const { return type; }
 
 int Plant::calculate_open_windows(int day_minutes_elapsed) const {
 
@@ -22,7 +34,7 @@ void Plant::advance_day() {
 
     int missed_waterings = std::max(0, crop.water_per_day - times_watered_today);
 
-    if (!ready_to_harvest()){
+    if (!ready_to_harvest()) {
         lost_water += missed_waterings;
     }
 
@@ -99,16 +111,17 @@ double Plant::water_factor() const {
     }
 
     int window = DAY_LENGTH_MINUTES / crop.water_per_day;
-    int penalty = water_delay + lost_water * window;  // cada riego perdido cuenta como una ventana entera
+    int penalty =
+            water_delay + lost_water * window;  // cada riego perdido cuenta como una ventana entera
 
     double factor = 1.0 - static_cast<double>(penalty) / worst_case;
 
     return std::clamp(factor, 0.0, 1.0);
 }
 
-std::optional<Quality> Plant::harvest(int now, double luck, const QualityRules& rules) {
+std::unique_ptr<Crop> Plant::harvest(int now, double luck, const QualityRules& rules) {
     if (!ready_to_harvest()) {
-        return std::nullopt;
+        return nullptr;
     }
 
     int days_of_delay = (now - ready_since.value_or(0)) / DAY_LENGTH_MINUTES;
@@ -118,6 +131,7 @@ std::optional<Quality> Plant::harvest(int now, double luck, const QualityRules& 
 
     double score = quality_score(water_score, harvest_score, luck, rules);
 
-    return quality_from_score(score, rules);
-    
+    auto quality = quality_from_score(score, rules);
+
+    return std::make_unique<Crop>(Crop(type, quality));
 }

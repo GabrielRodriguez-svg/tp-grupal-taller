@@ -8,3 +8,12 @@ const Zone& ZoneManager::get_zone(const ZoneType& zone_type) const {
     // throw if is necessary
     return zone;
 }
+
+std::vector<const Zone*> ZoneManager::get_zones() const {
+    std::vector<const Zone*> all_zones{};
+
+    for (const auto& [type, zone]: zones) {
+        all_zones.emplace_back(&zone);
+    }
+    return all_zones;
+}

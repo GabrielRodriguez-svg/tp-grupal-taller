@@ -35,6 +35,19 @@ public:
 
     const SubZone& get_subzone(const SubzoneID& subzone_id) const;
 
+    std::vector<const SubZone*> get_all_subzones() const;
+
+    // retorna un booleano que indica si dado un x e y de la posición en tiles
+    // el mismo está en el rango de las dimensiones
+    bool is_in_range(const uint16_t x, const uint16_t y) const;
+
+    // retorna todos los tiles de una subzona;
+    // interamente llama a get_all_tiles con subzona = 0
+    std::vector<LayerInfo> get_all_tiles() const;
+
+    // retorna todos los tiles de la subzona consultada
+    std::vector<LayerInfo> get_all_tiles(const SubzoneID& subzone) const;
+
     const Tile& get_tile(const SubzoneID& subzone_id, const LayerType type, const uint32_t x,
                          const uint32_t y) const;
 

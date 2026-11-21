@@ -4,7 +4,6 @@
 #include "../../../common/map/tile_type.h"
 
 #include "property.h"
-#include "tile_properties.h"
 
 class Tile {
 private:

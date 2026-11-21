@@ -1,5 +1,5 @@
-#ifndef __DIMENTION_H__
-#define __DIMENTION_H__
+#ifndef __DIMENSION_H__
+#define __DIMENSION_H__
 
 #include <cstdint>
 
@@ -8,17 +8,17 @@
 
 class Dimension {
 private:
-    const uint32_t width;
-    const uint32_t height;
+    const uint16_t width;
+    const uint16_t height;
 
 public:
-    Dimension(const uint32_t width, const uint32_t height);
+    Dimension(const uint16_t width, const uint16_t height);
 
-    uint32_t get_width() const;
+    uint16_t get_width() const;
 
-    uint32_t get_height() const;
+    uint16_t get_height() const;
 
     ~Dimension() = default;
 };
 
-#endif  // __DIMENTION_H__
+#endif  // __DIMENSION_H__

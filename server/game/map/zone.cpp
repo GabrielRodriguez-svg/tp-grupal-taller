@@ -12,30 +12,27 @@ const SubZone& Zone::get_subzone(const SubzoneID& subzone_id) const {
     return subzones.at(subzone_id);
 }
 
-const Tile& Zone::get_tile(const SubzoneID& id, const LayerType layer_type, const uint32_t x,
-                           const uint32_t y) const {
-    return subzones.at(id)
-            .get_layer(layer_type)
-            .get_tile(static_cast<size_t>(y) * dimensions.get_width() + x);
+std::vector<const SubZone*> Zone::get_all_subzones() const {
+    std::vector<const SubZone*> all_subzones{};
+
+    for (const auto& [id, subzone]: subzones) {
+        all_subzones.emplace_back(&subzone);
+    }
+
+    return all_subzones;
 }
 
-// const Layer& Zone::get_layer(const LayerType type) const { return manager.get_layer(type); }
+bool Zone::is_in_range(const uint16_t x, const uint16_t y) const {
+    return x < dimensions.get_width() && y < dimensions.get_height();
+}
 
-// const Tile& Zone::get_tile(const LayerType layer_type, const uint32_t x, const uint32_t y) const
-// {
-//     if (x > dimensions.get_width() || y > dimensions.get_height()) {
-//         throw std::runtime_error("Valores x/y no validos");
-//     }
-//     // const auto& layer = manager.get_layer(layer_type);
-//     const auto idx = static_cast<size_t>(y) * dimensions.get_width() + x;
-//     return ;
-// }
+std::vector<LayerInfo> Zone::get_all_tiles() const { return get_all_tiles(0); }
 
-// bool Zone::has_element(const TileType& tile_type) const {
-//     for (const auto& [layer_type, layer]: manager.get_layers()) {
-//         if (layer.has_tile(tile_type)) {
-//             return true;
-//         }
-//     }
-//     return false;
-// }
+std::vector<LayerInfo> Zone::get_all_tiles(const SubzoneID& subzone) const {
+    return subzones.at(subzone).get_all_layers_with_tiles();
+}
+
+const Tile& Zone::get_tile(const SubzoneID& id, const LayerType layer_type, const uint32_t x,
+                           const uint32_t y) const {
+    return subzones.at(id).get_layer(layer_type).get_tile(x, y, dimensions.get_width());
+}

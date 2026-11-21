@@ -8,6 +8,7 @@
 
 using UserID = uint16_t;
 using GameID = uint16_t;
+using SubzoneID = uint8_t;
 using MapID = uint8_t;
 
 constexpr int MAX_PLAYERS = 4;

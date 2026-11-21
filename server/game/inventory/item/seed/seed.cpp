@@ -11,3 +11,5 @@ ItemInfo Seed::get_info() const {
                     .subtype = static_cast<uint8_t>(seed_type),
                     .quality = static_cast<uint8_t>(quality)};
 }
+
+Quality Seed::get_quality() const { return quality; }

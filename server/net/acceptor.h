@@ -7,7 +7,6 @@
 
 #include "../../common/liberror.h"
 #include "../../common/queue.h"
-#include "../../common/request.h"
 #include "../../common/socket.h"
 #include "../../common/thread.h"
 #include "../commands/command_factory.h"

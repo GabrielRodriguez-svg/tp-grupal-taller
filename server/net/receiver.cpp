@@ -46,45 +46,49 @@ void Receiver::lobby_operation(const LobbyOperation& oper) {
             auto body = protocol.recv_create_request();
 
             auto appear = Appearance(body.appearance.accessory, body.appearance.hat,
-                                     body.appearance.hairstyle, body.appearance.shirt,
-                                     body.appearance.pants);
+                                     body.appearance.hairstyle, body.appearance.hair_color,
+                                     body.appearance.shirt, body.appearance.pants,
+                                     body.appearance.pants_color);
 
             auto req = CreateRequirements(body.character_name, body.game_name, body.map_id,
                                           std::move(appear));
 
             auto res = monitor.create_and_join(client_queue, req);
 
+            protocol.send_lobby_status(res.status);
             if (res.status == LobbyStatus::SUCCESS) {
                 join_game(res.game_queue);
+                protocol.send_game_id(res.game_id);
             }
-            protocol.send_lobby_status(res.status);
             break;
         }
         case (LobbyOperation::JOIN_GAME): {
             auto body = protocol.recv_join_request();
 
             auto appear = Appearance(body.appearance.accessory, body.appearance.hat,
-                                     body.appearance.hairstyle, body.appearance.shirt,
-                                     body.appearance.pants);
+                                     body.appearance.hairstyle, body.appearance.hair_color,
+                                     body.appearance.shirt, body.appearance.pants,
+                                     body.appearance.pants_color);
 
             auto req = JoinRequirements(body.character_name, body.code, std::move(appear));
 
             auto res = monitor.join(client_queue, req);
 
+            protocol.send_lobby_status(res.status);
             if (res.status == LobbyStatus::SUCCESS) {
                 join_game(res.game_queue);
+                protocol.send_game_id(res.game_id);
             }
-            protocol.send_lobby_status(res.status);
             break;
         }
         case (LobbyOperation::RESUME_GAME): {
             const auto body = protocol.recv_resume_request();
             auto res = monitor.resume(client_queue,
                                       ResumeRequirements(body.character_name, body.game_id));
+            protocol.send_lobby_status(res.status);
             if (res.status == LobbyStatus::SUCCESS) {
                 join_game(res.game_queue);
             }
-            protocol.send_lobby_status(res.status);
             break;
         }
         case (LobbyOperation::LIST_MAPS): {
@@ -122,14 +126,14 @@ void Receiver::run() {
                     stop();
                     break;
                 }
-            } else {  // game operations; por el momento desactivados
-                // auto is_oper = protocol.recv_game_operation();
-                //  if (is_oper) {
-                //      game_operation(is_oper.value());
-                //  } else {  // socket cerrado
-                //      stop();
-                //      break;
-                //  }
+            } else {  // game operations
+                auto is_oper = protocol.recv_game_operation();
+                if (is_oper) {
+                    // game_operation(is_oper.value());
+                } else {  // socket cerrado
+                    stop();
+                    break;
+                }
             }
         } catch (const std::exception& e) {
             std::cerr << e.what() << std::endl;

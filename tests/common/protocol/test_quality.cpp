@@ -28,18 +28,14 @@ TEST(QualityOrder, HigherQualityHasHigherMultiplier) {
 /*****/
 
 
-TEST(QualityFromScore, ZeroScoreIsBase) {
-    EXPECT_EQ(quality_from_score(0.0), Quality::Base);
-}
+TEST(QualityFromScore, ZeroScoreIsBase) { EXPECT_EQ(quality_from_score(0.0), Quality::Base); }
 
-TEST(QualityFromScore, FullScoreIsPerfect) {
-    EXPECT_EQ(quality_from_score(1.0), Quality::Perfect);
-}
+TEST(QualityFromScore, FullScoreIsPerfect) { EXPECT_EQ(quality_from_score(1.0), Quality::Perfect); }
 
 TEST(QualityFromScore, ExactMultiplierValuesReachTheirLevel) {
     QualityRules rules;
-    rules.level_tolerance = 1.0;   // sin tolerancia, el umbral es el multiplicador exacto
-    
+    rules.level_tolerance = 1.0;  // sin tolerancia, el umbral es el multiplicador exacto
+
     EXPECT_EQ(quality_from_score(1.25 / 8, rules), Quality::Good);
     EXPECT_EQ(quality_from_score(2.0 / 8, rules), Quality::Excellent);
     EXPECT_EQ(quality_from_score(4.0 / 8, rules), Quality::Incredible);
@@ -47,14 +43,16 @@ TEST(QualityFromScore, ExactMultiplierValuesReachTheirLevel) {
 }
 
 TEST(QualityFromScore, JustBelowEachMultiplierFallsToTheLowerLevel) {
-    EXPECT_EQ(quality_from_score(0.13), Quality::Base); // no llega a good
-    EXPECT_EQ(quality_from_score(0.22), Quality::Good); // no llega a excellent
-    EXPECT_EQ(quality_from_score(0.44), Quality::Excellent); // no llega a incredible
-    EXPECT_EQ(quality_from_score(0.89), Quality::Incredible); // no llega a perfect
+    EXPECT_EQ(quality_from_score(0.13), Quality::Base);        // no llega a good
+    EXPECT_EQ(quality_from_score(0.22), Quality::Good);        // no llega a excellent
+    EXPECT_EQ(quality_from_score(0.44), Quality::Excellent);   // no llega a incredible
+    EXPECT_EQ(quality_from_score(0.89), Quality::Incredible);  // no llega a perfect
 }
 TEST(QualityFromScore, DefaultToleranceMakesPerfectReachable) {
-    EXPECT_EQ(quality_from_score(0.95), Quality::Perfect);  // sobre el umbral level_tolerance logra el perfecto
-    EXPECT_EQ(quality_from_score(0.85), Quality::Incredible);  // debajo del umbral queda en incredible
+    EXPECT_EQ(quality_from_score(0.95),
+              Quality::Perfect);  // sobre el umbral level_tolerance logra el perfecto
+    EXPECT_EQ(quality_from_score(0.85),
+              Quality::Incredible);  // debajo del umbral queda en incredible
 }
 
 TEST(QualityFromScore, DefaultToleranceLetsEachLevelBeReachedEarly) {
@@ -68,9 +66,7 @@ TEST(QualityFromScore, DefaultToleranceLetsEachLevelBeReachedEarly) {
 /*****/
 
 
-TEST(HarvestFactor, HarvestingTheSameDayIsFullFactor) {
-    EXPECT_DOUBLE_EQ(harvest_factor(0), 1.0);
-}
+TEST(HarvestFactor, HarvestingTheSameDayIsFullFactor) { EXPECT_DOUBLE_EQ(harvest_factor(0), 1.0); }
 
 TEST(HarvestFactor, HarvestingOneDayLateIsTwoOutOfThree) {
     double factor = 2.0 / 3.0;
@@ -92,7 +88,7 @@ TEST(HarvestFactor, HarvestingTenDaysLateIsNullFactor) {
 TEST(HarvestFactor, TheGraceDaysComeFromTheRules) {
     QualityRules rules;
     rules.harvest_grace_days = 5;
-    
+
     double factor = 4.0 / 5.0;
 
     EXPECT_DOUBLE_EQ(harvest_factor(5, rules), 0.0);

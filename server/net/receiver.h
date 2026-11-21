@@ -5,7 +5,6 @@
 #include <utility>
 
 #include "../../common/queue.h"
-#include "../../common/snapshot.h"
 #include "../../common/thread.h"
 #include "../commands/command.h"
 #include "../commands/command_factory.h"
@@ -14,7 +13,7 @@
 #include "server_protocol.h"
 
 using GameQueue = std::shared_ptr<Queue<std::shared_ptr<Command>>>;
-using ClientQueue = std::shared_ptr<Queue<Snapshot>>;
+using ClientQueue = std::shared_ptr<Queue<ServerOp::ServerMessage>>;
 
 class Receiver: public Thread {
 private:

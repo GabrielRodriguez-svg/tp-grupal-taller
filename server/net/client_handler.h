@@ -11,7 +11,7 @@
 #include "sender.h"
 #include "server_protocol.h"
 
-using ClientQueue = std::shared_ptr<Queue<Snapshot>>;
+using ClientQueue = std::shared_ptr<Queue<ServerOp::ServerMessage>>;
 
 class ClientHandler {
 private:

@@ -2,7 +2,7 @@
 
 ClientHandler::ClientHandler(Socket&& skt, MapCatalog& catalog, GamesMonitor& monitor):
         protocol(std::move(skt)),
-        client_queue(std::make_shared<Queue<Snapshot>>()),
+        client_queue(std::make_shared<Queue<ServerOp::ServerMessage>>()),
         receiver(protocol, catalog, monitor, client_queue),
         sender(protocol, client_queue) {}
 

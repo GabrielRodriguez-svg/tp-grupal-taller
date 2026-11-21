@@ -19,6 +19,8 @@ static constexpr uint32_t NO_AMOUNT = 0;
 static constexpr uint8_t TOOL_AMOUNT = 1;
 static constexpr uint8_t ONE_UNIT = 1;
 
+static constexpr uint8_t DEFAULT_PLAYER_INVENTORY_SIZE = 9;
+
 struct Slot {
     std::unique_ptr<Item> item = nullptr;
     uint8_t amount = 0;
@@ -54,7 +56,7 @@ private:
     InventoryResponse add_if_item_is_not_tool(std::unique_ptr<Item>&& item, uint32_t amount_to_add);
 
 public:
-    explicit Inventory(uint32_t inventory_size);
+    explicit Inventory(uint32_t inventory_size = DEFAULT_PLAYER_INVENTORY_SIZE);
 
 
     // agrega un item dependiendo el caso:

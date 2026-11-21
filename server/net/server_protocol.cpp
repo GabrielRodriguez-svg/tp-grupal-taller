@@ -1,7 +1,5 @@
 #include "server_protocol.h"
 
-#include <sys/socket.h>
-
 ServerProtocol::ServerProtocol(Socket&& skt): SVYProtocol(std::move(skt)) {}
 
 /*
@@ -13,12 +11,25 @@ LOBBY OPERATION SECTION
 
 AppearanceDTO ServerProtocol::recv_appearance_dto() {
     auto hairstyle = static_cast<HairID>(recv_uint8_t());
+
+    auto red_h = recv_uint8_t();
+    auto green_h = recv_uint8_t();
+    auto blue_h = recv_uint8_t();
+    auto hair_color = Color{.red = red_h, .green = green_h, .blue = blue_h};
+
     auto accessory = static_cast<AccessoryID>(recv_uint8_t());
     auto hat = static_cast<HatID>(recv_uint8_t());
+
     auto pants = static_cast<PantsID>(recv_uint8_t());
+
+    auto red_p = recv_uint8_t();
+    auto green_p = recv_uint8_t();
+    auto blue_p = recv_uint8_t();
+    auto pants_color = Color{.red = red_p, .green = green_p, .blue = blue_p};
+
     auto shirt = static_cast<ShirtID>(recv_uint8_t());
 
-    return AppearanceDTO(hairstyle, accessory, hat, pants, shirt);
+    return AppearanceDTO(hairstyle, hair_color, accessory, hat, pants, pants_color, shirt);
 }
 
 std::optional<LobbyOperation> ServerProtocol::recv_lobby_operation() {
@@ -85,12 +96,44 @@ void ServerProtocol::send_lobby_status(const LobbyStatus& status) {
     send_uint8_t(static_cast<uint8_t>(status));
 }
 
+void ServerProtocol::send_game_id(const GameID& game_id) { send_uint16_t(game_id); }
+
 /*
 
 GAME OPERATION SECTION
 
 */
 
-// std::optional<GameOperation> ServerProtocol::recv_game_operation() { return std::nullopt; }
+std::optional<ClientOp::GameOperations> ServerProtocol::recv_game_operation() {
+    return std::nullopt;
+}
 
-// void ServerProtocol::send_snapshot(const Snapshot& snap) {}
+
+void ServerProtocol::send_zone_info(const ServerOp::ZoneInfoDTO& zone_info) {
+    send_uint8_t(static_cast<uint8_t>(ServerOp::GameOperations::ZONE_INFO));
+    send_uint8_t(static_cast<uint8_t>(zone_info.zone_type));
+    send_uint8_t(zone_info.subzone);
+    send_uint16_t(zone_info.width);
+    send_uint16_t(zone_info.height);
+    send_uint8_t(zone_info.layers.size());
+    for (const auto& layer: zone_info.layers) {
+        send_uint8_t(static_cast<uint8_t>(layer.layer_type));
+
+        // tiles = width * height
+        for (const auto& tile: layer.tiles) {
+            send_uint8_t(static_cast<uint8_t>(tile.type));
+        }
+    }
+}
+
+void ServerProtocol::send_zone_state(const ServerOp::ZoneStateDTO& zone_state) {
+    send_uint16_t(zone_state.tiles.size());
+    for (const auto& tile_run_info: zone_state.tiles) {
+        send_uint16_t(tile_run_info.x_tile_position);
+        send_uint16_t(tile_run_info.y_tile_position);
+        send_uint8_t(static_cast<uint8_t>(tile_run_info.type));
+        send_uint8_t(static_cast<uint8_t>(tile_run_info.sub_type));
+        send_uint8_t(static_cast<uint8_t>(tile_run_info.grow_state));
+        send_uint8_t(static_cast<uint8_t>(tile_run_info.flags));
+    }
+}

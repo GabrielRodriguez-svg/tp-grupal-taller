@@ -1,4 +1,5 @@
 #include <gtest/gtest.h>
+
 #include "../../../../../server/game/entity/player/vitals.h"
 
 TEST(VitalsEnergy, EnergyStartsFull) {
@@ -107,8 +108,8 @@ TEST(VitalsWakeUp, SleepingOnBedRestoresLifeAndEnergy) {
     vitals.take_damage(20);
     vitals.spend_energy(20);
     vitals.wake_up(true);
-    EXPECT_TRUE(vitals.get_energy() == 100);
-    EXPECT_TRUE(vitals.get_life() == 100);
+    EXPECT_EQ(vitals.get_energy(), 100);
+    EXPECT_EQ(vitals.get_life(), 100);
 }
 
 TEST(VitalsWakeUp, NotSleepingInBedRestoresHalf) {
