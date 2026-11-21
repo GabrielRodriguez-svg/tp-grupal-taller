@@ -78,11 +78,11 @@ bool RuntimeZone::needs_water(const TilePosition& position, int now) const {
 }
 
 
-std::unique_ptr<Crop> RuntimeZone::harvest(const TilePosition& position, int now) {
+std::unique_ptr<Crop> RuntimeZone::harvest(const TilePosition& position, int now, double luck) {
     auto& tile_ = runtime_subzones.at(0).get_tile(position);
 
     if (auto* plant = std::get_if<Plant>(&tile_.content)) {
-        return plant->harvest(now, 100);  // cambiar por suerte válida
+        return plant->harvest(now, luck);  // cambiar por suerte válida
     }
 
     // este caso es poco probable que pase, ya que la pre-condición
