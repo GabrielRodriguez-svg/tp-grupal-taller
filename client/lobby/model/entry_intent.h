@@ -5,8 +5,8 @@
 
 #include "common/constants.h"
 #include "common/map/map_info.h"
-#include "common/protocol/appearance_dto.h"
-#include "common/protocol/lobby_protocol.h"
+#include "common/protocol/lobby/appearance_dto.h"
+#include "common/protocol/lobby/lobby_protocol.h"
 #include "net/connection.h"
 
 /*

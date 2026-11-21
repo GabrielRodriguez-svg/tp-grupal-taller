@@ -8,18 +8,19 @@
 #include "common/constants.h"
 #include "common/map/map_info.h"
 #include "common/protocol.h"
-#include "common/protocol/appearance_dto.h"
-#include "common/protocol/create_request.h"
 #include "common/protocol/game/server_to_client/server_msg.h"
-#include "common/protocol/join_request.h"
-#include "common/protocol/lobby_protocol.h"
-#include "common/protocol/resume_request.h"
+#include "common/protocol/lobby/appearance_dto.h"
+#include "common/protocol/lobby/create_request.h"
+#include "common/protocol/lobby/join_request.h"
+#include "common/protocol/lobby/lobby_protocol.h"
+#include "common/protocol/lobby/resume_request.h"
 #include "lobby/model/game_info.h"
 #include "net/client_request.h"
 
 class ClientProtocol: public SVYProtocol {
 private:
     void send_operation(LobbyOperation operation);
+    void send_color(const Color& color);
     void send_appearance(const AppearanceDTO& appearance);
     LobbyStatus recv_status();
 

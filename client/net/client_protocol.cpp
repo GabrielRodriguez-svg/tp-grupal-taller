@@ -6,18 +6,6 @@
 
 ClientProtocol::ClientProtocol(Socket&& skt): SVYProtocol(std::move(skt)) {}
 
-void ClientProtocol::send_operation(LobbyOperation operation) {
-    send_uint8_t(static_cast<uint8_t>(operation));
-}
-
-void ClientProtocol::send_appearance(const AppearanceDTO& appearance) {
-    send_uint8_t(static_cast<uint8_t>(appearance.hairstyle));
-    send_uint8_t(static_cast<uint8_t>(appearance.accessory));
-    send_uint8_t(static_cast<uint8_t>(appearance.hat));
-    send_uint8_t(static_cast<uint8_t>(appearance.pants));
-    send_uint8_t(static_cast<uint8_t>(appearance.shirt));
-}
-
 LobbyStatus ClientProtocol::recv_status() { return static_cast<LobbyStatus>(recv_uint8_t()); }
 
 std::vector<GameInfo> ClientProtocol::list_games() {
@@ -101,4 +89,26 @@ void ClientProtocol::send_request(const ClientRequest&) {
 ServerOp::ServerMessage ClientProtocol::recv_message() {
     // TODO(game): leer ZONE_INFO / ZONE_STATE cuando conectemos el juego
     throw std::logic_error("ClientProtocol::recv_message sin implementar");
+}
+
+// private methods
+
+void ClientProtocol::send_operation(LobbyOperation operation) {
+    send_uint8_t(static_cast<uint8_t>(operation));
+}
+
+void ClientProtocol::send_color(const Color& color) {
+    send_uint8_t(color.red);
+    send_uint8_t(color.green);
+    send_uint8_t(color.blue);
+}
+
+void ClientProtocol::send_appearance(const AppearanceDTO& appearance) {
+    send_uint8_t(static_cast<uint8_t>(appearance.hairstyle));
+    send_color(appearance.hair_color);
+    send_uint8_t(static_cast<uint8_t>(appearance.accessory));
+    send_uint8_t(static_cast<uint8_t>(appearance.hat));
+    send_uint8_t(static_cast<uint8_t>(appearance.pants));
+    send_color(appearance.pants_color);
+    send_uint8_t(static_cast<uint8_t>(appearance.shirt));
 }

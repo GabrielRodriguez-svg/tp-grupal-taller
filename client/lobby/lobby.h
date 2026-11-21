@@ -7,7 +7,7 @@
 
 #include "common/constants.h"
 #include "common/map/map_info.h"
-#include "common/protocol/lobby_protocol.h"
+#include "common/protocol/lobby/lobby_protocol.h"
 #include "lobby/async_runner.h"
 #include "lobby/lobby_frame.h"
 #include "lobby/model/entry_intent.h"

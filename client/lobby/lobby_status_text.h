@@ -3,7 +3,7 @@
 
 #include <QString>
 
-#include "common/protocol/lobby_protocol.h"
+#include "common/protocol/lobby/lobby_protocol.h"
 
 /*
     Traduce los estados que devuelve el servidor en el lobby a mensajes para mostrarle al jugador.
