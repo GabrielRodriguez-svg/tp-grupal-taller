@@ -22,7 +22,7 @@ uint16_t Vitals::get_energy() const { return energy; }
 
 uint16_t Vitals::get_max_energy() const { return max_energy; }
 
-void Vitals::spend_energy(int amount) {
+void Vitals::spend_energy(uint16_t amount) {
 
     if (energy <= amount) {
         energy = 0;
