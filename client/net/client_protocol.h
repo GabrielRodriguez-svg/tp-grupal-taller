@@ -23,6 +23,10 @@ private:
     void send_color(const Color& color);
     void send_appearance(const AppearanceDTO& appearance);
     LobbyStatus recv_status();
+    ServerOp::ZoneInfoDTO recv_zone_info();
+    ServerOp::ZoneStateDTO recv_zone_state();
+    void write_request(const ClientOp::MoveDTO& move);
+    void write_request(const ClientOp::MultiplayerCodeDTO& code);
 
 public:
     explicit ClientProtocol(Socket&& skt);
