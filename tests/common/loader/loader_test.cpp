@@ -216,7 +216,7 @@ TEST_F(ZoneLoaderTest, ATriggerKeepsItsDestination) {
                                          {trigger_json(8, 6, HOUSE, /*to_level=*/0, 7, 5)})}));
 
     ASSERT_TRUE(zone.has_value());
-    const auto& target = zone->get_subzone(0).get_target(Position(8, 6));
+    const auto& target = zone->get_subzone(0).get_target(TilePosition(8, 6));
     EXPECT_EQ(target.get_zone(), ZoneType::HOUSE);
     EXPECT_EQ(static_cast<int>(target.get_subzone()), 0);
     EXPECT_EQ(target.get_x(), 7u);
@@ -230,8 +230,8 @@ TEST_F(ZoneLoaderTest, SeveralTriggersAreLoadedIndependently) {
                                                     trigger_json(5, 5, DUNGEON, 1, 9, 9)})}));
 
     ASSERT_TRUE(zone.has_value());
-    const auto& first = zone->get_subzone(0).get_target(Position(1, 1));
-    const auto& second = zone->get_subzone(0).get_target(Position(5, 5));
+    const auto& first = zone->get_subzone(0).get_target(TilePosition(1, 1));
+    const auto& second = zone->get_subzone(0).get_target(TilePosition(5, 5));
     EXPECT_EQ(first.get_zone(), ZoneType::HOUSE);
     EXPECT_EQ(second.get_zone(), ZoneType::DUNGEON);
     EXPECT_EQ(static_cast<int>(second.get_subzone()), 1);

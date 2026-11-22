@@ -98,7 +98,7 @@ public:
     // cosecha la planta ubicada en la posición del tile
     // pre-condicion:
     // * debe haber una planta ubicada en la posición que le corresponde al tile
-    std::unique_ptr<Crop> harvest(const TilePosition& position, int now);
+    std::unique_ptr<Crop> harvest(const TilePosition& position, int now, double luck);
 
     // avanza el día (actualiza las plantas si es que las tiene la zona)
     void advance_day();

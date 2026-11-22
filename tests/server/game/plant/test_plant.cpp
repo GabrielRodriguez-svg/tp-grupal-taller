@@ -40,6 +40,20 @@ Plant ready_pumpkin(bool skip_first_day) {
     return plant;
 }
 
+Plant ready_strawberry(bool skip_first_day) {
+    CropData strawberry = crop_data(CropType::STRAWBERRY);
+    Plant plant(strawberry, CropType::STRAWBERRY);
+    int first = 0;
+    if (skip_first_day) {
+        plant.advance_day();
+        first = 1;
+    }
+    for (int day = first; day < first + 4; day++) {
+        water_and_advance(plant, day, strawberry.water_per_day);
+    }
+    return plant;
+}
+
 }  // namespace
 
 TEST(PlantGrowth, NewPlantIsNotReady) {
@@ -403,7 +417,6 @@ TEST(PlantReadyInstant, ReadyInstantIsNotOverwrittenOnLaterDays) {
     EXPECT_EQ(*plant.get_ready_since(), 7 * DAY_LENGTH_MINUTES);
 }
 
-
 TEST(PlantReadyInstant, SkippedDayDelaysReadyInstant) {
     CropData pumpkin{1, 7, 50};
     Plant plant(pumpkin, CropType::PUMPKIN);
@@ -559,6 +572,10 @@ TEST(PlantGrowthStageInDay, CropWithoutWateringProgressesByDays) {
     EXPECT_EQ(plant.growth_stage(), 2);
 }
 
+
+/*******/
+
+
 TEST(PlantWaterFactor, AFreshPlantHasFullWaterFactor) {
     Plant plant(crop_data(CropType::PUMPKIN), CropType::PUMPKIN);
     EXPECT_DOUBLE_EQ(plant.water_factor(), 1.0);
@@ -569,10 +586,6 @@ TEST(PlantWaterFactor, OneLostWateringCostsOneWindow) {
     plant.advance_day();  // pasó un día sin regar => lost_water = 1
     EXPECT_DOUBLE_EQ(plant.water_factor(), 6.0 / 7.0);
 }
-
-
-/*******/
-
 
 TEST(PlantWaterFactor, LateWateringCostsPartOfAWindow) {
     Plant plant(crop_data(CropType::PUMPKIN), CropType::PUMPKIN);
@@ -670,4 +683,129 @@ TEST(PlantHarvest, LuckCanChangeTheLevel) {
     ASSERT_NE(without_luck, nullptr);
     EXPECT_EQ(with_luck->get_quality(), Quality::Incredible);
     EXPECT_EQ(without_luck->get_quality(), Quality::Excellent);
+}
+
+
+/*****/
+
+
+TEST(PlantHarvestOnce, ANonRegrowingCropCannotBeHarvestedTwice) {
+    Plant plant = ready_pumpkin(false);
+
+    auto first = plant.harvest(7 * DAY_LENGTH_MINUTES, 0.5);
+    auto second = plant.harvest(7 * DAY_LENGTH_MINUTES, 0.5);
+
+    EXPECT_NE(first, nullptr);
+    EXPECT_EQ(second, nullptr);
+}
+
+TEST(PlantHarvestOnce, ANonRegrowingCropIsFinishedAfterHarvest) {
+    Plant plant = ready_pumpkin(false);
+    ASSERT_FALSE(plant.is_finished());
+
+    plant.harvest(7 * DAY_LENGTH_MINUTES, 0.5);
+
+    EXPECT_TRUE(plant.is_finished());
+}
+
+
+/*******/
+
+
+TEST(PlantRegrow, StrawberryDoesNotFinishWhenHarvested) {
+    Plant plant = ready_strawberry(false);
+    ASSERT_TRUE(plant.ready_to_harvest());
+    ASSERT_FALSE(plant.is_finished());
+
+    auto harvested_strawberry = plant.harvest(4 * DAY_LENGTH_MINUTES, 0.5);
+
+    ASSERT_NE(harvested_strawberry, nullptr);
+    EXPECT_FALSE(plant.is_finished());
+}
+
+TEST(PlantRegrow, StrawberryIsNotReadyAfterHarvesting) {
+    Plant plant = ready_strawberry(false);
+    ASSERT_TRUE(plant.ready_to_harvest());   // estaba lista antes
+
+    auto crop = plant.harvest(4 * DAY_LENGTH_MINUTES, 0.5);
+
+    ASSERT_NE(crop, nullptr);
+    EXPECT_FALSE(plant.ready_to_harvest());
+}
+
+TEST(PlantRegrow, StrawberryIsReadyAgainAfterTwoWateredDays) {
+    Plant plant = ready_strawberry(false);
+    plant.harvest(4 * DAY_LENGTH_MINUTES, 0.5);
+
+    water_and_advance(plant, 4, 2); // riega primer dia post cosecha
+    ASSERT_FALSE(plant.ready_to_harvest());
+
+    water_and_advance(plant, 5, 2); // completa riegos post cosecha
+    EXPECT_TRUE(plant.ready_to_harvest());
+}
+
+TEST(PlantRegrow, TheReadyInstantIsClearedWhenItRegrows) {
+    Plant plant = ready_strawberry(false);
+    plant.harvest(4 * DAY_LENGTH_MINUTES, 0.5);
+    EXPECT_FALSE(plant.get_ready_since().has_value());
+
+    water_and_advance(plant, 4, 2);
+    water_and_advance(plant, 5, 2);
+    ASSERT_TRUE(plant.get_ready_since().has_value());
+    EXPECT_EQ(*plant.get_ready_since(), 6 * DAY_LENGTH_MINUTES);
+}
+
+TEST(PlantRegrow, HarvestDayDoesNotCountAsADayWithMissedWaterings) {
+    Plant plant = ready_strawberry(false);
+    ASSERT_NE(plant.harvest(4 * DAY_LENGTH_MINUTES, 0.5), nullptr);
+
+    plant.advance_day();  // termina el dia de la cosecha y no se rego
+
+    EXPECT_EQ(plant.get_lost_water(), 0);
+}
+
+TEST(PlantRegrow, TheDayAfterTheHarvestCountsMissedWaterings) {
+    Plant plant = ready_strawberry(false);
+    ASSERT_NE(plant.harvest(4 * DAY_LENGTH_MINUTES, 0.5), nullptr);
+
+    plant.advance_day();  //el dia de la cosecha no cuenta riegos perdidos
+    plant.advance_day();  // el siguiente dia si y deberían perderse dos
+
+    EXPECT_EQ(plant.get_lost_water(), 2);
+}
+
+TEST(PlantRegrow, TheSecondCycleStartsWithFullWaterFactor) {
+    Plant plant = ready_strawberry(true); // los primeros dias con un día sin regar
+    ASSERT_LT(plant.water_factor(), 1.0);
+
+    ASSERT_NE(plant.harvest(5 * DAY_LENGTH_MINUTES, 0.5), nullptr);
+
+    EXPECT_DOUBLE_EQ(plant.water_factor(), 1.0);
+}
+
+TEST(PlantRegrow, TheSecondCycleDoesNotKeepsTheWateringDelay) {
+    Plant plant(crop_data(CropType::STRAWBERRY), CropType::STRAWBERRY);
+    for (int day = 0; day < 4; day++) {
+        plant.water(day * DAY_LENGTH_MINUTES + 100);  // 100 minutos tarde
+        plant.water(day * DAY_LENGTH_MINUTES + 700);  // la ventana abrio en el 600 entonces 100 tarde
+        plant.advance_day();
+    }
+    ASSERT_LT(plant.water_factor(), 1.0);
+
+    ASSERT_NE(plant.harvest(4 * DAY_LENGTH_MINUTES, 0.5), nullptr);
+
+    EXPECT_DOUBLE_EQ(plant.water_factor(), 1.0);
+}
+
+TEST(PlantRegrow, TheSecondCycleIsJudgedOverTwoDays) {
+    Plant plant = ready_strawberry(false);
+    plant.harvest(4 * DAY_LENGTH_MINUTES, 0.5);
+
+    water_and_advance(plant, 4, 2);
+    plant.water(5 * DAY_LENGTH_MINUTES);  // solo el primer riego del dia 5 (el de despues de cosechar)
+    plant.advance_day();                  // se pierde un riego
+    water_and_advance(plant, 6, 2);       // segundo dia de crecimiento
+    ASSERT_TRUE(plant.ready_to_harvest());
+
+    EXPECT_DOUBLE_EQ(plant.water_factor(), 0.75);
 }
