@@ -1,33 +1,29 @@
 #include "day_cycle.h"
+
+#include <algorithm>
+
 #include "../../../common/constants.h"
 
 
 bool DayCycle::all_tracked_are_in(const std::set<std::string>& group) const {
-    if (players.empty()){
+    if (players.empty()) {
         return false;
     }
-    for (const std::string& name: players) {
-        if (group.count(name) == 0) {
-            return false;
-        }
-    }
-    return true;
+
+    return std::all_of(players.begin(), players.end(),
+                       [&group](const std::string& name) { return group.count(name) != 0; });
 }
 
-void DayCycle::track_player(const std::string& name) {
-    players.insert(name);
-}
+void DayCycle::track_player(const std::string& name) { players.insert(name); }
 
 void DayCycle::set_unconscious(const std::string& name) {
-    if (players.count(name) == 0){
+    if (players.count(name) == 0) {
         return;
     }
     unconscious.insert(name);
 }
 
-bool DayCycle::all_unconscious() const {
-    return all_tracked_are_in(unconscious);
-}
+bool DayCycle::all_unconscious() const { return all_tracked_are_in(unconscious); }
 
 bool DayCycle::day_over(int minute_of_day) const {
     if (minute_of_day >= DAY_LENGTH_MINUTES || all_unconscious()) {
@@ -37,15 +33,13 @@ bool DayCycle::day_over(int minute_of_day) const {
 }
 
 void DayCycle::give_ok(const std::string& name) {
-    if (players.count(name) == 0){
+    if (players.count(name) == 0) {
         return;
     }
     ok.insert(name);
 }
 
-bool DayCycle::all_ok() const {
-    return all_tracked_are_in(ok);
-}
+bool DayCycle::all_ok() const { return all_tracked_are_in(ok); }
 
 // cuando se desconecta se pierde su registro de si estaba inconsciente
 // entonces cuando vuelva Game tendría que consultar a vitals.is_unconscious()
@@ -66,11 +60,10 @@ void DayCycle::set_in_bed(const std::string& name, bool value) {
     } else {
         in_bed.erase(name);
     }
-
 }
 
 bool DayCycle::slept_in_bed(const std::string& name) const {
-    if (players.count(name) == 0){
+    if (players.count(name) == 0) {
         return false;
     }
     if (in_bed.count(name) && unconscious.count(name) == 0) {

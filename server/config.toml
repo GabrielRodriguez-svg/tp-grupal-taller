@@ -1,0 +1,100 @@
+# Parámetros numéricos del juego (server).
+# Los valores marcados con "ajustar" no los define el enunciado: son una propuesta.
+
+[game]
+day_speed = "medium"        # "slow" | "medium" | "fast"
+max_players = 4             # ajustar
+
+# Duración real de un día de juego, en segundos.
+[day_speed_seconds]
+slow = 1200                 # ajustar si se quiere
+medium = 840                # 14 minutos, según el enunciado
+fast = 600                  # ajustar si se quiere
+
+[player]
+initial_health = 100
+initial_energy = 100
+weapon_damage = 10
+
+# Vida y daño de cada tipo de enemigo.
+[enemies.skeleton]
+health = 30
+damage = 5
+
+[enemies.orc]
+health = 60
+damage = 10
+
+[enemies.vampire_female]
+health = 80
+damage = 10
+
+[enemies.vampire_male]
+health = 80
+damage = 15
+
+[enemies.skull_blue_flame]
+damage = 10
+
+[enemies.skull_green_flame]
+damage = 20                 # el doble que la azul, según el enunciado
+
+[traps]
+spikes_damage = 10
+flamethrower_damage = 15
+
+# Multiplicadores de precio por calidad (enunciado).
+[quality_multipliers]
+base = 1.0
+good = 1.25
+excellent = 2.0
+incredible = 4.0
+perfect = 8.0
+
+# Precio base de venta de los cultivos (se multiplica por la calidad).
+[prices.crops]
+strawberry = 25
+scallion = 12
+potato = 18
+pumpkin = 50
+
+# Precio de compra de las semillas en lo de Pierre. El enunciado no da valores.
+[prices.seeds]
+strawberry = 10
+green_onion = 5
+potato = 8
+pumpkin = 20
+
+# Precio de venta de los minerales (los compra Clint).
+[prices.ores]
+coal = 10
+lapis_lazuli = 40
+silver = 50
+gold = 80
+
+# Animales: precio de compra y precio de venta del producto.
+[prices.animals]
+cow = 80
+chicken = 20
+
+[prices.animal_products]
+milk = 30
+egg = 3
+
+# Decoraciones y cofre que vende Robin. El enunciado no da valores.
+[prices.decorations]
+chair = 20                  # ajustar si se quiere
+small_table = 30            # ajustar si se quiere
+table = 60                  # ajustar si se quiere
+armchair = 80               # ajustar si se quiere
+library = 120               # ajustar si se quiere
+dresser = 90                # ajustar si se quiere
+pot = 15                    # ajustar si se quiere
+lamp = 25                   # ajustar si se quiere
+small_rug = 40              # ajustar si se quiere
+large_rug = 100             # ajustar si se quiere
+fire_place = 150            # ajustar si se quiere
+piano = 200                 # ajustar si se quiere
+tv = 180                    # ajustar si se quiere
+picture_ledge = 35          # ajustar si se quiere
+chest = 50                  # ajustar si se quiere
