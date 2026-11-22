@@ -1,0 +1,81 @@
+#include "game/zone_renderer.h"
+
+#include <algorithm>
+#include <stdexcept>
+
+ZoneRenderer::ZoneRenderer(const ServerOp::ZoneInfoDTO& zone):
+        width(zone.width), height(zone.height), layers(zone.layers) {
+    const size_t expected = static_cast<size_t>(width) * height;
+    for (const LayerInfo& layer: layers) {
+        // los datos vienen de la red: se valida antes de indexar
+        if (layer.tiles.size() != expected) {
+            throw std::invalid_argument("Una capa de la zona no coincide con su tamaño");
+        }
+    }
+}
+
+int ZoneRenderer::pixel_width() const { return width * TILE_SIZE; }
+
+int ZoneRenderer::pixel_height() const { return height * TILE_SIZE; }
+
+void ZoneRenderer::draw(SDL2pp::Renderer& renderer, const Camera& camera) const {
+    // solo se recorren los tiles que entran en pantalla
+    const int first_col = std::max(0, camera.x() / TILE_SIZE);
+    const int first_row = std::max(0, camera.y() / TILE_SIZE);
+    const int last_col = std::min(width - 1, (camera.x() + camera.view_width() - 1) / TILE_SIZE);
+    const int last_row = std::min(height - 1, (camera.y() + camera.view_height() - 1) / TILE_SIZE);
+
+    for (const LayerInfo& layer: layers) {
+        for (int row = first_row; row <= last_row; ++row) {
+            for (int col = first_col; col <= last_col; ++col) {
+                const TileType type = layer.tiles[static_cast<size_t>(row) * width + col].type;
+                if (type == TileType::EMPTY) {
+                    continue;
+                }
+                const SDL_Color color = color_of(type);
+                renderer.SetDrawColor(color.r, color.g, color.b, 255);
+                renderer.FillRect(SDL2pp::Rect(col * TILE_SIZE - camera.x(),
+                                               row * TILE_SIZE - camera.y(), TILE_SIZE, TILE_SIZE));
+            }
+        }
+    }
+}
+
+// private methods
+
+SDL_Color ZoneRenderer::color_of(TileType type) {
+    switch (type) {
+        case TileType::GRASS:
+            return {96, 160, 72, 255};
+        case TileType::WATER:
+            return {64, 120, 200, 255};
+        case TileType::SOIL:
+            return {110, 74, 42, 255};
+        case TileType::VPATH:
+        case TileType::HPATH:
+        case TileType::LPATH:
+        case TileType::RPATH:
+            return {194, 170, 120, 255};
+        case TileType::COBBLE:
+            return {140, 140, 140, 255};
+        case TileType::FLOOR:
+        case TileType::WOOD_FLOOR:
+            return {160, 120, 80, 255};
+        case TileType::TREE:
+            return {34, 100, 40, 255};
+        case TileType::FENCE:
+            return {130, 90, 50, 255};
+        case TileType::HOUSE_ROOF:
+            return {170, 60, 50, 255};
+        case TileType::HOUSE_WALL:
+            return {225, 205, 170, 255};
+        case TileType::HOUSE_DOOR:
+            return {90, 50, 30, 255};
+        case TileType::FLOWERS:
+            return {230, 120, 170, 255};
+        case TileType::ROCK:
+            return {120, 120, 125, 255};
+        default:
+            return {255, 0, 255, 255};
+    }
+}
