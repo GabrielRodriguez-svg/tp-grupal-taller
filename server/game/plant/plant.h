@@ -27,8 +27,8 @@ private:
             0;  // el tiempo que se tardó en regar a la planta una vez que necesitaba riego
     std::optional<int> ready_since;
     bool finished = false;
-    bool harvested_today = false;   // se cosechó en el dia actual
-                                    // sirve para el regrow de la frutilla
+    bool harvested_today = false;  // se cosechó en el dia actual
+                                   // sirve para el regrow de la frutilla
 
     int calculate_open_windows(int day_minutes_elapsed) const;
 

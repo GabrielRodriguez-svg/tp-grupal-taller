@@ -725,7 +725,7 @@ TEST(PlantRegrow, StrawberryDoesNotFinishWhenHarvested) {
 
 TEST(PlantRegrow, StrawberryIsNotReadyAfterHarvesting) {
     Plant plant = ready_strawberry(false);
-    ASSERT_TRUE(plant.ready_to_harvest());   // estaba lista antes
+    ASSERT_TRUE(plant.ready_to_harvest());  // estaba lista antes
 
     auto crop = plant.harvest(4 * DAY_LENGTH_MINUTES, 0.5);
 
@@ -737,10 +737,10 @@ TEST(PlantRegrow, StrawberryIsReadyAgainAfterTwoWateredDays) {
     Plant plant = ready_strawberry(false);
     plant.harvest(4 * DAY_LENGTH_MINUTES, 0.5);
 
-    water_and_advance(plant, 4, 2); // riega primer dia post cosecha
+    water_and_advance(plant, 4, 2);  // riega primer dia post cosecha
     ASSERT_FALSE(plant.ready_to_harvest());
 
-    water_and_advance(plant, 5, 2); // completa riegos post cosecha
+    water_and_advance(plant, 5, 2);  // completa riegos post cosecha
     EXPECT_TRUE(plant.ready_to_harvest());
 }
 
@@ -768,14 +768,14 @@ TEST(PlantRegrow, TheDayAfterTheHarvestCountsMissedWaterings) {
     Plant plant = ready_strawberry(false);
     ASSERT_NE(plant.harvest(4 * DAY_LENGTH_MINUTES, 0.5), nullptr);
 
-    plant.advance_day();  //el dia de la cosecha no cuenta riegos perdidos
+    plant.advance_day();  // el dia de la cosecha no cuenta riegos perdidos
     plant.advance_day();  // el siguiente dia si y deberían perderse dos
 
     EXPECT_EQ(plant.get_lost_water(), 2);
 }
 
 TEST(PlantRegrow, TheSecondCycleStartsWithFullWaterFactor) {
-    Plant plant = ready_strawberry(true); // los primeros dias con un día sin regar
+    Plant plant = ready_strawberry(true);  // los primeros dias con un día sin regar
     ASSERT_LT(plant.water_factor(), 1.0);
 
     ASSERT_NE(plant.harvest(5 * DAY_LENGTH_MINUTES, 0.5), nullptr);
@@ -787,7 +787,8 @@ TEST(PlantRegrow, TheSecondCycleDoesNotKeepsTheWateringDelay) {
     Plant plant(crop_data(CropType::STRAWBERRY), CropType::STRAWBERRY);
     for (int day = 0; day < 4; day++) {
         plant.water(day * DAY_LENGTH_MINUTES + 100);  // 100 minutos tarde
-        plant.water(day * DAY_LENGTH_MINUTES + 700);  // la ventana abrio en el 600 entonces 100 tarde
+        plant.water(day * DAY_LENGTH_MINUTES +
+                    700);  // la ventana abrio en el 600 entonces 100 tarde
         plant.advance_day();
     }
     ASSERT_LT(plant.water_factor(), 1.0);
@@ -802,9 +803,10 @@ TEST(PlantRegrow, TheSecondCycleIsJudgedOverTwoDays) {
     plant.harvest(4 * DAY_LENGTH_MINUTES, 0.5);
 
     water_and_advance(plant, 4, 2);
-    plant.water(5 * DAY_LENGTH_MINUTES);  // solo el primer riego del dia 5 (el de despues de cosechar)
-    plant.advance_day();                  // se pierde un riego
-    water_and_advance(plant, 6, 2);       // segundo dia de crecimiento
+    plant.water(5 *
+                DAY_LENGTH_MINUTES);  // solo el primer riego del dia 5 (el de despues de cosechar)
+    plant.advance_day();              // se pierde un riego
+    water_and_advance(plant, 6, 2);   // segundo dia de crecimiento
     ASSERT_TRUE(plant.ready_to_harvest());
 
     EXPECT_DOUBLE_EQ(plant.water_factor(), 0.75);

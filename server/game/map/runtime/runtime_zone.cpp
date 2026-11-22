@@ -93,7 +93,7 @@ std::unique_ptr<Crop> RuntimeZone::harvest(const TilePosition& position, int now
         return crop;
     }
 
-    // este caso es poco probable que pase, ya que la pre-condición 
+    // este caso es poco probable que pase, ya que la pre-condición
     // lo evita
     return nullptr;
 }

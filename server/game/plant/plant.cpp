@@ -135,10 +135,11 @@ std::unique_ptr<Crop> Plant::harvest(int now, double luck, const QualityRules& r
 
     auto quality = quality_from_score(score, rules);
 
-    if (crop.regrow_days == 0){
+    if (crop.regrow_days == 0) {
         finished = true;
     } else {
-        crop.days_to_harvest = crop.regrow_days;   //solo debería entrar en el else si es una frutilla
+        crop.days_to_harvest =
+                crop.regrow_days;  // solo debería entrar en el else si es una frutilla
         days_grown = 0;
         ready_since = std::nullopt;
         lost_water = 0;
@@ -149,6 +150,4 @@ std::unique_ptr<Crop> Plant::harvest(int now, double luck, const QualityRules& r
     return std::make_unique<Crop>(Crop(type, quality));
 }
 
-bool Plant::is_finished() const {
-    return finished;
-}
+bool Plant::is_finished() const { return finished; }

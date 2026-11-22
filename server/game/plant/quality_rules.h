@@ -64,8 +64,8 @@ inline double harvest_factor(int days_late, const QualityRules& rules = QualityR
 inline double quality_score(double water, double harvest, double luck,
                             const QualityRules& rules = QualityRules{}) {
 
-    double score = rules.water_weight * water + rules.harvest_weight * harvest +
-                   rules.luck_weight * luck;
+    double score =
+            rules.water_weight * water + rules.harvest_weight * harvest + rules.luck_weight * luck;
 
     return std::clamp(score, 0.0, 1.0);
 }

@@ -48,10 +48,10 @@ RuntimeZone farm_with_new_plant(CropType type) {
     RuntimeTile tile;
     tile.tilled = true;
     tile.content = Plant(crop_data(type), type);
-    return farm_with_tile(std::move(tile));   // o armá el mapa como en los otros helpers
+    return farm_with_tile(std::move(tile));  // o armá el mapa como en los otros helpers
 }
 
-} //namespace
+}  // namespace
 
 
 TEST(RuntimeZoneHarvest, ACropThatDoesNotRegrowLeavesTheTileEmptyAfterHarvest) {
@@ -77,9 +77,9 @@ TEST(RuntimeZoneHarvest, AStrawberryStaysInTheTileAfterHarvest) {
 
 TEST(RuntimeZoneHarvest, HarvestingAPlantThatIsNotReadyDoesNotRemoveIt) {
     RuntimeZone zone = farm_with_ready_plant(CropType::STRAWBERRY);
-    
+
     // rebrota entonces ya no esta lista
-    ASSERT_NE(zone.harvest(PLOT, 4 * DAY_LENGTH_MINUTES, 0.5), nullptr);  
+    ASSERT_NE(zone.harvest(PLOT, 4 * DAY_LENGTH_MINUTES, 0.5), nullptr);
 
     auto second = zone.harvest(PLOT, 4 * DAY_LENGTH_MINUTES, 0.5);
 
@@ -91,7 +91,7 @@ TEST(RuntimeZoneHarvest, HarvestingAPlantThatIsNotReadyDoesNotRemoveIt) {
 /*******/
 
 
-TEST(RuntimeZoneTill, TillSetsTileAsTilled) { 
+TEST(RuntimeZoneTill, TillSetsTileAsTilled) {
     RuntimeZone zone = farm_with_empty_tile(false);
     ASSERT_FALSE(zone.is_tilled(PLOT));
 

@@ -3,11 +3,11 @@
 
 #include <cstdint>
 #include <memory>
+#include <random>
 #include <string>
 #include <utility>
 #include <variant>
 #include <vector>
-#include <random>
 
 #include "../../common/protocol/game/animal_type.h"
 #include "inventory/item/crop/crop.h"
