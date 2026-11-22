@@ -186,7 +186,10 @@ void MainWindow::updateUIElementsGeometry() {
     ui->layersWidget->setGeometry(width() - ui->layersWidget->width() - rightScrollBarWidth, stripY,
                                   ui->layersWidget->width(), ui->layersWidget->height());
 
-    int zoneBarWidth = qMin(620, width() - 20);
+    int allZoneButtonsLength = ui->zoneFarmButton->width() + ui->zoneHouseButton->width() + ui->zoneVillageButton->width() +
+                               ui->zoneDungeonButton->width() +
+                               ui->zoneCommunityCenterButton->width();
+    int zoneBarWidth = qMin(allZoneButtonsLength + 50, width() - 20);
     ui->zoneSelectorWidget->setGeometry(
             (width() - zoneBarWidth) / 2,
             height() - bottomScrollBarHeight - ui->zoneSelectorWidget->height() - 12, zoneBarWidth,
@@ -428,6 +431,8 @@ void MainWindow::showSubZoneDrawer(int zoneIndex) {
     if (m_isSubZoneDrawerOpen && m_subZoneDrawerZoneIndex == zoneIndex) {
         return;
     }
+
+    ui->subZoneDrawerWidget->setFixedWidth(m_zones[zoneIndex].button->width());
 
     m_subZoneDrawerZoneIndex = zoneIndex;
     QWidget* drawer = ui->subZoneDrawerWidget;

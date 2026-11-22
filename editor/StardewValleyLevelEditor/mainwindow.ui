@@ -232,9 +232,9 @@
    <widget class="QWidget" name="zoneSelectorWidget" native="true">
     <property name="geometry">
      <rect>
-      <x>140</x>
+      <x>70</x>
       <y>450</y>
-      <width>600</width>
+      <width>800</width>
       <height>70</height>
      </rect>
     </property>
@@ -285,7 +285,7 @@
             <widget class="QPushButton" name="zoneFarmButton">
              <property name="minimumSize">
               <size>
-               <width>76</width>
+               <width>150</width>
                <height>40</height>
               </size>
              </property>
@@ -307,7 +307,7 @@
             <widget class="QPushButton" name="zoneHouseButton">
              <property name="minimumSize">
               <size>
-               <width>76</width>
+               <width>150</width>
                <height>40</height>
               </size>
              </property>
@@ -329,7 +329,7 @@
             <widget class="QPushButton" name="zoneVillageButton">
              <property name="minimumSize">
               <size>
-               <width>76</width>
+               <width>150</width>
                <height>40</height>
               </size>
              </property>
@@ -351,7 +351,7 @@
             <widget class="QPushButton" name="zoneCommunityCenterButton">
              <property name="minimumSize">
               <size>
-               <width>138</width>
+               <width>150</width>
                <height>40</height>
               </size>
              </property>
@@ -373,7 +373,7 @@
             <widget class="QPushButton" name="zoneDungeonButton">
              <property name="minimumSize">
               <size>
-               <width>76</width>
+               <width>150</width>
                <height>40</height>
               </size>
              </property>
@@ -415,6 +415,21 @@
      <enum>QFrame::Shadow::Raised</enum>
     </property>
     <layout class="QVBoxLayout" name="subZoneDrawerLayout">
+     <property name="spacing">
+      <number>6</number>
+     </property>
+     <property name="leftMargin">
+      <number>0</number>
+     </property>
+     <property name="topMargin">
+      <number>6</number>
+     </property>
+     <property name="rightMargin">
+      <number>0</number>
+     </property>
+     <property name="bottomMargin">
+      <number>6</number>
+     </property>
      <item>
       <widget class="QPushButton" name="addSubZoneButton">
        <property name="minimumSize">
@@ -499,7 +514,7 @@
     <property name="geometry">
      <rect>
       <x>750</x>
-      <y>430</y>
+      <y>440</y>
       <width>201</width>
       <height>76</height>
      </rect>
