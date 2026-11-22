@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <random>
 #include <string>
 #include <utility>
 #include <variant>
@@ -29,6 +30,7 @@ private:
     const GameMap& static_map;
     Properties properties;
     RuntimeMap dynamic_map;
+    std::mt19937 generator{std::random_device{}()};
 
 
     const bool is_placeable(const ZoneType& zone, const SubzoneID& subzone,

@@ -14,23 +14,23 @@ SubzoneID RuntimeSubzone::get_id() const { return id; }
 bool RuntimeSubzone::set_tile_content(const TilePosition& position, TileContent&& content) {
     auto& runtime_tile = runtime_content.at(position);
 
-    // si el contentido está vacío o el contenido del tile ya está ocupado
-    // no se puede setear el content
-    if (!std::holds_alternative<std::monostate>(content) ||
-        std::holds_alternative<std::monostate>(runtime_tile.content)) {
-
-        // si es planta y el tile no está trabajada no se puede ubicar
-        if (std::holds_alternative<Plant>(runtime_tile.content)) {
-            if (!runtime_tile.tilled) {
-                return false;
-            }
-        }
-
-        // ya se pasaron todos los casos, entonces se puede ubicar el content en el tile
-        runtime_tile.content = std::move(content);
-        return true;
+    // no se puede ubicar contenido vacío
+    if (std::holds_alternative<std::monostate>(content)) {
+        return false;
     }
-    return false;
+
+    // no se puede sobre un tile ocupado
+    if (!std::holds_alternative<std::monostate>(runtime_tile.content)) {
+        return false;
+    }
+
+    // una planta solo se puede ubicar en tierra arada
+    if (std::holds_alternative<Plant>(content) && !runtime_tile.tilled) {
+        return false;
+    }
+
+    runtime_tile.content = std::move(content);
+    return true;
 }
 
 bool RuntimeSubzone::remove_tile_content(const TilePosition& position) {

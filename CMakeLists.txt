@@ -17,7 +17,7 @@ project(taller_tp
     LANGUAGES CXX
     )
 
-option(TALLER_TESTS "Enable / disable tests." OFF)
+option(TALLER_TESTS "Enable / disable tests." ON)
 option(TALLER_CLIENT "Enable / disable client program." OFF)
 option(TALLER_SERVER "Enable / disable server program." ON)
 option(TALLER_EDITOR "Enable / disable editor program." OFF)
@@ -30,6 +30,21 @@ message(CMAKE_CXX_COMPILER_ID="${CMAKE_CXX_COMPILER_ID}")
 add_library(taller_common STATIC)
 add_library(taller_server_lib STATIC)
 
+
+#includes external dependencies
+
+include(FetchContent)
+FetchContent_Declare(nlohmann_json
+    URL https://github.com/nlohmann/json/releases/download/v3.11.3/json.tar.xz)
+
+include(FetchContent)
+FetchContent_Declare(
+    tomlplusplus
+    GIT_REPOSITORY https://github.com/marzer/tomlplusplus.git
+    GIT_TAG        v3.4.0
+)
+FetchContent_MakeAvailable(nlohmann_json tomlplusplus)
+# Example add library: target_link_libraries(MyApp tomlplusplus::tomlplusplus)
 
 
 # add the source files that make the lib
@@ -47,6 +62,8 @@ set_project_warnings(taller_common ${TALLER_MAKE_WARNINGS_AS_ERRORS} FALSE)
 # location (so our dependants will not have to explicitly request this)
 target_include_directories(taller_common PUBLIC .)
 target_include_directories(taller_server_lib PUBLIC .)
+
+target_link_libraries(taller_common PUBLIC nlohmann_json::nlohmann_json tomlplusplus::tomlplusplus)
 
 
 
@@ -220,8 +237,8 @@ if(TALLER_TESTS)
     # HEY!! TODO XXX: I'm assuming that the code under testing is in taller_common
     # Change this if you have to.
     target_link_libraries(taller_tests
-        taller_common
         taller_server_lib
+        taller_common
         GTest::gtest_main
         GTest::gmock
     )

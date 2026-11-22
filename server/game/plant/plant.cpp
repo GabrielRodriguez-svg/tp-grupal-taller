@@ -34,7 +34,7 @@ void Plant::advance_day() {
 
     int missed_waterings = std::max(0, crop.water_per_day - times_watered_today);
 
-    if (!ready_to_harvest()) {
+    if (!ready_to_harvest() && !harvested_today) {
         lost_water += missed_waterings;
     }
 
@@ -48,6 +48,8 @@ void Plant::advance_day() {
     if (!ready_since.has_value() && ready_to_harvest()) {
         ready_since = day_start;
     }
+
+    harvested_today = false;
 }
 
 bool Plant::needs_water(int now) const {
@@ -120,7 +122,7 @@ double Plant::water_factor() const {
 }
 
 std::unique_ptr<Crop> Plant::harvest(int now, double luck, const QualityRules& rules) {
-    if (!ready_to_harvest()) {
+    if (!ready_to_harvest() || is_finished()) {
         return nullptr;
     }
 
@@ -133,5 +135,19 @@ std::unique_ptr<Crop> Plant::harvest(int now, double luck, const QualityRules& r
 
     auto quality = quality_from_score(score, rules);
 
+    if (crop.regrow_days == 0) {
+        finished = true;
+    } else {
+        crop.days_to_harvest =
+                crop.regrow_days;  // solo debería entrar en el else si es una frutilla
+        days_grown = 0;
+        ready_since = std::nullopt;
+        lost_water = 0;
+        water_delay = 0;
+        harvested_today = true;
+    }
+
     return std::make_unique<Crop>(Crop(type, quality));
 }
+
+bool Plant::is_finished() const { return finished; }
