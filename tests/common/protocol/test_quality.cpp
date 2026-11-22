@@ -154,8 +154,8 @@ TEST(RollLuck, TheLuckIsBetweenZeroAndOne) {
 
     for (int i = 0; i < 1000; i++) {
         double luck = roll_luck(generator);
-        EXPECT_GE(luck, 0.0); // GE es greater or equal
-        EXPECT_LE(luck, 1.0); // y LE lower or equal
+        EXPECT_GE(luck, 0.0);  // GE es greater or equal
+        EXPECT_LE(luck, 1.0);  // y LE lower or equal
     }
 }
 

@@ -6,4 +6,7 @@ target_sources(taller_common
     entity_kind.h
     entity_removed_reason.h
     entity_state.h
+
+    animal_type.h
+    enemy_type.h
 )

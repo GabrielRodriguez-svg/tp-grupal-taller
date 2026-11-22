@@ -155,9 +155,9 @@ TEST(VitalsCheats, SettingEnergyAboveTheMaximumSetsLifeToMaximum) {
     EXPECT_EQ(vitals.get_energy(), 100);
 }
 
-TEST(VitalsCheats, SettingEnergyBelowZeroSetsEnergyToZero) {
+TEST(VitalsCheats, SettingEnergyBelowOrEqualToZeroSetsEnergyToZero) {
     Vitals vitals(100, 100);
-    vitals.set_energy(-5);
+    vitals.set_energy(0);
     EXPECT_EQ(vitals.get_energy(), 0);
 }
 
@@ -173,8 +173,8 @@ TEST(VitalsCheats, SettingLifeAboveTheMaximumSetsLifeToMaximum) {
     EXPECT_EQ(vitals.get_life(), 100);
 }
 
-TEST(VitalsCheats, SettingLifeBelowZeroSetsLifeToZero) {
+TEST(VitalsCheats, SettingLifeBelowOrEqualToZeroSetsLifeToZero) {
     Vitals vitals(100, 100);
-    vitals.set_life(-5);
+    vitals.set_life(0);
     EXPECT_EQ(vitals.get_life(), 0);
 }

@@ -1,7 +1,8 @@
+#include "../../../../server/game/day/day_cycle.h"
+
 #include <gtest/gtest.h>
 
 #include "../../../../common/constants.h"
-#include "../../../../server/game/day/day_cycle.h"
 
 
 TEST(DayCycleUnconscious, AllUnconsciousWhenEveryPlayerIs) {
@@ -49,7 +50,7 @@ TEST(DayCycleEnd, DayDoesNotEndBeforeTwoAmIfSomeoneIsAwake) {
 TEST(DayCycleEnd, DayEndsAtTwoAm) {
     DayCycle cycle;
     cycle.track_player("player1");
-    
+
     EXPECT_TRUE(cycle.day_over(DAY_LENGTH_MINUTES));
 }
 
@@ -59,7 +60,7 @@ TEST(DayCycleEnd, DayEndsEarlyIfEveryPlayerIsUnconscious) {
     cycle.track_player("player2");
     cycle.set_unconscious("player1");
     cycle.set_unconscious("player2");
-    
+
     EXPECT_TRUE(cycle.day_over(100));
 }
 
@@ -68,14 +69,14 @@ TEST(DayCycleEnd, DayDoesNotEndEarlyIfOnlySomePlayersAreUnconscious) {
     cycle.track_player("player1");
     cycle.track_player("player2");
     cycle.set_unconscious("player1");
-    
+
     EXPECT_FALSE(cycle.day_over(100));
 }
 
 TEST(DayCycleEnd, DayStaysOverAfterTwoAm) {
     DayCycle cycle;
     cycle.track_player("player1");
-    
+
     EXPECT_TRUE(cycle.day_over(DAY_LENGTH_MINUTES + 1));
 }
 
@@ -89,7 +90,7 @@ TEST(DayCycleOk, AllPlayersOkWhenTheyAllGaveAnOK) {
     cycle.track_player("player2");
     cycle.give_ok("player1");
     cycle.give_ok("player2");
-    
+
     EXPECT_TRUE(cycle.all_ok());
 }
 
@@ -98,13 +99,13 @@ TEST(DayCycleOk, NotAllPlayersOkIfOnePlayerHasNotGivenIt) {
     cycle.track_player("player1");
     cycle.track_player("player2");
     cycle.give_ok("player1");
-    
+
     EXPECT_FALSE(cycle.all_ok());
 }
 
 TEST(DayCycleOk, NobodyGaveOkIfThereAreNoPlayers) {
     DayCycle cycle;
-    
+
     EXPECT_FALSE(cycle.all_ok());
 }
 
@@ -112,7 +113,7 @@ TEST(DayCycleOk, AnUntrackedPlayerCannotGiveOk) {
     DayCycle cycle;
     cycle.track_player("player1");
     cycle.give_ok("ghost");
-    
+
     EXPECT_FALSE(cycle.all_ok());
 }
 
@@ -126,7 +127,7 @@ TEST(DayCycleUntrack, AnUntrackedPlayerDoesntBlockTheOk) {
     cycle.track_player("player2");
     cycle.give_ok("player1");
     cycle.untrack_player("player2");
-    
+
     EXPECT_TRUE(cycle.all_ok());
 }
 
@@ -136,7 +137,7 @@ TEST(DayCycleUntrack, ALeavingPlayerNoLongerBlocksTheEndOfTheDay) {
     cycle.track_player("player2");
     cycle.set_unconscious("player1");
     cycle.untrack_player("player2");
-    
+
     EXPECT_TRUE(cycle.all_unconscious());
 }
 
@@ -147,7 +148,7 @@ TEST(DayCycleUntrack, ARejoiningPlayerStartsClean) {
     cycle.give_ok("player1");
     cycle.untrack_player("player1");
     cycle.track_player("player1");
-    
+
     EXPECT_FALSE(cycle.all_unconscious());
     EXPECT_FALSE(cycle.all_ok());
 }
@@ -156,7 +157,7 @@ TEST(DayCycleUntrack, UntrackingAnUnknownPlayerDoesNothing) {
     DayCycle cycle;
     cycle.track_player("player1");
     cycle.untrack_player("ghost");
-    
+
     cycle.give_ok("player1");
     EXPECT_TRUE(cycle.all_ok());
 }
@@ -193,14 +194,14 @@ TEST(DayCycleWakeUp, LeavingTheBedMeansNotSleepingInBed) {
     cycle.track_player("player1");
     cycle.set_in_bed("player1", true);
     cycle.set_in_bed("player1", false);
-    
+
     EXPECT_FALSE(cycle.slept_in_bed("player1"));
 }
 
 TEST(DayCycleWakeUp, AnUntrackedPlayerDidNotSleepInBed) {
     DayCycle cycle;
     cycle.set_in_bed("ghost", true);
-    
+
     EXPECT_FALSE(cycle.slept_in_bed("ghost"));
 }
 

@@ -24,11 +24,11 @@ public:
     void give_ok(const std::string& name);
     bool all_ok() const;
 
-    void set_in_bed(const std::string& name, bool value);   // si recibe true lo acuesta, si recibe false lo levanta
-    bool slept_in_bed(const std::string& name) const;       // durmió en la cama?
+    void set_in_bed(const std::string& name,
+                    bool value);  // si recibe true lo acuesta, si recibe false lo levanta
+    bool slept_in_bed(const std::string& name) const;  // durmió en la cama?
 
     void start_new_day();
-
 };
 
 #endif  // __DAY_CYCLE_H__
