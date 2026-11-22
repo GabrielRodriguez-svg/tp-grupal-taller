@@ -235,7 +235,7 @@
       <x>140</x>
       <y>450</y>
       <width>600</width>
-      <height>62</height>
+      <height>70</height>
      </rect>
     </property>
     <layout class="QHBoxLayout" name="zoneSelectorLayout">
