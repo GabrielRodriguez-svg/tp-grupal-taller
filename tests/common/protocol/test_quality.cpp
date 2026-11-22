@@ -136,3 +136,36 @@ TEST(QualityScore, DefaultWeightsSumToOne) {
 
     EXPECT_DOUBLE_EQ(rules.water_weight + rules.harvest_weight + rules.luck_weight, 1.0);
 }
+
+TEST(QualityScore, TheScoreNeverExceedsOne) {
+    EXPECT_DOUBLE_EQ(quality_score(1.0, 1.0, 100.0), 1.0);
+}
+
+TEST(QualityScore, TheScoreNeverGoesBelowZero) {
+    EXPECT_DOUBLE_EQ(quality_score(-1.0, -1.0, -1.0), 0.0);
+}
+
+
+/*********/
+
+
+TEST(RollLuck, TheLuckIsBetweenZeroAndOne) {
+    std::mt19937 generator(42);
+
+    for (int i = 0; i < 1000; i++) {
+        double luck = roll_luck(generator);
+        EXPECT_GE(luck, 0.0); // GE es greater or equal
+        EXPECT_LE(luck, 1.0); // y LE lower or equal
+    }
+}
+
+TEST(RollLuck, TheLuckIsNotAlwaysTheSame) {
+    std::mt19937 generator(42);
+    std::set<double> values;
+
+    for (int i = 0; i < 100; i++) {
+        values.insert(roll_luck(generator));
+    }
+
+    EXPECT_GT(values.size(), 1u);
+}

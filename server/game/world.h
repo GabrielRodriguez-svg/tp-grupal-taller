@@ -7,6 +7,7 @@
 #include <utility>
 #include <variant>
 #include <vector>
+#include <random>
 
 #include "../../common/protocol/game/animal_type.h"
 #include "inventory/item/crop/crop.h"
@@ -29,6 +30,7 @@ private:
     const GameMap& static_map;
     Properties properties;
     RuntimeMap dynamic_map;
+    std::mt19937 generator{std::random_device{}()};
 
 
     const bool is_placeable(const ZoneType& zone, const SubzoneID& subzone,
