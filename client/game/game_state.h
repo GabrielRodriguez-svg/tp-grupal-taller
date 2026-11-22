@@ -1,0 +1,33 @@
+#ifndef CLIENT_GAME_STATE_H_
+#define CLIENT_GAME_STATE_H_
+
+#include <optional>
+
+#include "common/protocol/game/server_to_client/server_msg.h"
+#include "game/zone_renderer.h"
+
+/*
+    Lo que el cliente sabe del mundo según el servidor. Se actualiza aplicando cada mensaje
+    recibido; el juego solo lo consulta para dibujar.
+*/
+class GameState {
+private:
+    std::optional<ZoneRenderer> current_zone;
+    // TODO(server): provisorio, la posición real vendrá de ENTITY_ADDED y SNAPSHOT.
+    int player_pos_x;
+    int player_pos_y;
+
+    void handle(const ServerOp::ZoneInfoDTO& info);
+    void handle(const ServerOp::ZoneStateDTO& state);
+
+public:
+    GameState();
+
+    void apply(const ServerOp::ServerMessage& message);
+    void move_player(int dx, int dy);
+    const std::optional<ZoneRenderer>& zone() const;
+    int player_x() const;
+    int player_y() const;
+};
+
+#endif  // CLIENT_GAME_STATE_H_

@@ -10,7 +10,7 @@ constexpr int MOVE_SPEED = 4;
 }  // namespace
 
 Game::Game(const CharacterRenderer& character_renderer, const Appearance& appearance,
-           AudioPlayer& audio):
+           AudioPlayer& audio, Connection& server_connection):
         window("Stardew Valley", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, WINDOW_SIZE,
                WINDOW_SIZE, SDL_WINDOW_SHOWN),
         renderer(window, -1, SDL_RENDERER_ACCELERATED),
@@ -18,13 +18,15 @@ Game::Game(const CharacterRenderer& character_renderer, const Appearance& appear
         menu(renderer, audio),
         movement(),
         frame_limiter(),
-        running(true),
-        position_x(WINDOW_SIZE / 2),
-        position_y(WINDOW_SIZE / 2) {}
+        connection(server_connection),
+        state(),
+        camera(WINDOW_SIZE, WINDOW_SIZE),
+        running(true) {}
 
 void Game::run() {
     while (running) {
         handle_events();
+        receive_messages();
         update();
         draw();
         frame_limiter.wait();
@@ -100,31 +102,38 @@ void Game::on_direction_changed() {
 }
 
 void Game::update() {
+    const auto& zone = state.zone();
+    if (!zone) {
+        return;
+    }
     switch (movement.direction()) {
         case Direction::UP:
-            position_y -= MOVE_SPEED;
+            state.move_player(0, -MOVE_SPEED);
             break;
         case Direction::DOWN:
-            position_y += MOVE_SPEED;
+            state.move_player(0, MOVE_SPEED);
             break;
         case Direction::LEFT:
-            position_x -= MOVE_SPEED;
+            state.move_player(-MOVE_SPEED, 0);
             break;
         case Direction::RIGHT:
-            position_x += MOVE_SPEED;
+            state.move_player(MOVE_SPEED, 0);
             break;
         case Direction::NONE:
             break;
     }
-    position_x = std::clamp(position_x, 0, WINDOW_SIZE);
-    position_y = std::clamp(position_y, 0, WINDOW_SIZE);
+    camera.center_on(state.player_x(), state.player_y(), zone->pixel_width(), zone->pixel_height());
 }
 
 void Game::draw() {
-    renderer.SetDrawColor(96, 160, 72, 255);
+    renderer.SetDrawColor(0, 0, 0, 255);
     renderer.Clear();
 
-    character.draw(renderer, position_x, position_y, CHARACTER_SCALE);
+    if (const auto& zone = state.zone()) {
+        zone->draw(renderer, camera);
+        character.draw(renderer, state.player_x() - camera.x(), state.player_y() - camera.y(),
+                       CHARACTER_SCALE);
+    }
 
     if (menu.is_open()) {
         menu.draw();

@@ -115,12 +115,13 @@ void Lobby::enter_game(LobbyStatus status, GameID game_id, const Appearance& app
         return;
     }
 
-    // TODO(game): connection->start()
+    Connection* connection = server_link.get();
+    connection->start();
 
     audio.stop_music();
     frame.hide();
     try {
-        Game game(renderer, appearance, audio);
+        Game game(renderer, appearance, audio, *connection);
         game.run();
     } catch (const std::exception& e) {
         QMessageBox::critical(&frame, "Error", QString::fromStdString(e.what()));
