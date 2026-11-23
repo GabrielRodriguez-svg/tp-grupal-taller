@@ -1,20 +1,24 @@
 #ifndef MAPSCENE_H
 #define MAPSCENE_H
 
+#include <QColor>
 #include <QGraphicsPixmapItem>
 #include <QGraphicsRectItem>
 #include <QGraphicsScene>
 #include <QGraphicsSceneMouseEvent>
-#include <QJsonArray>
-#include <QJsonDocument>
 #include <QJsonObject>
 #include <QPainter>
 #include <QPixmap>
 #include <QPoint>
+#include <QRect>
 #include <QRectF>
+#include <QSize>
 
 #include "assetdefinitions.h"
 #include "globals.h"
+
+class AreaSelectionTool;
+class QKeyEvent;
 
 struct TileData {
     QGraphicsPixmapItem* visualItem = nullptr;
@@ -27,10 +31,18 @@ struct TileData {
 };
 
 class MapScene: public QGraphicsScene {
+    Q_OBJECT
+
 public:
     explicit MapScene(QObject* parent = nullptr);
     QJsonObject generateSubZoneJson(int subZoneId) const;
     void updatePlacementPreview(const QPointF scenePos);
+    int currentLayer() const;
+
+    void beginAreaSelection(const QString& label, const QColor& color,
+                            const QSize& requiredSize = QSize());
+    void cancelAreaSelection();
+
 public slots:
     void setCurrentBrush(const QPixmap& brush, const int srcX, const int srcY,
                          const QString& spriteSheetName);
@@ -47,6 +59,15 @@ protected:
 
     void mousePressEvent(QGraphicsSceneMouseEvent* event) override;
     void mouseMoveEvent(QGraphicsSceneMouseEvent* event) override;
+    void mouseReleaseEvent(QGraphicsSceneMouseEvent* event) override;
+    void keyPressEvent(QKeyEvent* event) override;
+
+signals:
+    void tileRightClicked(const QPoint& tilePosition);
+    void currentLayerChanged(int layer);
+
+    void areaSelected(const QRect& area);
+    void areaSelectionCancelled();
 
 private:
     enum class BrushMode { None, Tile, Prefab };
@@ -72,6 +93,7 @@ private:
 
     QPointF m_lastMousePosition;
     bool m_hasMousePosition;
+    AreaSelectionTool* m_areaSelectionTool;
 
     // Drawn tiles matrix
     TileData m_tiles[EditorConfig::LAYER_COUNT][EditorConfig::MAP_WIDTH][EditorConfig::MAP_HEIGHT];
@@ -87,6 +109,7 @@ private:
     void prefabPlacementOrigin(QPointF scenePos, int& originX, int& originY) const;
     bool isTileOccupied(int gridX, int gridY) const;
     bool canPlacePrefab(int originX, int originY) const;
+    QPoint gridPosition(const QPointF& scenePos, bool clampToMap) const;
 };
 
 #endif  // MAPSCENE_H

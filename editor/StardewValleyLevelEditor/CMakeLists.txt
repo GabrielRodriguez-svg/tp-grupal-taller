@@ -16,6 +16,8 @@ qt_add_executable(StardewValleyLevelEditor
     assetcatalog.h
     assetdefinitions.h
     mapscene.h mapscene.cpp
+    areaselectiontool.h areaselectiontool.cpp
+    triggermanager.h triggermanager.cpp
     resources.qrc
     tilesetscene.h tilesetscene.cpp
     globals.h

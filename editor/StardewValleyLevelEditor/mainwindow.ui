@@ -499,6 +499,11 @@
          <string>Capa 2: Decoración</string>
         </property>
        </item>
+       <item>
+        <property name="text">
+         <string>Triggers</string>
+        </property>
+       </item>
       </widget>
      </item>
      <item>

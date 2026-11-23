@@ -15,6 +15,7 @@ QT_BEGIN_NAMESPACE
 class MapScene;
 class QPushButton;
 class QTimer;
+class TriggerManager;
 class QWidget;
 class TilesetScene;
 namespace Ui {
@@ -32,13 +33,16 @@ public:
 private slots:
     void saveActiveZone();
 
+    void handleLayerChanged(int layer);
+
     // Asset browser
     void openAssetBrowser();
     void closeAssetBrowser();
-
     void animateAssetBrowser(int targetX, QEasingCurve::Type easing);
     void showAssetCategory(const QString& categoryName);
     void setTilesetZoom(int zoomPercent);
+
+    // Map Zoom
     void setMapZoomPreset(int zoomPercent);
     void zoomMapIn();
     void zoomMapOut();
@@ -72,9 +76,15 @@ private:
     void hideSubZoneDrawerIfPointerOutside();
     QRect subZoneDrawerGeometry(int zoneIndex) const;
 
+    bool ensureTriggerPlacementInactive();  // Checks if a trigger is being placed. Usually called
+                                            // when a incompatible action is prompted
+    void startTriggerPlacement(int targetZoneIndex, int targetSubZoneId);
+    QString subZoneLabel(int zoneIndex, int subZoneId) const;  // To show inside each trigger box
+
     Ui::MainWindow* ui;
     MapScene* m_mapScene;
     TilesetScene* m_tilesetScene;
+    TriggerManager* m_triggerManager;
     AssetCatalog::CategoryMap m_assetCatalog;
 
     struct SubZone {
@@ -96,7 +106,6 @@ private:
     bool m_isSubZoneDrawerOpen;
     QPropertyAnimation* m_subZoneDrawerAnimation;
     QTimer* m_subZoneDrawerCloseTimer;
-
     QString m_lastZoneSaveDirectory;
 
     // Asset-browser state

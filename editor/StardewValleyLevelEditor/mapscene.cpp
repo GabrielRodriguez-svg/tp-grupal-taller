@@ -2,9 +2,13 @@
 
 #include <QColor>
 #include <QImage>
+#include <QJsonArray>
+#include <QKeyEvent>
 #include <QPainter>
 #include <QPen>
 #include <cmath>
+
+#include "areaselectiontool.h"
 
 namespace {
 bool isFullyTransparent(const QPixmap& pixmap) {
@@ -32,7 +36,13 @@ MapScene::MapScene(QObject* parent):
         m_nextPrefabPlacementId(1),
         m_placementPreview(nullptr),
         m_placementPreviewOutline(nullptr),
-        m_hasMousePosition(false) {
+        m_hasMousePosition(false),
+        m_areaSelectionTool(new AreaSelectionTool(this)) {
+
+    connect(m_areaSelectionTool, &AreaSelectionTool::areaSelected, this, &MapScene::areaSelected);
+    connect(m_areaSelectionTool, &AreaSelectionTool::selectionCancelled, this,
+            &MapScene::areaSelectionCancelled);
+
     int margin = EditorConfig::MARGIN_SIZE * EditorConfig::TILE_SIZE;
     QRectF bounds = mapBounds();
 
@@ -98,19 +108,30 @@ void MapScene::setCurrentPrefabBrush(const QPixmap& image, int sourceX, int sour
 }
 
 void MapScene::setCurrentLayer(int layer) {
-    if (layer >= 0 && layer < EditorConfig::LAYER_COUNT) {
+    if (layer >= 0 && layer <= EditorConfig::TRIGGER_LAYER) {
         m_currentLayer = layer;
+        emit currentLayerChanged(layer);
         if (m_hasMousePosition) {
             updatePlacementPreview(m_lastMousePosition);
         }
     }
 }
 
+int MapScene::currentLayer() const { return m_currentLayer; }
+
 void MapScene::clearPlacementPreview() {
     m_hasMousePosition = false;
     m_placementPreview->hide();
     m_placementPreviewOutline->hide();
+    m_areaSelectionTool->hidePreview();
 }
+
+void MapScene::beginAreaSelection(const QString& label, const QColor& color,
+                                  const QSize& requiredSize) {
+    m_areaSelectionTool->beginSelection(label, color, requiredSize);
+}
+
+void MapScene::cancelAreaSelection() { m_areaSelectionTool->cancelSelection(); }
 
 
 bool MapScene::checkGridBounds(const int& gridX, const int& gridY) {
@@ -154,7 +175,8 @@ void MapScene::removePrefabPlacement(int placementId) {
 }
 
 void MapScene::paintTile(QPointF scenePos) {
-    if (m_brushMode != BrushMode::Tile || m_currentBrushImage.isNull())
+    if (m_currentLayer >= EditorConfig::LAYER_COUNT || m_brushMode != BrushMode::Tile ||
+        m_currentBrushImage.isNull())
         return;
 
     int gridX = static_cast<int>(std::floor(scenePos.x() / EditorConfig::TILE_SIZE));
@@ -224,7 +246,8 @@ void MapScene::updatePlacementPreview(const QPointF scenePos) {
     m_lastMousePosition = scenePos;
     m_hasMousePosition = true;
 
-    if (m_brushMode == BrushMode::None || m_currentBrushImage.isNull()) {
+    if (m_currentLayer >= EditorConfig::LAYER_COUNT || m_brushMode == BrushMode::None ||
+        m_currentBrushImage.isNull()) {
         m_placementPreview->hide();
         m_placementPreviewOutline->hide();
         return;
@@ -281,7 +304,8 @@ bool MapScene::isTileOccupied(int gridX, int gridY) const {
 }
 
 void MapScene::placePrefab(QPointF scenePos) {
-    if (m_brushMode != BrushMode::Prefab || m_currentBrushImage.isNull()) {
+    if (m_currentLayer >= EditorConfig::LAYER_COUNT || m_brushMode != BrushMode::Prefab ||
+        m_currentBrushImage.isNull()) {
         return;
     }
 
@@ -337,6 +361,10 @@ void MapScene::placePrefab(QPointF scenePos) {
 }
 
 void MapScene::eraseTile(QPointF scenePos) {
+    if (m_currentLayer >= EditorConfig::LAYER_COUNT) {
+        return;
+    }
+
     int gridX = static_cast<int>(std::floor(scenePos.x() / EditorConfig::TILE_SIZE));
     int gridY = static_cast<int>(std::floor(scenePos.y() / EditorConfig::TILE_SIZE));
 
@@ -347,7 +375,33 @@ void MapScene::eraseTile(QPointF scenePos) {
     updatePlacementPreview(scenePos);
 }
 
+QPoint MapScene::gridPosition(const QPointF& scenePos, bool clampToMap) const {
+    int gridX = static_cast<int>(std::floor(scenePos.x() / EditorConfig::TILE_SIZE));
+    int gridY = static_cast<int>(std::floor(scenePos.y() / EditorConfig::TILE_SIZE));
+    if (clampToMap) {
+        gridX = qBound(0, gridX, EditorConfig::MAP_WIDTH - 1);
+        gridY = qBound(0, gridY, EditorConfig::MAP_HEIGHT - 1);
+    }
+    return QPoint(gridX, gridY);
+}
+
 void MapScene::mousePressEvent(QGraphicsSceneMouseEvent* event) {
+    if (m_areaSelectionTool->handleMousePress(event->scenePos(), event->button())) {
+        event->accept();
+        return;
+    }
+
+    if (m_currentLayer >= EditorConfig::LAYER_COUNT) {
+        if (event->button() == Qt::RightButton) {
+            QPoint position = gridPosition(event->scenePos(), false);
+            if (checkGridBounds(position.x(), position.y())) {
+                emit tileRightClicked(position);
+            }
+        }
+        event->accept();
+        return;
+    }
+
     if (event->button() == Qt::LeftButton) {
         updatePlacementPreview(event->scenePos());
         if (m_brushMode == BrushMode::Prefab) {
@@ -362,6 +416,11 @@ void MapScene::mousePressEvent(QGraphicsSceneMouseEvent* event) {
 }
 
 void MapScene::mouseMoveEvent(QGraphicsSceneMouseEvent* event) {
+    if (m_areaSelectionTool->handleMouseMove(event->scenePos(), event->buttons())) {
+        event->accept();
+        return;
+    }
+
     updatePlacementPreview(event->scenePos());
     if (event->buttons() & Qt::LeftButton) {
         if (m_brushMode == BrushMode::Tile) {
@@ -371,6 +430,22 @@ void MapScene::mouseMoveEvent(QGraphicsSceneMouseEvent* event) {
         eraseTile(event->scenePos());
     }
     QGraphicsScene::mouseMoveEvent(event);
+}
+
+void MapScene::mouseReleaseEvent(QGraphicsSceneMouseEvent* event) {
+    if (m_areaSelectionTool->handleMouseRelease(event->scenePos(), event->button())) {
+        event->accept();
+        return;
+    }
+    QGraphicsScene::mouseReleaseEvent(event);
+}
+
+void MapScene::keyPressEvent(QKeyEvent* event) {
+    if (m_areaSelectionTool->handleKeyPress(event->key())) {
+        event->accept();
+        return;
+    }
+    QGraphicsScene::keyPressEvent(event);
 }
 
 /*
@@ -461,7 +536,5 @@ QJsonObject MapScene::generateSubZoneJson(int subZoneId) const {
     }
 
     subZoneObject["layers"] = layersArray;
-    subZoneObject["triggers"] = QJsonArray();
-
     return subZoneObject;
 }
