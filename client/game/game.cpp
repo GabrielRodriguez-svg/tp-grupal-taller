@@ -101,6 +101,12 @@ void Game::on_direction_changed() {
     character.set_direction(movement.direction());
 }
 
+void Game::receive_messages() {
+    while (std::optional<ServerOp::ServerMessage> message = connection.recv_message()) {
+        state.apply(*message);
+    }
+}
+
 void Game::update() {
     const auto& zone = state.zone();
     if (!zone) {
