@@ -200,6 +200,11 @@ void MainWindow::updateUIElementsGeometry() {
         ui->subZoneDrawerWidget->setGeometry(subZoneDrawerGeometry(m_subZoneDrawerZoneIndex));
     }
 
+    ui->currentSubZoneLabel->setGeometry(width()/2 - ui->currentSubZoneLabel->width()/2,
+                                         ui->topBarWidget->height() - 10,
+                                         ui->currentSubZoneLabel->width(),
+                                         ui->currentSubZoneLabel->height());
+
     ui->mapViewZoomWidget->setGeometry(
             width() - ui->mapViewZoomWidget->width() - rightScrollBarWidth,
             height() - ui->mapViewZoomWidget->height() - bottomScrollBarHeight,
@@ -381,6 +386,8 @@ void MainWindow::selectSubZone(int zoneIndex, int subZoneId) {
             }
         }
     }
+
+    ui->currentSubZoneLabel->setText(subZoneLabel(zoneIndex, subZoneId));
 }
 
 void MainWindow::populateSubZoneButtons(int zoneIndex) {
