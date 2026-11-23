@@ -24,6 +24,7 @@ private:
 
     GameQueue game_queue;  // esta queue se conecta/crea una vez se haya unido a una partida
     ClientQueue client_queue;
+    Runnable& sender_thread;
 
     bool joined;
 
@@ -44,7 +45,7 @@ private:
 
 public:
     Receiver(ServerProtocol& protocol, MapCatalog& catalog, GamesMonitor& monitor,
-             ClientQueue client_queue);
+             ClientQueue client_queue, Runnable& sender_thread);
 
     void run() override;
 

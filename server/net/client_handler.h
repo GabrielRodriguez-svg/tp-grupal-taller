@@ -18,8 +18,8 @@ private:
     ServerProtocol protocol;
 
     ClientQueue client_queue;
-    Receiver receiver;
     Sender sender;
+    Receiver receiver;
 
     void join();
 
