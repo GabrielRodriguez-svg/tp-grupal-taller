@@ -1,3 +1,5 @@
+#include "../../../common/loader/toml_loader.h"
+
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
@@ -8,19 +10,14 @@
 #include <gtest/gtest.h>
 #include <unistd.h>
 
-// AJUSTAR: rutas de include según tu proyecto
 #include "../../../common/constants.h"
 #include "../../../common/loader/loader_constants.h"
-#include "../../../common/loader/toml_loader.h"
 
 namespace {
 
 namespace fs = std::filesystem;
 
-// AJUSTAR: si PriceConfig no tiene un campo "price", cambiar solo esta función.
-uint32_t value_of(const PriceConfig& price) { return price.price; }
-
-// ---- helpers para escribir el .toml usando las mismas constantes que el loader ----
+uint16_t value_of(const PriceConfig& price) { return price.price; }
 
 std::string section(std::string_view name) { return "[" + std::string(name) + "]\n"; }
 
