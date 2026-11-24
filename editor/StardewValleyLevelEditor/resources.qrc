@@ -6,5 +6,19 @@
         <file>SimpleGround.png</file>
         <file>DirtPath.png</file>
         <file>Cabins.png</file>
+        <file>fonts/editundo.ttf</file>
+        <file>icons/PlusButtonHover.png</file>
+        <file>icons/PlusButtonNormal.png</file>
+        <file>icons/MinusButtonHover.png</file>
+        <file>icons/MinusButtonNormal.png</file>
+        <file>icons/ArrowDown.png</file>
+        <file>icons/ArrowUp.png</file>
+        <file>textures/BlankMap.png</file>
+        <file>textures/CleanWoodTexture64px.png</file>
+        <file>textures/MedievalButtonHover.png</file>
+        <file>textures/MedievalButtonNormal.png</file>
+        <file>textures/MedievalButtonPressed.png</file>
+        <file>textures/Scroll.png</file>
+        <file>textures/WoodTexture64px.png</file>
     </qresource>
 </RCC>

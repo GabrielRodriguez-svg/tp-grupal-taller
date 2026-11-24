@@ -64,13 +64,6 @@
        </property>
       </spacer>
      </item>
-     <item>
-      <widget class="QPushButton" name="pushButton_4">
-       <property name="text">
-        <string>PushButton</string>
-       </property>
-      </widget>
-     </item>
     </layout>
    </widget>
    <widget class="QWidget" name="assetBrowserDrawer" native="true">
@@ -475,15 +468,48 @@
    <widget class="QWidget" name="layersWidget" native="true">
     <property name="geometry">
      <rect>
-      <x>990</x>
+      <x>950</x>
       <y>50</y>
-      <width>149</width>
-      <height>72</height>
+      <width>192</width>
+      <height>80</height>
      </rect>
     </property>
     <layout class="QVBoxLayout" name="verticalLayout_3">
      <item>
       <widget class="QComboBox" name="layerComboBox">
+       <property name="styleSheet">
+        <string notr="true">QComboBox {
+    border-image: url(:/textures/MedievalButtonNormal.png) 16 16 16 16 stretch stretch;
+    border-width: 16px 16px 16px 16px; 
+    background: transparent;
+}
+
+QComboBox::drop-down {
+    border: none;
+    background: transparent;
+}
+QComboBox::down-arrow {
+    image: url(:/icons/ArrowDown.png);
+}
+QComboBox::down-arrow:on {
+    image: url(:/icons/ArrowUp.png);
+}
+
+QComboBox QAbstractItemView {
+	background-image: url(:/textures/CleanWoodTexture64px.png);
+	border: 16px transparent;
+}
+QComboBox QAbstractItemView::item {
+    min-height: 26px;
+    border: none;
+    /*background-color: #814a14;*/
+}
+QComboBox QAbstractItemView::item:hover,
+QComboBox QAbstractItemView::item:selected {
+    /*background-color: #905014;*/
+	color: black;
+}</string>
+       </property>
        <item>
         <property name="text">
          <string>Capa 0: Suelo Base</string>
@@ -506,29 +532,43 @@
        </item>
       </widget>
      </item>
-     <item>
-      <widget class="QPushButton" name="pushButton_6">
-       <property name="text">
-        <string>Restricción por capa</string>
-       </property>
-      </widget>
-     </item>
     </layout>
    </widget>
    <widget class="QWidget" name="mapViewZoomWidget" native="true">
     <property name="geometry">
      <rect>
-      <x>940</x>
-      <y>540</y>
-      <width>201</width>
-      <height>76</height>
+      <x>800</x>
+      <y>440</y>
+      <width>350</width>
+      <height>128</height>
      </rect>
+    </property>
+    <property name="styleSheet">
+     <string notr="true">background-image: url(:/textures/BlankMap.png);</string>
     </property>
     <layout class="QVBoxLayout" name="verticalLayout_4">
      <item>
       <layout class="QHBoxLayout" name="horizontalLayout_4">
        <item>
         <widget class="QPushButton" name="btn25PercentMapViewZoom">
+         <property name="styleSheet">
+          <string notr="true">QPushButton {
+    border-image: url(:/textures/MedievalButtonNormal.png)
+                  16 16 16 16 stretch stretch;
+    border: 16px transparent;
+    padding: 0px;
+}
+
+QPushButton:hover {
+    border-image: url(:/textures/MedievalButtonHover.png)
+                  16 16 16 16 stretch stretch;
+}
+
+QPushButton:pressed {
+    border-image: url(:/textures/MedievalButtonPressed.png)
+                  16 16 16 16 stretch stretch;
+}</string>
+         </property>
          <property name="text">
           <string>25%</string>
          </property>
@@ -536,6 +576,24 @@
        </item>
        <item>
         <widget class="QPushButton" name="btn50PercentMapViewZoom">
+         <property name="styleSheet">
+          <string notr="true">QPushButton {
+    border-image: url(:/textures/MedievalButtonNormal.png)
+                  16 16 16 16 stretch stretch;
+    border: 16px transparent;
+    padding: 0px;
+}
+
+QPushButton:hover {
+    border-image: url(:/textures/MedievalButtonHover.png)
+                  16 16 16 16 stretch stretch;
+}
+
+QPushButton:pressed {
+    border-image: url(:/textures/MedievalButtonPressed.png)
+                  16 16 16 16 stretch stretch;
+}</string>
+         </property>
          <property name="text">
           <string>50%</string>
          </property>
@@ -543,6 +601,24 @@
        </item>
        <item>
         <widget class="QPushButton" name="btn100PercentMapViewZoom">
+         <property name="styleSheet">
+          <string notr="true">QPushButton {
+    border-image: url(:/textures/MedievalButtonNormal.png)
+                  16 16 16 16 stretch stretch;
+    border: 16px transparent;
+    padding: 0px;
+}
+
+QPushButton:hover {
+    border-image: url(:/textures/MedievalButtonHover.png)
+                  16 16 16 16 stretch stretch;
+}
+
+QPushButton:pressed {
+    border-image: url(:/textures/MedievalButtonPressed.png)
+                  16 16 16 16 stretch stretch;
+}</string>
+         </property>
          <property name="text">
           <string>100%</string>
          </property>
@@ -550,6 +626,24 @@
        </item>
        <item>
         <widget class="QPushButton" name="btn150PercentMapViewZoom">
+         <property name="styleSheet">
+          <string notr="true">QPushButton {
+    border-image: url(:/textures/MedievalButtonNormal.png)
+                  16 16 16 16 stretch stretch;
+    border: 16px transparent;
+    padding: 0px;
+}
+
+QPushButton:hover {
+    border-image: url(:/textures/MedievalButtonHover.png)
+                  16 16 16 16 stretch stretch;
+}
+
+QPushButton:pressed {
+    border-image: url(:/textures/MedievalButtonPressed.png)
+                  16 16 16 16 stretch stretch;
+}</string>
+         </property>
          <property name="text">
           <string>150%</string>
          </property>
@@ -557,6 +651,24 @@
        </item>
        <item>
         <widget class="QPushButton" name="btn200PercentMapViewZoom">
+         <property name="styleSheet">
+          <string notr="true">QPushButton {
+    border-image: url(:/textures/MedievalButtonNormal.png)
+                  16 16 16 16 stretch stretch;
+    border: 16px transparent;
+    padding: 0px;
+}
+
+QPushButton:hover {
+    border-image: url(:/textures/MedievalButtonHover.png)
+                  16 16 16 16 stretch stretch;
+}
+
+QPushButton:pressed {
+    border-image: url(:/textures/MedievalButtonPressed.png)
+                  16 16 16 16 stretch stretch;
+}</string>
+         </property>
          <property name="text">
           <string>200%</string>
          </property>
@@ -570,23 +682,54 @@
         <widget class="QPushButton" name="btnMapViewZoomOut">
          <property name="minimumSize">
           <size>
-           <width>25</width>
-           <height>25</height>
+           <width>32</width>
+           <height>32</height>
           </size>
          </property>
          <property name="maximumSize">
           <size>
-           <width>25</width>
-           <height>25</height>
+           <width>32</width>
+           <height>32</height>
           </size>
          </property>
+         <property name="styleSheet">
+          <string notr="true">QPushButton {
+    border: none;
+    padding: 0px;
+    background: transparent;
+
+    border-image: url(:/icons/MinusButtonNormal.png) 0 0 0 0 stretch stretch;
+}
+
+QPushButton:hover {
+    border-image: url(:/icons/MinusButtonHover.png) 0 0 0 0 stretch stretch;
+}</string>
+         </property>
          <property name="text">
-          <string>-</string>
+          <string/>
          </property>
         </widget>
        </item>
        <item>
         <widget class="QLabel" name="mapViewZoomLabel">
+         <property name="styleSheet">
+          <string notr="true">QLabel {
+    border-image: url(:/textures/MedievalButtonNormal.png)
+                  16 16 16 16 stretch stretch;
+    border: 16px transparent;
+    padding: 0px;
+}
+
+QLabel :hover {
+    border-image: url(:/textures/MedievalButtonHover.png)
+                  16 16 16 16 stretch stretch;
+}
+
+QLabel :pressed {
+    border-image: url(:/textures/MedievalButtonPressed.png)
+                  16 16 16 16 stretch stretch;
+}</string>
+         </property>
          <property name="text">
           <string>X%</string>
          </property>
@@ -599,18 +742,34 @@
         <widget class="QPushButton" name="btnMapViewZoomIn">
          <property name="minimumSize">
           <size>
-           <width>25</width>
-           <height>25</height>
+           <width>32</width>
+           <height>32</height>
           </size>
          </property>
          <property name="maximumSize">
           <size>
-           <width>25</width>
-           <height>25</height>
+           <width>32</width>
+           <height>32</height>
           </size>
          </property>
+         <property name="autoFillBackground">
+          <bool>false</bool>
+         </property>
+         <property name="styleSheet">
+          <string notr="true">QPushButton {
+    border: none;
+    padding: 0px;
+    background: transparent;
+
+    border-image: url(:/icons/PlusButtonNormal.png) 0 0 0 0 stretch stretch;
+}
+
+QPushButton:hover {
+    border-image: url(:/icons/PlusButtonHover.png) 0 0 0 0 stretch stretch;
+}</string>
+         </property>
          <property name="text">
-          <string>+</string>
+          <string/>
          </property>
         </widget>
        </item>
@@ -621,10 +780,10 @@
    <widget class="QLabel" name="currentSubZoneLabel">
     <property name="geometry">
      <rect>
-      <x>326</x>
-      <y>45</y>
+      <x>330</x>
+      <y>50</y>
       <width>500</width>
-      <height>30</height>
+      <height>48</height>
      </rect>
     </property>
     <property name="sizePolicy">
@@ -638,11 +797,17 @@
       <pointsize>15</pointsize>
      </font>
     </property>
+    <property name="styleSheet">
+     <string notr="true">background-image: url(:/textures/Scroll.png);</string>
+    </property>
     <property name="text">
      <string>CurrentSubZone</string>
     </property>
     <property name="alignment">
      <set>Qt::AlignmentFlag::AlignCenter</set>
+    </property>
+    <property name="margin">
+     <number>0</number>
     </property>
    </widget>
   </widget>
