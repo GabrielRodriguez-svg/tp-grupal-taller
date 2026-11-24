@@ -39,14 +39,15 @@ constexpr int SLIDER_H = 28;
 constexpr uint8_t OVERLAY_ALPHA = 150;
 
 // buttons
-constexpr int BUTTON_FONT_SIZE = 16;
+constexpr int BUTTON_FONT_SIZE = 24;
 constexpr int BUTTON_IMAGE_W = 544;
 constexpr int BUTTON_IMAGE_H = 200;
 constexpr int BUTTONS_Y = PANEL_Y + 295;
-constexpr int BUTTON_W = 220;
-constexpr int BUTTON_H = BUTTON_W * BUTTON_IMAGE_H / BUTTON_IMAGE_W;  // 117
+constexpr int BUTTON_W = CONTENT_W;
+constexpr int BUTTON_H = 80;
 constexpr int BUTTON_X = PANEL_X + (PANEL_W - BUTTON_W) / 2;
 constexpr int BUTTON_SPACING = 0;
+constexpr int HOVER_WHITE = 50;
 
 struct ButtonSpec {
     const char* text;
@@ -54,9 +55,9 @@ struct ButtonSpec {
 };
 
 constexpr std::array<ButtonSpec, 3> BUTTON_SPECS = {{
-        {"CÓDIGO MULTIPLAYER", SettingsMenu::Action::REQUEST_MULTIPLAYER_CODE},
+        {"CÓDIGO", SettingsMenu::Action::REQUEST_MULTIPLAYER_CODE},
         {"VOLVER AL JUEGO", SettingsMenu::Action::RESUME},
-        {"SALIR AL LOBBY", SettingsMenu::Action::LEAVE_GAME},
+        {"SALIR", SettingsMenu::Action::LEAVE_GAME},
 }};
 }  // namespace
 
@@ -68,6 +69,7 @@ SettingsMenu::SettingsMenu(SDL2pp::Renderer& renderer, AudioPlayer& audio):
         button_text(renderer, FONT_PATH, BUTTON_FONT_SIZE),
         panel(renderer, PANEL_PATH, PANEL_SLICE, PANEL_BORDER),
         button_image(renderer, BUTTON_PATH),
+        button_hover_image(make_hover_image(renderer, BUTTON_PATH)),
         title_frame(renderer, TITLE_FRAME_PATH, TITLE_FRAME_SLICE, TITLE_FRAME_BORDER),
         title(title_text.render("CONFIGURACIÓN", DARK_BROWN)),
         music(renderer, body_text, "Música",
@@ -79,10 +81,10 @@ SettingsMenu::SettingsMenu(SDL2pp::Renderer& renderer, AudioPlayer& audio):
         hand_cursor(SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_HAND), SDL_FreeCursor) {
     int y = BUTTONS_Y;
     for (const ButtonSpec& spec: BUTTON_SPECS) {
-        options.push_back(
-                Option{MenuButton(renderer, button_image, button_text.render(spec.text, DARK_BROWN),
-                                  SDL2pp::Rect(BUTTON_X, y, BUTTON_W, BUTTON_H)),
-                       spec.action});
+        options.push_back(Option{MenuButton(renderer, button_image, button_hover_image,
+                                            button_text.render(spec.text, DARK_BROWN),
+                                            SDL2pp::Rect(BUTTON_X, y, BUTTON_W, BUTTON_H)),
+                                 spec.action});
         y += BUTTON_H + BUTTON_SPACING;
     }
 }
@@ -196,4 +198,26 @@ void SettingsMenu::drag_to(int x) {
     if (effects.drag_to(x)) {
         audio.set_effects_volume(effects.percent());
     }
+}
+
+SDL2pp::Texture SettingsMenu::make_hover_image(SDL2pp::Renderer& renderer,
+                                               const std::string& path) {
+    SDL2pp::Surface loaded(path);
+    SDL2pp::Surface surface(SDL_ConvertSurfaceFormat(loaded.Get(), SDL_PIXELFORMAT_RGBA32, 0));
+
+    uint8_t* pixels = static_cast<uint8_t*>(surface.Get()->pixels);
+    const int pitch = surface.Get()->pitch;
+    for (int y = 0; y < surface.Get()->h; ++y) {
+        for (int x = 0; x < surface.Get()->w; ++x) {
+            uint8_t* pixel = pixels + y * pitch + x * 4;
+            if (pixel[3] == 0) {
+                continue;
+            }
+            for (int channel = 0; channel < 3; ++channel) {
+                pixel[channel] = (pixel[channel] * (255 - HOVER_WHITE) + 255 * HOVER_WHITE) / 255;
+            }
+        }
+    }
+
+    return SDL2pp::Texture(renderer, surface);
 }

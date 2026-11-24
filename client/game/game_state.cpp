@@ -3,18 +3,35 @@
 #include <algorithm>
 #include <variant>
 
-GameState::GameState(): current_zone(), player_pos_x(0), player_pos_y(0) {}
+GameState::GameState(int feet_offset):
+        current_zone(), player_pos_x(0), player_pos_y(0), feet_offset_y(feet_offset) {}
 
 void GameState::apply(const ServerOp::ServerMessage& message) {
     std::visit([this](const auto& content) { handle(content); }, message.message);
+}
+
+bool GameState::is_free(int center_x, int center_y) const {
+    const int feet_y = center_y + feet_offset_y;
+    const int left = center_x - BODY_HALF_SIZE;
+    const int right = center_x + BODY_HALF_SIZE;
+    const int top = feet_y - BODY_HALF_SIZE;
+    const int bottom = feet_y + BODY_HALF_SIZE;
+
+    return !current_zone->is_blocked(left, top) && !current_zone->is_blocked(right, top) &&
+           !current_zone->is_blocked(left, bottom) && !current_zone->is_blocked(right, bottom);
 }
 
 void GameState::move_player(int dx, int dy) {
     if (!current_zone) {
         return;
     }
-    player_pos_x = std::clamp(player_pos_x + dx, 0, current_zone->pixel_width());
-    player_pos_y = std::clamp(player_pos_y + dy, 0, current_zone->pixel_height());
+
+    if (is_free(player_pos_x + dx, player_pos_y)) {
+        player_pos_x += dx;
+    }
+    if (is_free(player_pos_x, player_pos_y + dy)) {
+        player_pos_y += dy;
+    }
 }
 
 const std::optional<ZoneRenderer>& GameState::zone() const { return current_zone; }

@@ -11,13 +11,14 @@ class MenuButton {
 private:
     SDL2pp::Renderer& renderer;
     SDL2pp::Texture& image;
+    SDL2pp::Texture& hover_image;
     SDL2pp::Texture label;
     SDL2pp::Rect bounds;
     bool hovered;
 
 public:
-    MenuButton(SDL2pp::Renderer& renderer, SDL2pp::Texture& image, SDL2pp::Texture&& label,
-               const SDL2pp::Rect& bounds);
+    MenuButton(SDL2pp::Renderer& renderer, SDL2pp::Texture& image, SDL2pp::Texture& hover_image,
+               SDL2pp::Texture&& label, const SDL2pp::Rect& bounds);
 
     bool contains(int x, int y) const;
     void set_hovered(bool is_hovered);

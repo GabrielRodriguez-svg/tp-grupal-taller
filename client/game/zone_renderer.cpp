@@ -46,6 +46,31 @@ void ZoneRenderer::draw(SDL2pp::Renderer& renderer, TileLoader& loader,
     }
 }
 
+bool ZoneRenderer::is_blocked(int pixel_x, int pixel_y) const {
+    if (pixel_x < 0 || pixel_y < 0 || pixel_x >= pixel_width() || pixel_y >= pixel_height()) {
+        return true;
+    }
+
+    const int col = pixel_x / TILE_SIZE;
+    const int row = pixel_y / TILE_SIZE;
+
+    bool solid = false;
+    bool water = false;
+    bool bridge = false;
+    for (const LayerInfo& layer: layers) {
+        const TileType type = layer.tiles[static_cast<size_t>(row) * width + col].type;
+        if (type == TileType::WATER) {
+            water = true;
+        } else if (type == TileType::BRIDGE) {
+            bridge = true;
+        } else if (is_solid(type)) {
+            solid = true;
+        }
+    }
+
+    return solid || (water && !bridge);
+}
+
 // private methods
 
 void ZoneRenderer::draw_tile(SDL2pp::Renderer& renderer, TileLoader& loader, const Camera& camera,
@@ -63,6 +88,27 @@ void ZoneRenderer::draw_tile(SDL2pp::Renderer& renderer, TileLoader& loader, con
 }
 
 bool ZoneRenderer::is_tall(TileType type) { return type == TileType::TREE; }
+
+bool ZoneRenderer::is_solid(TileType type) {
+    switch (type) {
+        case TileType::TREE:
+        case TileType::FENCE:
+        case TileType::HOUSE_ROOF:
+        case TileType::HOUSE_WALL:
+        case TileType::WALL:
+        case TileType::INDOOR_WALL:
+        case TileType::STALL:
+        case TileType::FOUNTAIN:
+        case TileType::BUNDLE_TABLE:
+        case TileType::ROCK:
+        case TileType::STUMP:
+        case TileType::SIGN:
+        case TileType::LAMP:
+            return true;
+        default:
+            return false;
+    }
+}
 
 SDL_Color ZoneRenderer::color_of(TileType type) {
     switch (type) {

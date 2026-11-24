@@ -37,6 +37,7 @@ private:
     TextRenderer button_text;
     BorderImage panel;
     SDL2pp::Texture button_image;
+    SDL2pp::Texture button_hover_image;
     BorderImage title_frame;
     SDL2pp::Texture title;
     Slider music;
@@ -49,6 +50,7 @@ private:
     Action press(int x, int y);
     void release();
     void drag_to(int x);
+    static SDL2pp::Texture make_hover_image(SDL2pp::Renderer& renderer, const std::string& path);
 
 public:
     SettingsMenu(SDL2pp::Renderer& renderer, AudioPlayer& audio);

@@ -21,17 +21,19 @@ private:
 
     static SDL_Color color_of(TileType type);
     static bool is_tall(TileType type);
+    static bool is_solid(TileType type);
     void draw_tile(SDL2pp::Renderer& renderer, TileLoader& loader, const Camera& camera,
                    TileType type, int row, int col) const;
 
 public:
-    static constexpr int TILE_SIZE = 48;
+    static constexpr int TILE_SIZE = 64;
 
     explicit ZoneRenderer(const ServerOp::ZoneInfoDTO& zone);
 
     int pixel_width() const;
     int pixel_height() const;
     void draw(SDL2pp::Renderer& renderer, TileLoader& loader, const Camera& camera) const;
+    bool is_blocked(int pixel_x, int pixel_y) const;
 };
 
 #endif  // CLIENT_ZONE_RENDERER_H_

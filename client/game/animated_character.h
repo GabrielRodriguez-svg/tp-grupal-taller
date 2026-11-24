@@ -8,6 +8,9 @@
 
 #include "common/protocol/game/direction.h"
 
+/*
+    Dibuja al jugador en el juego SDL con la animacion de caminata segun su direccion.
+*/
 class AnimatedCharacter {
 private:
     using Clock = std::chrono::steady_clock;

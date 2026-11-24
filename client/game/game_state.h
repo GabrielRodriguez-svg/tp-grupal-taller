@@ -12,16 +12,20 @@
 */
 class GameState {
 private:
+    static constexpr int BODY_HALF_SIZE = ZoneRenderer::TILE_SIZE / 6;
+
     std::optional<ZoneRenderer> current_zone;
     // TODO(server): provisorio, la posición real vendrá de ENTITY_ADDED y SNAPSHOT.
     int player_pos_x;
     int player_pos_y;
+    int feet_offset_y;
 
     void handle(const ServerOp::ZoneInfoDTO& info);
     void handle(const ServerOp::ZoneStateDTO& state);
+    bool is_free(int center_x, int center_y) const;
 
 public:
-    GameState();
+    explicit GameState(int feet_offset);
 
     void apply(const ServerOp::ServerMessage& message);
     void move_player(int dx, int dy);

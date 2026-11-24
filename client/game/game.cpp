@@ -7,6 +7,7 @@
 namespace {
 constexpr int CHARACTER_SCALE = 3;
 constexpr int MOVE_SPEED = 4;
+constexpr int FEET_MARGIN = 12;
 }  // namespace
 
 Game::Game(const CharacterRenderer& character_renderer, const Appearance& appearance,
@@ -20,7 +21,7 @@ Game::Game(const CharacterRenderer& character_renderer, const Appearance& appear
         movement(),
         frame_limiter(),
         connection(server_connection),
-        state(),
+        state(CharacterRenderer::HEIGHT * CHARACTER_SCALE / 2 - FEET_MARGIN),
         camera(WINDOW_SIZE, WINDOW_SIZE),
         running(true) {}
 
