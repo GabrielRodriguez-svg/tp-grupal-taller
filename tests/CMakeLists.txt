@@ -10,6 +10,7 @@ target_sources(taller_tests
     server/game/entity/player/vitals_tests.cpp
     server/game/day/day_cycle_test.cpp
     server/game/map/runtime/runtime_zone_tests.cpp
+    common/loader/toml_loader_test.cpp
 
     ${CMAKE_SOURCE_DIR}/server/game/plant/plant.cpp
     ${CMAKE_SOURCE_DIR}/server/game/entity/player/vitals.cpp
