@@ -2,6 +2,8 @@
 
 #include <cstdint>
 
+#include "server/game/entity/rectangle.h"
+
 #include "appearance.h"
 #include "vitals.h"
 #include "wallet.h"
@@ -39,6 +41,8 @@ const ZoneLocation& Player::get_actual_location() const { return location; }
 Wallet& Player::get_wallet() { return wallet; }
 
 const Wallet& Player::get_wallet() const { return wallet; }
+
+Rectangle Player::local_hitbox() const { return Rectangle{}; }
 
 EntityKind Player::get_kind() const { return EntityKind::PLAYER; }
 

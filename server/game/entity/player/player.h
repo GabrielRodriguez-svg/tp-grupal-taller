@@ -14,6 +14,7 @@
 #include "../../map/zone_location.h"
 #include "../entity.h"
 #include "../position.h"
+#include "server/game/entity/rectangle.h"
 
 #include "appearance.h"
 #include "vitals.h"
@@ -57,14 +58,7 @@ public:
     // (solo cuando se manda la snapshot)
     const Wallet& get_wallet() const;
 
-    //
-    // bool receive_damage(); recibe daño
-
-    /*
-
-        Inventario --> to do
-
-    */
+    Rectangle local_hitbox() const override;
 
     EntityKind get_kind() const override;
 
