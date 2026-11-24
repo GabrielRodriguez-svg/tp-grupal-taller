@@ -14,6 +14,7 @@ Game::Game(const CharacterRenderer& character_renderer, const Appearance& appear
         window("Stardew Valley", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, WINDOW_SIZE,
                WINDOW_SIZE, SDL_WINDOW_SHOWN),
         renderer(window, -1, SDL_RENDERER_ACCELERATED),
+        loader(renderer),
         character(renderer, character_renderer.render_sheet(appearance)),
         menu(renderer, audio),
         movement(),
@@ -136,7 +137,7 @@ void Game::draw() {
     renderer.Clear();
 
     if (const auto& zone = state.zone()) {
-        zone->draw(renderer, camera);
+        zone->draw(renderer, loader, camera);
         character.draw(renderer, state.player_x() - camera.x(), state.player_y() - camera.y(),
                        CHARACTER_SCALE);
     }

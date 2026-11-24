@@ -8,6 +8,7 @@
 #include "common/map/layer_info.h"
 #include "common/protocol/game/server_to_client/zone_info.h"
 #include "game/camera.h"
+#include "game/tile_loader.h"
 
 /*
     Dibuja la zona que envia el servidor.
@@ -19,6 +20,9 @@ private:
     std::vector<LayerInfo> layers;
 
     static SDL_Color color_of(TileType type);
+    static bool is_tall(TileType type);
+    void draw_tile(SDL2pp::Renderer& renderer, TileLoader& loader, const Camera& camera,
+                   TileType type, int row, int col) const;
 
 public:
     static constexpr int TILE_SIZE = 48;
@@ -27,7 +31,7 @@ public:
 
     int pixel_width() const;
     int pixel_height() const;
-    void draw(SDL2pp::Renderer& renderer, const Camera& camera) const;
+    void draw(SDL2pp::Renderer& renderer, TileLoader& loader, const Camera& camera) const;
 };
 
 #endif  // CLIENT_ZONE_RENDERER_H_

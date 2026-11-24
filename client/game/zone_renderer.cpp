@@ -7,7 +7,6 @@ ZoneRenderer::ZoneRenderer(const ServerOp::ZoneInfoDTO& zone):
         width(zone.width), height(zone.height), layers(zone.layers) {
     const size_t expected = static_cast<size_t>(width) * height;
     for (const LayerInfo& layer: layers) {
-        // los datos vienen de la red: se valida antes de indexar
         if (layer.tiles.size() != expected) {
             throw std::invalid_argument("Una capa de la zona no coincide con su tamaño");
         }
@@ -18,8 +17,8 @@ int ZoneRenderer::pixel_width() const { return width * TILE_SIZE; }
 
 int ZoneRenderer::pixel_height() const { return height * TILE_SIZE; }
 
-void ZoneRenderer::draw(SDL2pp::Renderer& renderer, const Camera& camera) const {
-    // solo se recorren los tiles que entran en pantalla
+void ZoneRenderer::draw(SDL2pp::Renderer& renderer, TileLoader& loader,
+                        const Camera& camera) const {
     const int first_col = std::max(0, camera.x() / TILE_SIZE);
     const int first_row = std::max(0, camera.y() / TILE_SIZE);
     const int last_col = std::min(width - 1, (camera.x() + camera.view_width() - 1) / TILE_SIZE);
@@ -29,19 +28,41 @@ void ZoneRenderer::draw(SDL2pp::Renderer& renderer, const Camera& camera) const 
         for (int row = first_row; row <= last_row; ++row) {
             for (int col = first_col; col <= last_col; ++col) {
                 const TileType type = layer.tiles[static_cast<size_t>(row) * width + col].type;
-                if (type == TileType::EMPTY) {
-                    continue;
+                if (type != TileType::EMPTY && !is_tall(type)) {
+                    draw_tile(renderer, loader, camera, type, row, col);
                 }
-                const SDL_Color color = color_of(type);
-                renderer.SetDrawColor(color.r, color.g, color.b, 255);
-                renderer.FillRect(SDL2pp::Rect(col * TILE_SIZE - camera.x(),
-                                               row * TILE_SIZE - camera.y(), TILE_SIZE, TILE_SIZE));
+            }
+        }
+
+        for (int row = first_row; row <= std::min(height - 1, last_row + 1); ++row) {
+            for (int col = std::max(0, first_col - 1); col <= std::min(width - 1, last_col + 1);
+                 ++col) {
+                const TileType type = layer.tiles[static_cast<size_t>(row) * width + col].type;
+                if (is_tall(type)) {
+                    draw_tile(renderer, loader, camera, type, row, col);
+                }
             }
         }
     }
 }
 
 // private methods
+
+void ZoneRenderer::draw_tile(SDL2pp::Renderer& renderer, TileLoader& loader, const Camera& camera,
+                             TileType type, int row, int col) const {
+    const int x = col * TILE_SIZE - camera.x();
+    const int y = row * TILE_SIZE - camera.y();
+
+    if (loader.draw(renderer, type, x, y, TILE_SIZE)) {
+        return;
+    }
+
+    const SDL_Color color = color_of(type);
+    renderer.SetDrawColor(color.r, color.g, color.b, 255);
+    renderer.FillRect(SDL2pp::Rect(x, y, TILE_SIZE, TILE_SIZE));
+}
+
+bool ZoneRenderer::is_tall(TileType type) { return type == TileType::TREE; }
 
 SDL_Color ZoneRenderer::color_of(TileType type) {
     switch (type) {
