@@ -24,11 +24,13 @@
 #include "entity/entity_id_generator.h"
 #include "entity/player/appearance.h"
 #include "entity/player/player.h"
-#include "entity/player/zone_location.h"
 #include "inventory/inventory.h"
 #include "map/game_map.h"
 #include "map/runtime/runtime_map.h"
+#include "map/zone_location.h"
 
+#include "code_generator.h"
+#include "configuration.h"
 #include "game_result.h"
 #include "world.h"
 
@@ -52,30 +54,38 @@ private:
     mutable std::mutex mutex;
 
     GameQueue receiver;
+    CodeGenerator& code_generator;
+    Configuration& configuration;
+    World world;
+
 
     std::atomic<uint64_t> total_ticks{0};
     std::atomic<int> minute_of_day{0};
     std::atomic<int> day_counting{1};
-    std::mt19937 seed{std::random_device{}()};
+    std::mt19937 gen{std::random_device{}()};
 
 
     EntityIDGenerator id_generator;
-    World world;
     Players players;
     Entities all_entities;
 
     const std::string name;
-    const uint8_t max_size = MAX_SIZE_GAME;  // esto puede cambiarse igualmente
 
     std::optional<std::string> code;
 
     Inventory make_default_inventory();
+
+    ZoneLocation default_location();
+
+    uint32_t get_random_wallet_amount();
 
     void process_commands();
 
     void advance_clock();
 
     void send_snapshots();
+
+    void send_welcome(const Player& player, ClientQueue client_queue);
 
     void send_zone_info(const ZoneLocation& location, ClientQueue client_queue);
 
@@ -84,8 +94,8 @@ private:
     void send_first_join(const Player& player, ClientQueue client_queue);
 
 public:
-    Game(const std::string& name, const uint8_t size, const GameMap& game_map,
-         RuntimeMap&& run_map);
+    Game(const std::string& name, const GameMap& game_map, RuntimeMap&& run_map,
+         CodeGenerator& code_generator, Configuration& configuration);
 
     const std::string& get_name() const;
 
@@ -99,7 +109,7 @@ public:
 
     int get_day_counting() const;
 
-    bool have_code() const;
+    bool has_code() const;
 
     AddPlayerResult add_player(const std::string& player_name, ClientQueue client_queue,
                                Appearance&& appear);

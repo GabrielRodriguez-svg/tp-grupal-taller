@@ -10,4 +10,5 @@ target_sources(taller_common
     quality.h
     seed_type.h
     tool_type.h
+    product_type.h
 )

@@ -9,7 +9,6 @@
 
 #include "../../../../common/map/tile_flags.h"
 #include "../../../../common/map/tile_info.h"
-#include "../../animal/animal.h"
 #include "../tile_position.h"
 
 #include "runtime_tile.h"

@@ -8,7 +8,7 @@
 
 #include "../../../entity/entity_kind.h"
 #include "../../../entity/entity_state.h"
-#include "../../appearance_dto.h"
+#include "../../lobby/appearance_dto.h"
 #include "../direction.h"
 #include "../game_operations.h"
 

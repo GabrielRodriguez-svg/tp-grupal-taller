@@ -8,6 +8,8 @@ target_sources(taller_server_lib
 
     world.cpp
 
+    code_generator.cpp
+
 
 
     PUBLIC
@@ -23,6 +25,9 @@ target_sources(taller_server_lib
     placed_decoration.h
 
     world.h
+
+    code_generator.h
+    configuration.h
 
 )
 add_subdirectory(entity)

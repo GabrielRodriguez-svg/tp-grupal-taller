@@ -1,18 +1,21 @@
 #include "player.h"
 
+#include <cstdint>
+
 #include "appearance.h"
+#include "vitals.h"
 #include "wallet.h"
 
 
 Player::Player(ZoneLocation&& location, EntityID id, Position&& position, Direction direction,
                EntityState state, Appearance&& appear, const std::string& name,
-               uint32_t wallet_amount, Inventory&& inventory):
+               uint32_t wallet_amount, Inventory&& inventory, Vitals&& vitals):
         Entity(std::move(location), id, std::move(position), direction, state),
         appearance(std::move(appear)),
         name(name),
-        wallet(100),
-        vitals(100, 100),
-        inventory(std::move(inventory)) {}
+        wallet(wallet_amount),
+        inventory(std::move(inventory)),
+        vitals(std::move(vitals)) {}
 
 
 Position Player::next_position(const Direction& direction, uint32_t dt) const {
@@ -36,3 +39,11 @@ const ZoneLocation& Player::get_actual_location() const { return location; }
 Wallet& Player::get_wallet() { return wallet; }
 
 const Wallet& Player::get_wallet() const { return wallet; }
+
+EntityKind Player::get_kind() const { return EntityKind::PLAYER; }
+
+uint8_t Player::get_subtype() const { return 0; }
+
+uint8_t Player::flags() const { return static_cast<uint8_t>(EntityFlags::ENTITY_FLAG_NONE); }
+
+Player::~Player() {}

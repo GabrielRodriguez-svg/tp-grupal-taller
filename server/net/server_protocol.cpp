@@ -1,5 +1,7 @@
 #include "server_protocol.h"
 
+#include <cstdint>
+
 ServerProtocol::ServerProtocol(Socket&& skt): SVYProtocol(std::move(skt)) {}
 
 /*
@@ -47,7 +49,7 @@ CreateRequestDTO ServerProtocol::recv_create_request() {
     recv_string(game_name);
     recv_string(character_name);
 
-    auto map_id = static_cast<MapID>(recv_uint16_t());
+    auto map_id = recv_uint8_t();
     auto appear_dto = recv_appearance_dto();
 
     return CreateRequestDTO(std::move(game_name), std::move(character_name), std::move(map_id),
@@ -127,6 +129,7 @@ void ServerProtocol::send_zone_info(const ServerOp::ZoneInfoDTO& zone_info) {
 }
 
 void ServerProtocol::send_zone_state(const ServerOp::ZoneStateDTO& zone_state) {
+    send_uint8_t(static_cast<uint8_t>(ServerOp::GameOperations::ZONE_STATE));
     send_uint16_t(zone_state.tiles.size());
     for (const auto& tile_run_info: zone_state.tiles) {
         send_uint16_t(tile_run_info.x_tile_position);
@@ -136,4 +139,9 @@ void ServerProtocol::send_zone_state(const ServerOp::ZoneStateDTO& zone_state) {
         send_uint8_t(static_cast<uint8_t>(tile_run_info.grow_state));
         send_uint8_t(static_cast<uint8_t>(tile_run_info.flags));
     }
+}
+
+void ServerProtocol::send_welcome(const ServerOp::WelcomeDTO& welcome) {
+    send_uint8_t(static_cast<uint8_t>(ServerOp::GameOperations::WELCOME));
+    send_uint16_t(welcome.entity);
 }

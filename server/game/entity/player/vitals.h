@@ -2,29 +2,32 @@
 #define __VITALS_H__
 
 
+#include <cstdint>
 class Vitals {
 private:
-    int life;
-    int energy;
-    int max_life;
-    int max_energy;
+    uint16_t life;
+    uint16_t energy;
+    uint16_t max_life;
+    uint16_t max_energy;
 
 public:
-    Vitals(int life, int energy);
+    Vitals(uint16_t life, uint16_t energy);
 
-    int get_life() const;
-    int get_energy() const;
+    uint16_t get_life() const;
+    uint16_t get_max_life() const;
+    uint16_t get_energy() const;
+    uint16_t get_max_energy() const;
 
-    void spend_energy(int amount);
+    void spend_energy(uint16_t amount);
     bool is_unconscious() const;
-    void take_damage(int amount);
+    void take_damage(uint16_t amount);
     void wake_up(bool slept_in_bed);
 
     double speed_multiplier() const;
     double attack_multiplier() const;
 
-    void set_life(int value);
-    void set_energy(int value);
+    void set_life(uint16_t value);
+    void set_energy(uint16_t value);
 };
 
 #endif  // __VITALS_H__

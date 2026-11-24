@@ -11,6 +11,10 @@ using GameID = uint16_t;
 using SubzoneID = uint8_t;
 using MapID = uint8_t;
 
+
+constexpr std::string_view ALPHABET =
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+
 constexpr int MAX_PLAYERS = 4;
 
 constexpr std::string_view GAME_NAME = "Stardew Valley";
@@ -25,11 +29,81 @@ constexpr std::chrono::nanoseconds TICK_PERIOD{
         1'000'000'000 / TICKS_PER_SECOND};  // tiempo que pasa entre un tick y otro.
                                             // Por ahora 30 ticks por segundo
                                             // mil millones ns = 1 segundo
-constexpr int REAL_DAY_SECONDS = 840;
+
+
+constexpr std::string_view DEFAULT_GAME_SPEED = "medium";
+constexpr uint16_t DEFAULT_DAY_SECONDS = 840;  // medium
+constexpr uint8_t DEFAULT_SIZE_PER_GAME = 4;
+
 constexpr int DAY_LENGTH_MINUTES = 1200;
-constexpr int TICKS_PER_DAY = REAL_DAY_SECONDS * TICKS_PER_SECOND;
+
+constexpr int TICKS_PER_DAY = DEFAULT_DAY_SECONDS * TICKS_PER_SECOND;
 static_assert(TICKS_PER_DAY % DAY_LENGTH_MINUTES == 0);
 constexpr int TICKS_PER_GAME_MINUTE = TICKS_PER_DAY / DAY_LENGTH_MINUTES;
+
+/* VALORES DEFAULT DEL SERVER */
+
+constexpr uint16_t DEFAULT_INITIAL_LIFE = 100;
+constexpr uint16_t DEFAULT_INITIAL_ENERGY = 100;
+constexpr uint16_t DEFAULT_WEAPON_DAMAGE = 5;
+
+constexpr uint16_t DEFAULT_SKELETON_HEALTH = 30;
+constexpr uint16_t DEFAULT_SKELETON_DAMAGE = 5;
+constexpr uint16_t DEFAULT_ORC_HEALTH = 60;
+constexpr uint16_t DEFAULT_ORC_DAMAGE = 10;
+constexpr uint16_t DEFAULT_VAMPIRE_FEMALE_HEALTH = 80;
+constexpr uint16_t DEFAULT_VAMPIRE_FEMALE_DAMAGE = 10;
+constexpr uint16_t DEFAULT_VAMPIRE_MALE_HEALTH = 80;
+constexpr uint16_t DEFAULT_VAMPIRE_MALE_DAMAGE = 15;
+constexpr uint16_t DEFAULT_BLUE_SKULL_DAMAGE = 10;
+constexpr uint16_t DEFAULT_GREEN_SKULL_DAMAGE = 10;
+
+constexpr uint16_t NONE_HEALTH = 0;
+
+constexpr uint16_t DEFAULT_SPIKES_DAMAGE = 10;
+constexpr uint16_t DEFAULT_FLAMETHROWER_DAMAGE = 15;
+
+constexpr double DEFAULT_BASE_QUALITY_MULTIPLIER = 1.0;
+constexpr double DEFAULT_GOOD_QUALITY_MULTIPLIER = 1.25;
+constexpr double DEFAULT_EXCELLENT_QUALITY_MULTIPLIER = 2.0;
+constexpr double DEFAULT_INCREDIBLE_QUALITY_MULTIPLIER = 4.0;
+constexpr double DEFAULT_PERFECT_QUALITY_MULTIPLIER = 8.0;
+
+constexpr uint16_t DEFAULT_STRAWBERRY_PRICE = 25;
+constexpr uint16_t DEFAULT_GREEN_ONION_PRICE = 12;
+constexpr uint16_t DEFAULT_POTATO_PRICE = 18;
+constexpr uint16_t DEFAULT_PUMPKIN_PRICE = 50;
+
+constexpr uint16_t DEFAULT_STRAWBERRY_SEED_PRICE = 10;
+constexpr uint16_t DEFAULT_GREEN_ONION_SEED_PRICE = 5;
+constexpr uint16_t DEFAULT_POTATO_SEED_PRICE = 8;
+constexpr uint16_t DEFAULT_PUMPKIN_SEED_PRICE = 20;
+
+constexpr uint16_t DEFAULT_COAL_PRICE = 10;
+constexpr uint16_t DEFAULT_LAPIS_LAZULI_PRICE = 40;
+constexpr uint16_t DEFAULT_SILVER_PRICE = 50;
+constexpr uint16_t DEFAULT_GOLD_PRICE = 80;
+
+constexpr uint16_t DEFAULT_COW_PRICE = 80;
+constexpr uint16_t DEFAULT_CHICKEN_PRICE = 20;
+
+constexpr uint16_t DEFAULT_CHAIR_PRICE = 20;
+constexpr uint16_t DEFAULT_SMALL_TABLE_PRICE = 30;
+constexpr uint16_t DEFAULT_TABLE_PRICE = 60;
+constexpr uint16_t DEFAULT_ARMCHAIR_PRICE = 80;
+constexpr uint16_t DEFAULT_LIBRARY_PRICE = 120;
+constexpr uint16_t DEFAULT_DRESSER_PRICE = 90;
+constexpr uint16_t DEFAULT_POT_PRICE = 15;
+constexpr uint16_t DEFAULT_LAMP_PRICE = 25;
+constexpr uint16_t DEFAULT_SMALL_RUG_PRICE = 40;
+constexpr uint16_t DEFAULT_LARGE_RUG_PRICE = 100;
+constexpr uint16_t DEFAULT_FIRE_PLACE_PRICE = 150;
+constexpr uint16_t DEFAULT_PIANO_PRICE = 200;
+constexpr uint16_t DEFAULT_TV_PRICE = 180;
+constexpr uint16_t DEFAULT_PICTURE_LEDGE_PRICE = 35;
+
+constexpr uint16_t DEFAULT_MILK_PRICE = 30;
+constexpr uint16_t DEFAULT_EGG_PRICE = 3;
 
 constexpr int GROWTH_STAGES = 6;  // las etapas de crecimiento de las plantas que representan los
                                   // sprites desde semilla hasta lista

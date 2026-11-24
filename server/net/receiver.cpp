@@ -1,13 +1,14 @@
 #include "receiver.h"
 
 Receiver::Receiver(ServerProtocol& protocol, MapCatalog& catalog, GamesMonitor& monitor,
-                   ClientQueue client_queue):
+                   ClientQueue client_queue, Runnable& sender_thread):
         protocol(protocol),
         catalog(catalog),
         monitor(monitor),
         // factory(factory),
         game_queue(),
-        client_queue(client_queue) {
+        client_queue(client_queue),
+        sender_thread(sender_thread) {
     joined = false;
 }
 
@@ -59,6 +60,7 @@ void Receiver::lobby_operation(const LobbyOperation& oper) {
             if (res.status == LobbyStatus::SUCCESS) {
                 join_game(res.game_queue);
                 protocol.send_game_id(res.game_id);
+                sender_thread.start();
             }
             break;
         }
@@ -78,6 +80,7 @@ void Receiver::lobby_operation(const LobbyOperation& oper) {
             if (res.status == LobbyStatus::SUCCESS) {
                 join_game(res.game_queue);
                 protocol.send_game_id(res.game_id);
+                sender_thread.start();
             }
             break;
         }
@@ -88,6 +91,7 @@ void Receiver::lobby_operation(const LobbyOperation& oper) {
             protocol.send_lobby_status(res.status);
             if (res.status == LobbyStatus::SUCCESS) {
                 join_game(res.game_queue);
+                sender_thread.start();
             }
             break;
         }

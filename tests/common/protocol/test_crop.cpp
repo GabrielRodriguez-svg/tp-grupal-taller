@@ -56,7 +56,7 @@ TEST(CropTable, PumpkinMatchesSpec) {
 
 TEST(CropCycle, PumpkinWateredForSevenDaysIsReady) {
     CropData pumpkin = crop_data(CropType::PUMPKIN);
-    Plant plant(pumpkin);
+    Plant plant(pumpkin, CropType::PUMPKIN);
     for (int day = 0; day < 7; day++) {
         water_and_advance(plant, day, pumpkin.water_per_day);
     }
@@ -66,7 +66,7 @@ TEST(CropCycle, PumpkinWateredForSevenDaysIsReady) {
 
 TEST(CropCycle, PumpkinWateredForSixDaysIsNotReady) {
     CropData pumpkin = crop_data(CropType::PUMPKIN);
-    Plant plant(pumpkin);
+    Plant plant(pumpkin, CropType::PUMPKIN);
     for (int day = 0; day < 6; day++) {
         water_and_advance(plant, day, pumpkin.water_per_day);
     }
@@ -75,7 +75,7 @@ TEST(CropCycle, PumpkinWateredForSixDaysIsNotReady) {
 
 TEST(CropCycle, OnionWateredForTwoDaysIsReady) {
     CropData onion = crop_data(CropType::GREEN_ONION);
-    Plant plant(onion);
+    Plant plant(onion, CropType::GREEN_ONION);
     for (int day = 0; day < 2; day++) {
         water_and_advance(plant, day, onion.water_per_day);
     }
@@ -85,14 +85,14 @@ TEST(CropCycle, OnionWateredForTwoDaysIsReady) {
 
 TEST(CropCycle, OnionWateredForOneDayIsNotReady) {
     CropData onion = crop_data(CropType::GREEN_ONION);
-    Plant plant(onion);
+    Plant plant(onion, CropType::GREEN_ONION);
     water_and_advance(plant, 0, onion.water_per_day);
     EXPECT_FALSE(plant.ready_to_harvest());
 }
 
 TEST(CropCycle, OnionWateredTwiceADayNeverGrowsAndLosesOnePerDay) {
     CropData onion = crop_data(CropType::GREEN_ONION);  // cebolla -> ventanas de 400 minutos
-    Plant plant(onion);
+    Plant plant(onion, CropType::GREEN_ONION);
     for (int day = 0; day < 5; day++) {
         EXPECT_TRUE(plant.water(day * DAY_LENGTH_MINUTES));
         EXPECT_TRUE(plant.water(day * DAY_LENGTH_MINUTES + 400));

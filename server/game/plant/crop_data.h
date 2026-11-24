@@ -8,19 +8,21 @@ struct CropData {
     int water_per_day;    // riegos necesarios por día
     int days_to_harvest;  // días de crecimiento hasta poder cosechar
     int base_price;       // precio base, antes del multiplicador de calidad
+    int regrow_days;  // si es 0 se cosecha una sola vez. Solo para frutilla es 2 que son los dias
+                      // que tara en rebrotar
 };
 
 // creo que esto despues va en el .toml
 constexpr CropData crop_data(CropType type) {
     switch (type) {
         case CropType::STRAWBERRY:
-            return CropData{2, 4, 25};
+            return CropData{2, 4, 25, 2};
         case CropType::GREEN_ONION:
-            return CropData{3, 2, 12};
+            return CropData{3, 2, 12, 0};
         case CropType::POTATO:
-            return CropData{2, 3, 18};
+            return CropData{2, 3, 18, 0};
         case CropType::PUMPKIN:
-            return CropData{1, 7, 50};
+            return CropData{1, 7, 50, 0};
     }
     return CropData{0, 0, 0};  // caso invalido
 }

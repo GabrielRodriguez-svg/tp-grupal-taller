@@ -1,10 +1,16 @@
 #include "game.h"
 
-Game::Game(const std::string& name, const uint8_t size, const GameMap& game_map,
-           RuntimeMap&& run_map):
+#include <random>
+
+#include "entity/player/vitals.h"
+#include "entity/position.h"
+
+Game::Game(const std::string& name, const GameMap& game_map, RuntimeMap&& run_map,
+           CodeGenerator& code_generator, Configuration& configuration):
         receiver(std::make_shared<Queue<std::shared_ptr<Command>>>()),
         name(name),
-        max_size(size),
+        code_generator(code_generator),
+        configuration(configuration),
         world(game_map, std::move(run_map)) {}
 
 
@@ -19,6 +25,13 @@ Inventory Game::make_default_inventory() {
     auto&& inventory = Inventory();
     // to do --> agregar las 4 herramientas
     return inventory;
+}
+
+ZoneLocation Game::default_location() { return ZoneLocation{.zone = ZoneType::FARM, .subzone = 0}; }
+
+uint32_t Game::get_random_wallet_amount() {
+    std::uniform_int_distribution<uint32_t> dist(0, 100);
+    return dist(gen);
 }
 
 void Game::advance_clock() {
@@ -57,6 +70,10 @@ void Game::send_snapshots() {
     }
 }
 
+void Game::send_welcome(const Player& player, ClientQueue queue) {
+    queue->push(ServerOp::ServerMessage(ServerOp::WelcomeDTO(player.get_id())));
+}
+
 void Game::send_zone_info(const ZoneLocation& location, ClientQueue queue) {
     auto layers = world.get_static_zone(location.zone, location.subzone);
     auto& zone_dimensions = world.get_zone_dimensions(location.zone);
@@ -67,7 +84,7 @@ void Game::send_zone_info(const ZoneLocation& location, ClientQueue queue) {
 }
 
 void Game::send_zone_state(const ZoneLocation& location, ClientQueue queue) {
-    auto&& info_run_tiles = world.get_runtime_zone(location.zone, location.subzone, minute_of_day);
+    auto info_run_tiles = world.get_runtime_zone(location.zone, location.subzone, minute_of_day);
     auto info_state = ServerOp::ZoneStateDTO(std::move(info_run_tiles));
 
     queue->push(ServerOp::ServerMessage(std::move(info_state)));
@@ -75,6 +92,7 @@ void Game::send_zone_state(const ZoneLocation& location, ClientQueue queue) {
 
 void Game::send_first_join(const Player& player, ClientQueue queue) {
     auto& actual_location = player.get_actual_location();
+    send_welcome(player, queue);
     send_zone_info(actual_location, queue);
     send_zone_state(actual_location, queue);
 }
@@ -88,7 +106,7 @@ void Game::send_first_join(const Player& player, ClientQueue queue) {
 
 const std::string& Game::get_name() const { return name; }
 
-uint8_t Game::get_max() const { return max_size; }
+uint8_t Game::get_max() const { return configuration.game_config.size_per_game; }
 
 uint64_t Game::get_ticks() const { return total_ticks.load(); }
 
@@ -98,7 +116,7 @@ int Game::get_minute_of_day() const { return minute_of_day.load(); }
 
 int Game::get_day_counting() const { return day_counting.load(); }
 
-bool Game::have_code() const { return code.has_value(); }
+bool Game::has_code() const { return code.has_value(); }
 
 
 AddPlayerResult Game::add_player(const std::string& name, ClientQueue client_queue,
@@ -108,7 +126,7 @@ AddPlayerResult Game::add_player(const std::string& name, ClientQueue client_que
     if (should_keep_running()) {
 
         // verificamos que no esté lleno
-        if (players.size() >= max_size) {
+        if (players.size() >= configuration.game_config.size_per_game) {
             return AddPlayerResult::GAME_FULL;
         }
 
@@ -118,14 +136,20 @@ AddPlayerResult Game::add_player(const std::string& name, ClientQueue client_que
         } else {  // es jugador nuevo y es válido
 
             auto default_inventory = make_default_inventory();
+            auto entity_id = id_generator.next();
 
-            auto new_player = Player(Position(0, 0), std::move(appearance),
-                                     ZoneLocation{.zone = ZoneType::FARM, .subzone = 0}, name, 100,
-                                     std::move(default_inventory));
-
+            auto new_player = Player(default_location(), entity_id, Position(0, 0), Direction::NONE,
+                                     EntityState::IDLE, std::move(appearance), name,
+                                     get_random_wallet_amount(), std::move(default_inventory),
+                                     Vitals(configuration.player_config.initial_health,
+                                            configuration.player_config.initial_energy));
             send_first_join(new_player, client_queue);
-
             players.emplace(name, std::make_pair(client_queue, std::move(new_player)));
+
+            // guardamos el entity en el mapa
+            const auto& it = players.find(name);
+            all_entities.emplace(entity_id, &it->second.second);
+
             return AddPlayerResult::OK;
         }
     }
@@ -150,6 +174,9 @@ ReconnectPlayerResult Game::reconnect_player(const std::string& name, ClientQueu
             player.connect();
             queue = client_queue;
 
+            // conectamos la entidad
+            all_entities.emplace(player.get_id(), &player);
+
             // se manda al entrar al juego, antes de las snapshots
             send_first_join(player, queue);
             return ReconnectPlayerResult::OK;
@@ -161,14 +188,22 @@ ReconnectPlayerResult Game::reconnect_player(const std::string& name, ClientQueu
 void Game::disconnect_player(const std::string& name) {
     std::lock_guard<std::mutex> lock(mutex);
 
-    const auto& pair = players.find(name);
+    const auto& it = players.find(name);
 
-    if (pair != players.end()) {
-        auto& player = pair->second.second;
-        auto& queue = pair->second.first;
+    if (it != players.end()) {
+        auto& player = it->second.second;
+        auto& queue = it->second.first;
+
+        if (!player.connected()) {
+            return;
+        }
 
         player.disconnect();
         queue.reset();
+
+        // tiene que estár conectado, lo desconectamos
+        auto it_ent = all_entities.find(player.get_id());
+        all_entities.erase(it_ent);
     }
 }
 

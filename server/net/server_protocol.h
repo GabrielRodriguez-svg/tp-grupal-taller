@@ -11,6 +11,7 @@
 #include "../../common/protocol.h"
 #include "../../common/protocol/game/game_info.h"
 #include "../../common/protocol/game/game_operations.h"
+#include "../../common/protocol/game/server_to_client/welcome.h"
 #include "../../common/protocol/game/server_to_client/zone_info.h"
 #include "../../common/protocol/game/server_to_client/zone_state.h"
 #include "../../common/protocol/lobby/appearance_dto.h"
@@ -55,6 +56,8 @@ public:
     void send_zone_info(const ServerOp::ZoneInfoDTO& zone_info);
 
     void send_zone_state(const ServerOp::ZoneStateDTO& zone_state);
+
+    void send_welcome(const ServerOp::WelcomeDTO& welcome);
 
     // void send_snapshot(const Snapshot& snpt);
 };

@@ -5,6 +5,7 @@
 #include <string>
 #include <utility>
 
+#include "../../../../common/entity/entity_flags.h"
 #include "../../../../common/loader/trigger_target.h"
 #include "../../../../common/map/zone_type.h"
 #include "../../../../common/protocol/game/direction.h"
@@ -18,7 +19,7 @@
 #include "vitals.h"
 #include "wallet.h"
 
-class Player: Entity {
+class Player: public Entity {
 private:
     Appearance appearance;
     std::string name;
@@ -32,7 +33,7 @@ private:
 public:
     Player(ZoneLocation&& location, EntityID id, Position&& position, Direction direction,
            EntityState state, Appearance&& appear, const std::string& name, uint32_t wallet_amount,
-           Inventory&& inventory);
+           Inventory&& inventory, Vitals&& vitals);
 
     Position next_position(const Direction& direction, uint32_t dt) const;
 
@@ -64,6 +65,14 @@ public:
         Inventario --> to do
 
     */
+
+    EntityKind get_kind() const override;
+
+    uint8_t get_subtype() const override;
+
+    uint8_t flags() const override;
+
+    ~Player() override;
 };
 
 #endif  // __PLAYER_H__

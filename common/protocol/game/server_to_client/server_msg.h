@@ -6,14 +6,15 @@
 
 #include "../game_operations.h"
 
+#include "welcome.h"
 #include "zone_info.h"
 #include "zone_state.h"
 
 namespace ServerOp {
 struct ServerMessage {
-    std::variant<ZoneInfoDTO, ZoneStateDTO> message;
+    std::variant<WelcomeDTO, ZoneInfoDTO, ZoneStateDTO> message;
 
-    explicit ServerMessage(std::variant<ZoneInfoDTO, ZoneStateDTO>&& message):
+    explicit ServerMessage(std::variant<WelcomeDTO, ZoneInfoDTO, ZoneStateDTO>&& message):
             message(std::move(message)) {}
 };
 }  // namespace ServerOp

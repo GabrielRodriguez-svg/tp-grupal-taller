@@ -150,7 +150,8 @@ std::pair<ActionResultGame, std::unique_ptr<Crop>> World::harvest(const ZoneType
     }
 
     ActionResultGame act = ActionResultGame::OK;
-    auto&& ptr = dynamic_zone.harvest(position, now);
+    double luck = roll_luck(generator);
+    auto&& ptr = dynamic_zone.harvest(position, now, luck);
 
     if (ptr == nullptr) {
         act = ActionResultGame::NOT_READY;
