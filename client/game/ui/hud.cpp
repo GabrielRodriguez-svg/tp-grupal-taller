@@ -14,6 +14,7 @@ constexpr std::array<const char*, 5> ICON_PATHS = {
         ASSETS_DIR "/items/axe.png", ASSETS_DIR "/items/pickaxe.png",
         ASSETS_DIR "/items/shovel.png", ASSETS_DIR "/items/sword.png",
         ASSETS_DIR "/items/basket.png"};
+constexpr const char* MENU_ICON_PATH = ASSETS_DIR "/ui/menu_icon.png";
 
 // colors
 constexpr SDL_Color CREAM = {255, 235, 205, 255};
@@ -51,8 +52,19 @@ constexpr int HOTBAR_W =
         PlayerStatus::SLOT_COUNT * SLOT_SIZE + (PlayerStatus::SLOT_COUNT - 1) * SLOT_GAP;
 constexpr int HOTBAR_X = (WINDOW_SIZE - HOTBAR_W) / 2;
 constexpr int HOTBAR_Y = WINDOW_SIZE - SLOT_SIZE - MARGIN - HOTBAR_PADDING;
-constexpr int ICON_SCALE = 3;
+constexpr int ICON_SCALE = 2;
+constexpr int ICON_OFFSET = 3;
+constexpr int SLOT_NUMBER_FONT_SIZE = 14;
+constexpr int SLOT_NUMBER_PADDING_X = 4;
+constexpr int SLOT_NUMBER_PADDING_Y = 2;
+constexpr int SLOT_NUMBER_BASE = 10;
 constexpr int MINUTES_PER_HOUR = 60;
+
+// menu icon
+constexpr int MENU_ICON_SIZE = 40;
+constexpr int MENU_ICON_X = MARGIN;
+constexpr int MENU_ICON_Y = MARGIN;
+constexpr int MENU_ICON_HOVER_GROWTH = 6;
 }  // namespace
 
 Hud::Hud(SDL2pp::Renderer& renderer):
@@ -60,19 +72,35 @@ Hud::Hud(SDL2pp::Renderer& renderer):
         text(renderer, FONT_PATH, FONT_SIZE),
         panel(renderer, PANEL_PATH, PANEL_SLICE, PANEL_BORDER),
         icons(),
+        slot_numbers(),
+        menu_icon(renderer, MENU_ICON_PATH),
         clock(),
-        coins() {
+        coins(),
+        hand_cursor(SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_HAND), SDL_FreeCursor) {
     icons.reserve(ICON_PATHS.size());
     for (const char* path: ICON_PATHS) {
         icons.emplace_back(renderer, path);
+    }
+
+    TextRenderer number_text(renderer, FONT_PATH, SLOT_NUMBER_FONT_SIZE);
+    slot_numbers.reserve(PlayerStatus::SLOT_COUNT);
+    for (int i = 0; i < PlayerStatus::SLOT_COUNT; ++i) {
+        slot_numbers.emplace_back(
+                number_text.render(std::to_string((i + 1) % SLOT_NUMBER_BASE), CREAM));
     }
 }
 
 void Hud::draw(const PlayerStatus& status) {
     renderer.SetDrawBlendMode(SDL_BLENDMODE_BLEND);
+    draw_menu_icon();
     draw_info(status);
     draw_energy(status);
     draw_hotbar(status);
+}
+
+bool Hud::menu_icon_contains(int x, int y) const {
+    return x >= MENU_ICON_X && x < MENU_ICON_X + MENU_ICON_SIZE && y >= MENU_ICON_Y &&
+           y < MENU_ICON_Y + MENU_ICON_SIZE;
 }
 
 // private methods
@@ -142,14 +170,28 @@ void Hud::draw_hotbar(const PlayerStatus& status) {
         }
 
         const PlayerStatus::Slot& slot = status.hotbar[static_cast<size_t>(i)];
-        if (slot.icon == PlayerStatus::Icon::NONE) {
-            continue;
+        if (slot.icon != PlayerStatus::Icon::NONE) {
+            SDL2pp::Texture& icon = icons[static_cast<size_t>(slot.icon) - 1];
+            const int w = icon.GetWidth() * ICON_SCALE;
+            const int h = icon.GetHeight() * ICON_SCALE;
+            renderer.Copy(icon, SDL2pp::NullOpt,
+                          SDL2pp::Rect(slot_rect.x + (SLOT_SIZE - w) / 2 + ICON_OFFSET,
+                                       slot_rect.y + (SLOT_SIZE - h) / 2 + ICON_OFFSET, w, h));
         }
-        SDL2pp::Texture& icon = icons[static_cast<size_t>(slot.icon) - 1];
-        const int w = icon.GetWidth() * ICON_SCALE;
-        const int h = icon.GetHeight() * ICON_SCALE;
-        renderer.Copy(icon, SDL2pp::NullOpt,
-                      SDL2pp::Rect(slot_rect.x + (SLOT_SIZE - w) / 2,
-                                   slot_rect.y + (SLOT_SIZE - h) / 2, w, h));
+
+        SDL2pp::Texture& number = slot_numbers[static_cast<size_t>(i)];
+        renderer.Copy(number, SDL2pp::NullOpt,
+                      SDL2pp::Rect(slot_rect.x + SLOT_NUMBER_PADDING_X,
+                                   slot_rect.y + SLOT_NUMBER_PADDING_Y, number.GetWidth(),
+                                   number.GetHeight()));
     }
+}
+
+void Hud::draw_menu_icon() {
+    renderer.Copy(menu_icon, SDL2pp::NullOpt,
+                  SDL2pp::Rect(MENU_ICON_X, MENU_ICON_Y, MENU_ICON_SIZE, MENU_ICON_SIZE));
+}
+
+void Hud::update_cursor(int x, int y) {
+    SDL_SetCursor(menu_icon_contains(x, y) ? hand_cursor.get() : SDL_GetDefaultCursor());
 }

@@ -26,7 +26,7 @@ private:
                    TileType type, int row, int col) const;
 
 public:
-    static constexpr int TILE_SIZE = 64;
+    static constexpr int TILE_SIZE = 40;
 
     explicit ZoneRenderer(const ServerOp::ZoneInfoDTO& zone);
 

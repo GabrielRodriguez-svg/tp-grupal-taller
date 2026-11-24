@@ -46,6 +46,7 @@ private:
     // TODO(server): provisorio, mueve el sprite localmente para probar el input.
     void update();
     void draw();
+    void select_slot_from_key(SDL_Keycode key);
 
 public:
     Game(const CharacterRenderer& character_renderer, const Appearance& appearance,
