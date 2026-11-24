@@ -23,7 +23,9 @@ private:
     static bool is_tall(TileType type);
     static bool is_solid(TileType type);
     void draw_tile(SDL2pp::Renderer& renderer, TileLoader& loader, const Camera& camera,
-                   TileType type, int row, int col) const;
+                   const LayerInfo& layer, TileType type, int row, int col) const;
+    bool same_type_at(const LayerInfo& layer, TileType type, int col, int row) const;
+    unsigned edges_of(const LayerInfo& layer, TileType type, int col, int row) const;
 
 public:
     static constexpr int TILE_SIZE = 40;

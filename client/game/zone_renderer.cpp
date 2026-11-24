@@ -29,7 +29,7 @@ void ZoneRenderer::draw(SDL2pp::Renderer& renderer, TileLoader& loader,
             for (int col = first_col; col <= last_col; ++col) {
                 const TileType type = layer.tiles[static_cast<size_t>(row) * width + col].type;
                 if (type != TileType::EMPTY && !is_tall(type)) {
-                    draw_tile(renderer, loader, camera, type, row, col);
+                    draw_tile(renderer, loader, camera, layer, type, row, col);
                 }
             }
         }
@@ -39,7 +39,7 @@ void ZoneRenderer::draw(SDL2pp::Renderer& renderer, TileLoader& loader,
                  ++col) {
                 const TileType type = layer.tiles[static_cast<size_t>(row) * width + col].type;
                 if (is_tall(type)) {
-                    draw_tile(renderer, loader, camera, type, row, col);
+                    draw_tile(renderer, loader, camera, layer, type, row, col);
                 }
             }
         }
@@ -74,11 +74,11 @@ bool ZoneRenderer::is_blocked(int pixel_x, int pixel_y) const {
 // private methods
 
 void ZoneRenderer::draw_tile(SDL2pp::Renderer& renderer, TileLoader& loader, const Camera& camera,
-                             TileType type, int row, int col) const {
+                             const LayerInfo& layer, TileType type, int row, int col) const {
     const int x = col * TILE_SIZE - camera.x();
     const int y = row * TILE_SIZE - camera.y();
 
-    if (loader.draw(renderer, type, x, y, TILE_SIZE)) {
+    if (loader.draw(renderer, type, col, row, edges_of(layer, type, col, row), x, y, TILE_SIZE)) {
         return;
     }
 
@@ -145,4 +145,28 @@ SDL_Color ZoneRenderer::color_of(TileType type) {
         default:
             return {255, 0, 255, 255};
     }
+}
+
+bool ZoneRenderer::same_type_at(const LayerInfo& layer, TileType type, int col, int row) const {
+    if (col < 0 || row < 0 || col >= width || row >= height) {
+        return true;
+    }
+    return layer.tiles[static_cast<size_t>(row) * width + col].type == type;
+}
+
+unsigned ZoneRenderer::edges_of(const LayerInfo& layer, TileType type, int col, int row) const {
+    unsigned edges = TileLoader::EDGE_NONE;
+    if (!same_type_at(layer, type, col, row - 1)) {
+        edges |= TileLoader::EDGE_TOP;
+    }
+    if (!same_type_at(layer, type, col, row + 1)) {
+        edges |= TileLoader::EDGE_BOTTOM;
+    }
+    if (!same_type_at(layer, type, col - 1, row)) {
+        edges |= TileLoader::EDGE_LEFT;
+    }
+    if (!same_type_at(layer, type, col + 1, row)) {
+        edges |= TileLoader::EDGE_RIGHT;
+    }
+    return edges;
 }
