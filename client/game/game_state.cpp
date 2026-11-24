@@ -40,6 +40,8 @@ int GameState::player_x() const { return player_pos_x; }
 
 int GameState::player_y() const { return player_pos_y; }
 
+const PlayerStatus& GameState::status() const { return player_status; }
+
 // private methods
 
 void GameState::handle(const ServerOp::ZoneInfoDTO& info) {

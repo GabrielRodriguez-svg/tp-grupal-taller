@@ -4,6 +4,7 @@
 #include <optional>
 
 #include "common/protocol/game/server_to_client/server_msg.h"
+#include "game/player_status.h"
 #include "game/zone_renderer.h"
 
 /*
@@ -19,6 +20,7 @@ private:
     int player_pos_x;
     int player_pos_y;
     int feet_offset_y;
+    PlayerStatus player_status;
 
     void handle(const ServerOp::ZoneInfoDTO& info);
     void handle(const ServerOp::ZoneStateDTO& state);
@@ -32,6 +34,7 @@ public:
     const std::optional<ZoneRenderer>& zone() const;
     int player_x() const;
     int player_y() const;
+    const PlayerStatus& status() const;
 };
 
 #endif  // CLIENT_GAME_STATE_H_

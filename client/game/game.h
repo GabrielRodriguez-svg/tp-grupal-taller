@@ -12,6 +12,7 @@
 #include "game/movement_input.h"
 #include "game/settings_menu.h"
 #include "game/tile_loader.h"
+#include "game/ui/hud.h"
 #include "lobby/model/appearance.h"
 #include "lobby/widgets/character_renderer.h"
 #include "net/connection.h"
@@ -23,6 +24,7 @@ class Game {
 private:
     SDL2pp::Window window;
     SDL2pp::Renderer renderer;
+    Hud hud;
     TileLoader loader;
     AnimatedCharacter character;
     SettingsMenu menu;
