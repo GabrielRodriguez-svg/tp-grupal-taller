@@ -6,6 +6,7 @@
 #include <utility>
 
 #include "../../common/input.h"
+#include "../../common/loader/toml_loader.h"
 #include "../../common/printer.h"
 #include "../../common/queue.h"
 // #include "../commands/command_factory.h"
@@ -26,6 +27,7 @@ private:
     MapsLoader maps_loader;
     MapCatalog catalog;
     // CommandFactory factory;
+    TomlLoader toml_loader;
     GamesMonitor monitor;
     Acceptor acceptor;
 

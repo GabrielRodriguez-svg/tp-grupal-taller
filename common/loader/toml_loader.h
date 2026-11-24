@@ -54,7 +54,7 @@ public:
 
     // retorna la configuración a la hora de crear partidas.
     // velocidad del día y maxima cantidad de jugadores.
-    GameConfig get_game_stats() const;
+    GameConfig get_game_config() const;
 
     // retorna la configutación de el jugador.
     PlayerConfig get_player_config() const;

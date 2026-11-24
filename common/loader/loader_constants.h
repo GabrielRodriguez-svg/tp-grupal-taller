@@ -38,14 +38,14 @@ constexpr std::string_view day_speed_seconds_fast_toml_key = "fast";
 
 
 constexpr std::string_view player_toml_key = "player";
-constexpr std::string_view player_initial_life_toml_key = "initial_life";
+constexpr std::string_view player_initial_life_toml_key = "initial_health";
 constexpr std::string_view player_initial_energy_toml_key = "initial_energy";
 constexpr std::string_view player_weapon_damage_toml_key = "weapon_damage";
 
 constexpr std::string_view enemies_toml_key = "enemies";
 constexpr std::string_view enemies_life_toml_key = "health";
 constexpr std::string_view enemies_damage_toml_key = "damage";
-constexpr std::string_view enemy_skeleton_toml_key = "orc";
+constexpr std::string_view enemy_skeleton_toml_key = "skeleton";
 constexpr std::string_view enemy_orc_toml_key = "orc";
 constexpr std::string_view enemy_vampire_f_toml_key = "vampire_female";
 constexpr std::string_view enemy_vampire_m_toml_key = "vampire_male";

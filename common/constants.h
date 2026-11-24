@@ -11,6 +11,10 @@ using GameID = uint16_t;
 using SubzoneID = uint8_t;
 using MapID = uint8_t;
 
+
+constexpr std::string_view ALPHABET =
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+
 constexpr int MAX_PLAYERS = 4;
 
 constexpr std::string_view GAME_NAME = "Stardew Valley";

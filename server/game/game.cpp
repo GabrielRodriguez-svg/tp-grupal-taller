@@ -1,10 +1,11 @@
 #include "game.h"
 
-Game::Game(const std::string& name, const uint8_t size, const GameMap& game_map,
-           RuntimeMap&& run_map):
+Game::Game(const std::string& name, const GameMap& game_map, RuntimeMap&& run_map,
+           CodeGenerator& code_generator, Configuration& configuration):
         receiver(std::make_shared<Queue<std::shared_ptr<Command>>>()),
         name(name),
-        max_size(size),
+        code_generator(code_generator),
+        configuration(configuration),
         world(game_map, std::move(run_map)) {}
 
 
@@ -88,7 +89,7 @@ void Game::send_first_join(const Player& player, ClientQueue queue) {
 
 const std::string& Game::get_name() const { return name; }
 
-uint8_t Game::get_max() const { return max_size; }
+uint8_t Game::get_max() const { return configuration.game_config.size_per_game; }
 
 uint64_t Game::get_ticks() const { return total_ticks.load(); }
 
@@ -98,7 +99,7 @@ int Game::get_minute_of_day() const { return minute_of_day.load(); }
 
 int Game::get_day_counting() const { return day_counting.load(); }
 
-bool Game::have_code() const { return code.has_value(); }
+bool Game::has_code() const { return code.has_value(); }
 
 
 AddPlayerResult Game::add_player(const std::string& name, ClientQueue client_queue,
@@ -108,7 +109,7 @@ AddPlayerResult Game::add_player(const std::string& name, ClientQueue client_que
     if (should_keep_running()) {
 
         // verificamos que no esté lleno
-        if (players.size() >= max_size) {
+        if (players.size() >= configuration.game_config.size_per_game) {
             return AddPlayerResult::GAME_FULL;
         }
 

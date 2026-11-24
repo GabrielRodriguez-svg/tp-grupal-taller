@@ -1,6 +1,10 @@
 #include "games_monitor.h"
 
-GamesMonitor::GamesMonitor(const MapCatalog& catalog): catalog(catalog) {
+GamesMonitor::GamesMonitor(const MapCatalog& catalog, TomlLoader& toml_loader):
+        catalog(catalog),
+        configuration(toml_loader.get_game_config(), toml_loader.get_player_config(),
+                      toml_loader.get_quality_config(), toml_loader.get_traps_config(),
+                      toml_loader.get_table_prices(), toml_loader.get_enemies_config()) {
 
     result_add_player_translation[AddPlayerResult::OK] = LobbyStatus::SUCCESS;
     result_add_player_translation[AddPlayerResult::NAME_TAKEN] = LobbyStatus::NAME_TAKEN;
@@ -13,19 +17,23 @@ GamesMonitor::GamesMonitor(const MapCatalog& catalog): catalog(catalog) {
             LobbyStatus::PLAYER_ALREADY_CONNECTED;
 }
 
-GamesMonitor::GamesMonitor(const MapCatalog& catalog, Games&& games):
-        catalog(catalog), games(std::move(games)) {
+// GamesMonitor::GamesMonitor(
+//     const MapCatalog& catalog,
+//     Games&& games_,
+//     CodeGenerator&& code_generator
+// ):  code_generator(std::move(code_generator)), catalog(catalog), games(std::move(games_)) {
 
-    result_add_player_translation[AddPlayerResult::OK] = LobbyStatus::SUCCESS;
-    result_add_player_translation[AddPlayerResult::NAME_TAKEN] = LobbyStatus::NAME_TAKEN;
-    result_add_player_translation[AddPlayerResult::GAME_FULL] = LobbyStatus::GAME_FULL;
+//     result_add_player_translation[AddPlayerResult::OK] = LobbyStatus::SUCCESS;
+//     result_add_player_translation[AddPlayerResult::NAME_TAKEN] = LobbyStatus::NAME_TAKEN;
+//     result_add_player_translation[AddPlayerResult::GAME_FULL] = LobbyStatus::GAME_FULL;
 
-    result_reconnect_player_translation[ReconnectPlayerResult::OK] = LobbyStatus::SUCCESS;
-    result_reconnect_player_translation[ReconnectPlayerResult::PLAYER_NOT_FOUND] =
-            LobbyStatus::PLAYER_NOT_FOUND;
-    result_reconnect_player_translation[ReconnectPlayerResult::ALREADY_CONNECTED] =
-            LobbyStatus::PLAYER_ALREADY_CONNECTED;
-}
+//     result_reconnect_player_translation[ReconnectPlayerResult::OK] = LobbyStatus::SUCCESS;
+//     result_reconnect_player_translation[ReconnectPlayerResult::PLAYER_NOT_FOUND] =
+//             LobbyStatus::PLAYER_NOT_FOUND;
+//     result_reconnect_player_translation[ReconnectPlayerResult::ALREADY_CONNECTED] =
+//             LobbyStatus::PLAYER_ALREADY_CONNECTED;
+
+// }
 
 
 bool GamesMonitor::is_valid_appearance(const Appearance& appear) const {
@@ -62,9 +70,9 @@ GameResult GamesMonitor::create_and_join(ClientQueue client_queue, CreateRequire
     auto status = is_valid_data_create(req);
     if (status == LobbyStatus::SUCCESS) {
 
-        auto pair = catalog.get_map(req.map_id);
-        auto game = std::make_unique<Game>(req.game_name, MAX_SIZE_GAME, pair.first,
-                                           std::move(pair.second));
+        auto [map, run] = catalog.get_map(req.map_id);
+        auto game = std::make_unique<Game>(req.game_name, map, std::move(run), code_generator,
+                                           configuration);
         game->add_player(req.character_name, client_queue, std::move(req.appearance));
 
         auto game_res = GameResult{
@@ -87,7 +95,7 @@ GameResult GamesMonitor::join(ClientQueue client_queue, JoinRequirements& req) {
 
     if (status == LobbyStatus::SUCCESS) {
         for (const auto& [id, game]: games) {
-            if (game->have_code()) {
+            if (game->has_code()) {
                 if (req.code == game->get_code()) {
 
                     const auto res_translated = result_add_player_translation.at(game->add_player(
@@ -131,7 +139,7 @@ InfoGames GamesMonitor::list() const {
     InfoGames games_info{};
 
     for (const auto& [id, game]: games) {
-        auto info = GameInfo(id, game->get_name(), game->have_code(), game->get_joined_players(),
+        auto info = GameInfo(id, game->get_name(), game->has_code(), game->get_joined_players(),
                              game->get_max());
         games_info.push_back(std::move(info));
     }
