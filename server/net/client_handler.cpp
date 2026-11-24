@@ -1,16 +1,15 @@
 #include "client_handler.h"
 
+#include <stdexcept>
+
 ClientHandler::ClientHandler(Socket&& skt, MapCatalog& catalog, GamesMonitor& monitor):
         protocol(std::move(skt)),
         client_queue(std::make_shared<Queue<ServerOp::ServerMessage>>()),
-        receiver(protocol, catalog, monitor, client_queue),
-        sender(protocol, client_queue) {}
+        sender(protocol, client_queue),
+        receiver(protocol, catalog, monitor, client_queue, sender) {}
 
 
-void ClientHandler::start() {
-    receiver.start();
-    sender.start();
-}
+void ClientHandler::start() { receiver.start(); }
 
 void ClientHandler::join() {
     try {
@@ -28,7 +27,7 @@ void ClientHandler::kill() {
     } catch (...) {}
     try {
         client_queue->close();  // cerramos la queue, si ya estaba cerrada no hacemos nada
-    } catch (const ClosedQueue& cq) {}
+    } catch (const std::runtime_error&) {}
 }
 
 bool ClientHandler::is_dead() {  // está muerto si el sender y receiver lo están

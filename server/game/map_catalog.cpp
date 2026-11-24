@@ -81,7 +81,7 @@ std::pair<const GameMap&, RuntimeMap> MapCatalog::get_map(const MapID& map_id) c
         iter != static_available_maps.end()) {
 
         auto runtime_skelet_map = assemble_runtime_map(iter->second);
-        return std::make_pair(iter->second, runtime_skelet_map);
+        return std::pair<const GameMap&, RuntimeMap>(iter->second, std::move(runtime_skelet_map));
     } else {
         throw MapNotFound();
     }
