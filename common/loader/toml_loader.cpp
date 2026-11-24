@@ -44,7 +44,7 @@ std::map<Enum, PriceConfig> TomlLoader::load_prices(
 
 /* Public */
 
-GameConfig TomlLoader::get_game_stats() const {
+GameConfig TomlLoader::get_game_config() const {
     std::string game_day_speed =
             tbl[game_toml_key][day_speed_toml_key].value_or(std::string(DEFAULT_GAME_SPEED));
     uint32_t game_speed_seconds =
@@ -57,6 +57,9 @@ GameConfig TomlLoader::get_game_stats() const {
 
     if (game_speed_seconds > 0 &&
         (TICKS_PER_SECOND * game_speed_seconds) % DAY_LENGTH_MINUTES != 0) {
+        printer.stderr("No es posible usar velocidad del día con segundos no divisibles por 1200. "
+                       "Procede a usarse "
+                       "el valor default del server");
         game_speed_seconds = DEFAULT_DAY_SECONDS;
     }
 

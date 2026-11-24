@@ -2,6 +2,7 @@
 
 constexpr std::string_view END_INPUT = "q";
 constexpr std::string_view MAPS_DIR = "maps/";
+constexpr std::string_view TOML_CONFIG = "server/config.toml";
 
 Server::Server(const std::string& port):
         input(),
@@ -10,7 +11,8 @@ Server::Server(const std::string& port):
         map_loader(json_manager, printer),
         maps_loader(std::filesystem::path(MAPS_DIR), map_loader),
         catalog(std::move(maps_loader.load())),
-        monitor(catalog),
+        toml_loader(std::filesystem::path(TOML_CONFIG), printer),
+        monitor(catalog, toml_loader),
         // factory(),
         acceptor(Socket(port.c_str()), catalog, monitor) {}
 

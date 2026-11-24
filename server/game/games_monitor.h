@@ -6,16 +6,20 @@
 #include <memory>
 #include <mutex>
 #include <string>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
 #include "../../common/constants.h"
+#include "../../common/loader/toml_loader.h"
 #include "../../common/protocol/game/game_info.h"
 #include "../../common/protocol/lobby/lobby_protocol.h"
 #include "../../common/queue.h"
 #include "../commands/command.h"
 #include "entity/player/appearance.h"
 
+#include "code_generator.h"
+#include "configuration.h"
 #include "game.h"
 #include "game_requirements.h"
 #include "game_result.h"
@@ -31,7 +35,13 @@ private:
     std::map<AddPlayerResult, LobbyStatus> result_add_player_translation;
     std::map<ReconnectPlayerResult, LobbyStatus> result_reconnect_player_translation;
 
+    CodeGenerator code_generator;
+    std::unordered_set<std::string> used_codes;
+
+
     const MapCatalog& catalog;
+    Configuration configuration;
+
     mutable std::mutex mutex;
     Games games;
     GameID next_game_id = 1;
@@ -43,9 +53,11 @@ private:
     LobbyStatus is_valid_data_join(const JoinRequirements& req) const;
 
 public:
-    explicit GamesMonitor(const MapCatalog& catalog, Games&& games);  // ya hay juegos
+    explicit GamesMonitor(const MapCatalog& catalog, Games&& games,
+                          CodeGenerator&& code_generator);  // ya hay juegos
 
-    explicit GamesMonitor(const MapCatalog& catalog);  // si no hay juegos que cargar
+    explicit GamesMonitor(const MapCatalog& catalog,
+                          TomlLoader& toml_loader);  // si no hay juegos que cargar
 
     GameResult create_and_join(ClientQueue client_queue, CreateRequirements& req);
 
