@@ -21,7 +21,7 @@ struct PlayerStatus {
     int energy = 180;
     int max_energy = 270;
     int day = 1;
-    int minutes = 6 * 60;
+    int minutes = 0;
     int selected_slot = 0;
     std::array<Slot, SLOT_COUNT> hotbar = {{{Icon::AXE, 1},
                                             {Icon::PICKAXE, 1},

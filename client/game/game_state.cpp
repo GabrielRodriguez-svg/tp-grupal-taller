@@ -64,9 +64,9 @@ void GameState::tick_clock() {
     clock_pending %= MINUTE_DURATION;
 
     player_status.minutes += elapsed_minutes;
-    if (player_status.minutes >= DAY_END_MINUTES) {
+    if (player_status.minutes >= DAY_LENGTH_MINUTES) {
         ++player_status.day;
-        player_status.minutes = DAY_START_MINUTES;
+        player_status.minutes -= DAY_LENGTH_MINUTES;
     }
 }
 

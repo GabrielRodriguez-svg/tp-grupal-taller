@@ -16,6 +16,10 @@ constexpr std::array<const char*, 5> ICON_PATHS = {
         ASSETS_DIR "/items/basket.png"};
 constexpr const char* MENU_ICON_PATH = ASSETS_DIR "/ui/menu_icon.png";
 
+// clock
+constexpr int DAY_START_HOUR = 6;
+constexpr int HOURS_PER_DAY = 24;
+
 // colors
 constexpr SDL_Color CREAM = {255, 235, 205, 255};
 constexpr SDL_Color SLOT_BACKGROUND = {86, 22, 12, 170};
@@ -106,9 +110,11 @@ bool Hud::menu_icon_contains(int x, int y) const {
 // private methods
 
 std::string Hud::format_clock(int day, int minutes) {
+    const int total = DAY_START_HOUR * MINUTES_PER_HOUR + minutes;
     std::ostringstream stream;
     stream << "Día " << day << "  " << std::setfill('0') << std::setw(2)
-           << minutes / MINUTES_PER_HOUR << ":" << std::setw(2) << minutes % MINUTES_PER_HOUR;
+           << (total / MINUTES_PER_HOUR) % HOURS_PER_DAY << ":" << std::setw(2)
+           << total % MINUTES_PER_HOUR;
     return stream.str();
 }
 

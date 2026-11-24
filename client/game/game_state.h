@@ -18,8 +18,7 @@ private:
 
     // TODO(server): reloj de prueba
     static constexpr std::chrono::milliseconds MINUTE_DURATION{700};
-    static constexpr int DAY_START_MINUTES = 6 * 60;
-    static constexpr int DAY_END_MINUTES = 24 * 60;
+    static constexpr int DAY_LENGTH_MINUTES = 20 * 60;
     Clock::time_point last_clock_update;
     std::chrono::milliseconds clock_pending;
 
