@@ -13,6 +13,49 @@
   <property name="windowTitle">
    <string>MainWindow</string>
   </property>
+  <property name="styleSheet">
+   <string notr="true">/* HOMESTEAD BUTTON */
+QPushButton[class=&quot;HomesteadButton&quot;]
+{
+	border-image: url(:/textures/HomesteadButtonNormal.png) 16 16 16 16 stretch stretch;
+	border: 16px transparent;
+	padding: 0px;
+} 
+/*
+QPushButton:hover[class=&quot;HomesteadButton&quot;]
+{
+	border-image: url(:/textures/MedievalButtonHover.png) 16 16 16 16 stretch stretch;
+}
+QPushButton:pressed[class=&quot;HomesteadButton&quot;]
+{
+	border-image: url(:/textures/MedievalButtonPressed.png) 16 16 16 16 stretch stretch;
+} 
+*/
+
+/* MEDIEVAL BUTTON */
+QPushButton[class=&quot;MedievalButton&quot;] {
+    border-image: url(:/textures/MedievalButtonNormal.png)
+                  16 16 16 16 stretch stretch;
+    border: 16px transparent;
+    padding: 0px;
+}
+QPushButton:hover[class=&quot;MedievalButton&quot;] {
+    border-image: url(:/textures/MedievalButtonHover.png)
+                  16 16 16 16 stretch stretch;
+}
+QPushButton:pressed[class=&quot;MedievalButton&quot;] {
+    border-image: url(:/textures/MedievalButtonPressed.png)
+                  16 16 16 16 stretch stretch;
+}
+
+/* MEDIEVAL LABEL */
+QLabel[class=&quot;MedievalLabel&quot;] {
+    border-image: url(:/textures/MedievalButtonNormal.png)
+                  16 16 16 16 stretch stretch;
+    border: 16px transparent;
+    padding: 0px;
+}</string>
+  </property>
   <widget class="QWidget" name="centralwidget">
    <widget class="QGraphicsView" name="mapView">
     <property name="geometry">
@@ -225,13 +268,25 @@
    <widget class="QWidget" name="zoneSelectorWidget" native="true">
     <property name="geometry">
      <rect>
-      <x>140</x>
-      <y>550</y>
-      <width>800</width>
-      <height>70</height>
+      <x>160</x>
+      <y>540</y>
+      <width>864</width>
+      <height>80</height>
      </rect>
     </property>
     <layout class="QHBoxLayout" name="zoneSelectorLayout">
+     <property name="leftMargin">
+      <number>0</number>
+     </property>
+     <property name="topMargin">
+      <number>0</number>
+     </property>
+     <property name="rightMargin">
+      <number>0</number>
+     </property>
+     <property name="bottomMargin">
+      <number>0</number>
+     </property>
      <item>
       <widget class="QFrame" name="zonesFrame">
        <property name="frameShape">
@@ -245,13 +300,13 @@
          <number>6</number>
         </property>
         <property name="leftMargin">
-         <number>4</number>
+         <number>0</number>
         </property>
         <property name="topMargin">
          <number>4</number>
         </property>
         <property name="rightMargin">
-         <number>4</number>
+         <number>0</number>
         </property>
         <property name="bottomMargin">
          <number>4</number>
@@ -278,14 +333,14 @@
             <widget class="QPushButton" name="zoneFarmButton">
              <property name="minimumSize">
               <size>
-               <width>150</width>
-               <height>40</height>
+               <width>160</width>
+               <height>48</height>
               </size>
              </property>
              <property name="maximumSize">
               <size>
                <width>76</width>
-               <height>40</height>
+               <height>48</height>
               </size>
              </property>
              <property name="text">
@@ -294,20 +349,23 @@
              <property name="checkable">
               <bool>true</bool>
              </property>
+             <property name="class" stdset="0">
+              <string>HomesteadButton</string>
+             </property>
             </widget>
            </item>
            <item>
             <widget class="QPushButton" name="zoneHouseButton">
              <property name="minimumSize">
               <size>
-               <width>150</width>
-               <height>40</height>
+               <width>160</width>
+               <height>48</height>
               </size>
              </property>
              <property name="maximumSize">
               <size>
                <width>76</width>
-               <height>40</height>
+               <height>48</height>
               </size>
              </property>
              <property name="text">
@@ -316,20 +374,23 @@
              <property name="checkable">
               <bool>true</bool>
              </property>
+             <property name="class" stdset="0">
+              <string>HomesteadButton</string>
+             </property>
             </widget>
            </item>
            <item>
             <widget class="QPushButton" name="zoneVillageButton">
              <property name="minimumSize">
               <size>
-               <width>150</width>
-               <height>40</height>
+               <width>160</width>
+               <height>48</height>
               </size>
              </property>
              <property name="maximumSize">
               <size>
                <width>76</width>
-               <height>40</height>
+               <height>48</height>
               </size>
              </property>
              <property name="text">
@@ -338,20 +399,23 @@
              <property name="checkable">
               <bool>true</bool>
              </property>
+             <property name="class" stdset="0">
+              <string>HomesteadButton</string>
+             </property>
             </widget>
            </item>
            <item>
             <widget class="QPushButton" name="zoneCommunityCenterButton">
              <property name="minimumSize">
               <size>
-               <width>150</width>
-               <height>40</height>
+               <width>160</width>
+               <height>48</height>
               </size>
              </property>
              <property name="maximumSize">
               <size>
                <width>138</width>
-               <height>40</height>
+               <height>48</height>
               </size>
              </property>
              <property name="text">
@@ -360,20 +424,23 @@
              <property name="checkable">
               <bool>true</bool>
              </property>
+             <property name="class" stdset="0">
+              <string>HomesteadButton</string>
+             </property>
             </widget>
            </item>
            <item>
             <widget class="QPushButton" name="zoneDungeonButton">
              <property name="minimumSize">
               <size>
-               <width>150</width>
-               <height>40</height>
+               <width>160</width>
+               <height>48</height>
               </size>
              </property>
              <property name="maximumSize">
               <size>
                <width>76</width>
-               <height>40</height>
+               <height>48</height>
               </size>
              </property>
              <property name="text">
@@ -381,6 +448,9 @@
              </property>
              <property name="checkable">
               <bool>true</bool>
+             </property>
+             <property name="class" stdset="0">
+              <string>HomesteadButton</string>
              </property>
             </widget>
            </item>
@@ -395,8 +465,8 @@
    <widget class="QFrame" name="subZoneDrawerWidget">
     <property name="geometry">
      <rect>
-      <x>150</x>
-      <y>440</y>
+      <x>160</x>
+      <y>430</y>
       <width>150</width>
       <height>104</height>
      </rect>
@@ -468,13 +538,19 @@
    <widget class="QWidget" name="layersWidget" native="true">
     <property name="geometry">
      <rect>
-      <x>950</x>
+      <x>890</x>
       <y>50</y>
-      <width>192</width>
+      <width>256</width>
       <height>80</height>
      </rect>
     </property>
     <layout class="QVBoxLayout" name="verticalLayout_3">
+     <property name="leftMargin">
+      <number>0</number>
+     </property>
+     <property name="rightMargin">
+      <number>0</number>
+     </property>
      <item>
       <widget class="QComboBox" name="layerComboBox">
        <property name="styleSheet">
@@ -537,8 +613,8 @@ QComboBox QAbstractItemView::item:selected {
    <widget class="QWidget" name="mapViewZoomWidget" native="true">
     <property name="geometry">
      <rect>
-      <x>800</x>
-      <y>440</y>
+      <x>790</x>
+      <y>410</y>
       <width>350</width>
       <height>128</height>
      </rect>
@@ -551,126 +627,51 @@ QComboBox QAbstractItemView::item:selected {
       <layout class="QHBoxLayout" name="horizontalLayout_4">
        <item>
         <widget class="QPushButton" name="btn25PercentMapViewZoom">
-         <property name="styleSheet">
-          <string notr="true">QPushButton {
-    border-image: url(:/textures/MedievalButtonNormal.png)
-                  16 16 16 16 stretch stretch;
-    border: 16px transparent;
-    padding: 0px;
-}
-
-QPushButton:hover {
-    border-image: url(:/textures/MedievalButtonHover.png)
-                  16 16 16 16 stretch stretch;
-}
-
-QPushButton:pressed {
-    border-image: url(:/textures/MedievalButtonPressed.png)
-                  16 16 16 16 stretch stretch;
-}</string>
-         </property>
          <property name="text">
           <string>25%</string>
+         </property>
+         <property name="class" stdset="0">
+          <string>MedievalButton</string>
          </property>
         </widget>
        </item>
        <item>
         <widget class="QPushButton" name="btn50PercentMapViewZoom">
-         <property name="styleSheet">
-          <string notr="true">QPushButton {
-    border-image: url(:/textures/MedievalButtonNormal.png)
-                  16 16 16 16 stretch stretch;
-    border: 16px transparent;
-    padding: 0px;
-}
-
-QPushButton:hover {
-    border-image: url(:/textures/MedievalButtonHover.png)
-                  16 16 16 16 stretch stretch;
-}
-
-QPushButton:pressed {
-    border-image: url(:/textures/MedievalButtonPressed.png)
-                  16 16 16 16 stretch stretch;
-}</string>
-         </property>
          <property name="text">
           <string>50%</string>
+         </property>
+         <property name="class" stdset="0">
+          <string>MedievalButton</string>
          </property>
         </widget>
        </item>
        <item>
         <widget class="QPushButton" name="btn100PercentMapViewZoom">
-         <property name="styleSheet">
-          <string notr="true">QPushButton {
-    border-image: url(:/textures/MedievalButtonNormal.png)
-                  16 16 16 16 stretch stretch;
-    border: 16px transparent;
-    padding: 0px;
-}
-
-QPushButton:hover {
-    border-image: url(:/textures/MedievalButtonHover.png)
-                  16 16 16 16 stretch stretch;
-}
-
-QPushButton:pressed {
-    border-image: url(:/textures/MedievalButtonPressed.png)
-                  16 16 16 16 stretch stretch;
-}</string>
-         </property>
          <property name="text">
           <string>100%</string>
+         </property>
+         <property name="class" stdset="0">
+          <string>MedievalButton</string>
          </property>
         </widget>
        </item>
        <item>
         <widget class="QPushButton" name="btn150PercentMapViewZoom">
-         <property name="styleSheet">
-          <string notr="true">QPushButton {
-    border-image: url(:/textures/MedievalButtonNormal.png)
-                  16 16 16 16 stretch stretch;
-    border: 16px transparent;
-    padding: 0px;
-}
-
-QPushButton:hover {
-    border-image: url(:/textures/MedievalButtonHover.png)
-                  16 16 16 16 stretch stretch;
-}
-
-QPushButton:pressed {
-    border-image: url(:/textures/MedievalButtonPressed.png)
-                  16 16 16 16 stretch stretch;
-}</string>
-         </property>
          <property name="text">
           <string>150%</string>
+         </property>
+         <property name="class" stdset="0">
+          <string>MedievalButton</string>
          </property>
         </widget>
        </item>
        <item>
         <widget class="QPushButton" name="btn200PercentMapViewZoom">
-         <property name="styleSheet">
-          <string notr="true">QPushButton {
-    border-image: url(:/textures/MedievalButtonNormal.png)
-                  16 16 16 16 stretch stretch;
-    border: 16px transparent;
-    padding: 0px;
-}
-
-QPushButton:hover {
-    border-image: url(:/textures/MedievalButtonHover.png)
-                  16 16 16 16 stretch stretch;
-}
-
-QPushButton:pressed {
-    border-image: url(:/textures/MedievalButtonPressed.png)
-                  16 16 16 16 stretch stretch;
-}</string>
-         </property>
          <property name="text">
           <string>200%</string>
+         </property>
+         <property name="class" stdset="0">
+          <string>MedievalButton</string>
          </property>
         </widget>
        </item>
@@ -712,29 +713,14 @@ QPushButton:hover {
        </item>
        <item>
         <widget class="QLabel" name="mapViewZoomLabel">
-         <property name="styleSheet">
-          <string notr="true">QLabel {
-    border-image: url(:/textures/MedievalButtonNormal.png)
-                  16 16 16 16 stretch stretch;
-    border: 16px transparent;
-    padding: 0px;
-}
-
-QLabel :hover {
-    border-image: url(:/textures/MedievalButtonHover.png)
-                  16 16 16 16 stretch stretch;
-}
-
-QLabel :pressed {
-    border-image: url(:/textures/MedievalButtonPressed.png)
-                  16 16 16 16 stretch stretch;
-}</string>
-         </property>
          <property name="text">
           <string>X%</string>
          </property>
          <property name="alignment">
           <set>Qt::AlignmentFlag::AlignCenter</set>
+         </property>
+         <property name="class" stdset="0">
+          <string>MedievalLabel</string>
          </property>
         </widget>
        </item>

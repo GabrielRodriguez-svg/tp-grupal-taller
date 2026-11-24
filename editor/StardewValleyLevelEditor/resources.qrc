@@ -20,5 +20,6 @@
         <file>textures/MedievalButtonPressed.png</file>
         <file>textures/Scroll.png</file>
         <file>textures/WoodTexture64px.png</file>
+        <file>textures/HomesteadButtonNormal.png</file>
     </qresource>
 </RCC>
