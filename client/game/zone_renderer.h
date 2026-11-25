@@ -30,7 +30,7 @@ private:
 public:
     static constexpr int TILE_SIZE = 40;
 
-    explicit ZoneRenderer(const ServerOp::ZoneInfoDTO& zone);
+    explicit ZoneRenderer(const ZoneInfoDTO& zone);
 
     int pixel_width() const;
     int pixel_height() const;

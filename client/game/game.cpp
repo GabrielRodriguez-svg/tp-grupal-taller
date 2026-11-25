@@ -111,8 +111,9 @@ void Game::open_menu() {
 }
 
 void Game::on_direction_changed() {
-    // TODO(server): connection.send_request(MOVE, movement.direction()).
-    character.set_direction(movement.direction());
+    const Direction direction = movement.direction();
+    character.set_direction(direction);
+    connection.send_request(MoveDTO(direction));
 }
 
 void Game::receive_messages() {
@@ -122,7 +123,6 @@ void Game::receive_messages() {
 }
 
 void Game::update() {
-    state.tick_clock();
     const auto& zone = state.zone();
     if (!zone) {
         return;

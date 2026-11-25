@@ -53,7 +53,7 @@ LobbyStatus Connection::check_code(const std::string& code) {
 void Connection::send_request(const ClientRequest& request) { request_queue.push(request); }
 
 std::optional<ServerOp::ServerMessage> Connection::recv_message() {
-    ServerOp::ServerMessage message{ServerOp::ZoneStateDTO(std::vector<TileRuntimeInfo>{})};
+    ServerOp::ServerMessage message{ZoneStateDTO(std::vector<TileRuntimeInfo>{})};
     if (!message_queue.try_pop(message)) {
         return std::nullopt;
     }

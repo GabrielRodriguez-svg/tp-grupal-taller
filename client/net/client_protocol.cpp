@@ -106,6 +106,10 @@ void ClientProtocol::send_operation(LobbyOperation operation) {
     send_uint8_t(static_cast<uint8_t>(operation));
 }
 
+void ClientProtocol::send_operation(const ClientOp::GameOperations& operation) {
+    send_uint8_t(static_cast<uint8_t>(operation));
+}
+
 void ClientProtocol::send_color(const Color& color) {
     send_uint8_t(color.red);
     send_uint8_t(color.green);
@@ -124,7 +128,7 @@ void ClientProtocol::send_appearance(const AppearanceDTO& appearance) {
 
 LobbyStatus ClientProtocol::recv_status() { return static_cast<LobbyStatus>(recv_uint8_t()); }
 
-ServerOp::ZoneInfoDTO ClientProtocol::recv_zone_info() {
+ZoneInfoDTO ClientProtocol::recv_zone_info() {
     const ZoneType zone = static_cast<ZoneType>(recv_uint8_t());
     const SubzoneID subzone = recv_uint8_t();
     const uint16_t width = recv_uint16_t();
@@ -142,10 +146,10 @@ ServerOp::ZoneInfoDTO ClientProtocol::recv_zone_info() {
         }
         layers.push_back(std::move(layer));
     }
-    return ServerOp::ZoneInfoDTO(zone, subzone, width, height, std::move(layers));
+    return ZoneInfoDTO(zone, subzone, width, height, std::move(layers));
 }
 
-ServerOp::ZoneStateDTO ClientProtocol::recv_zone_state() {
+ZoneStateDTO ClientProtocol::recv_zone_state() {
     const uint16_t count = recv_uint16_t();
 
     std::vector<TileRuntimeInfo> tiles;
@@ -159,14 +163,14 @@ ServerOp::ZoneStateDTO ClientProtocol::recv_zone_state() {
         const uint8_t flags = recv_uint8_t();
         tiles.push_back(TileRuntimeInfo{x, y, type, sub_type, grow_state, flags});
     }
-    return ServerOp::ZoneStateDTO(std::move(tiles));
+    return ZoneStateDTO(std::move(tiles));
 }
 
-void ClientProtocol::write_request(const ClientOp::MoveDTO& move) {
-    send_uint8_t(static_cast<uint8_t>(move.operation));
+void ClientProtocol::write_request(const MoveDTO& move) {
+    send_operation(ClientOp::GameOperations::MOVE);
     send_uint8_t(static_cast<uint8_t>(move.direction));
 }
 
-void ClientProtocol::write_request(const ClientOp::MultiplayerCodeDTO& code) {
-    send_uint8_t(static_cast<uint8_t>(code.operation));
+void ClientProtocol::write_request(const ClientOp::MultiplayerCodeDTO& /* code */) {
+    send_operation(ClientOp::GameOperations::REQUEST_MULTIPLAYER_CODE);
 }

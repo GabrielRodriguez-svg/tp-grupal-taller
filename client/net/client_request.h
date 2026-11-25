@@ -4,8 +4,8 @@
 #include <variant>
 
 #include "common/protocol/game/client_to_server/move.h"
-#include "common/protocol/game/client_to_server/req_multiplayer_code.h"
+#include "common/protocol/game/client_to_server/multiplayer_code.h"
 
-using ClientRequest = std::variant<ClientOp::MoveDTO, ClientOp::MultiplayerCodeDTO>;
+using ClientRequest = std::variant<MoveDTO, ClientOp::MultiplayerCodeDTO>;
 
 #endif  // CLIENT_CLIENT_REQUEST_H_

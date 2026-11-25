@@ -20,12 +20,13 @@
 class ClientProtocol: public SVYProtocol {
 private:
     void send_operation(LobbyOperation operation);
+    void send_operation(const ClientOp::GameOperations& operation);
     void send_color(const Color& color);
     void send_appearance(const AppearanceDTO& appearance);
     LobbyStatus recv_status();
-    ServerOp::ZoneInfoDTO recv_zone_info();
-    ServerOp::ZoneStateDTO recv_zone_state();
-    void write_request(const ClientOp::MoveDTO& move);
+    ZoneInfoDTO recv_zone_info();
+    ZoneStateDTO recv_zone_state();
+    void write_request(const MoveDTO& move);
     void write_request(const ClientOp::MultiplayerCodeDTO& code);
 
 public:

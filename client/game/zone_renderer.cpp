@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <stdexcept>
 
-ZoneRenderer::ZoneRenderer(const ServerOp::ZoneInfoDTO& zone):
+ZoneRenderer::ZoneRenderer(const ZoneInfoDTO& zone):
         width(zone.width), height(zone.height), layers(zone.layers) {
     const size_t expected = static_cast<size_t>(width) * height;
     for (const LayerInfo& layer: layers) {

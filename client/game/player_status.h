@@ -10,24 +10,22 @@ struct PlayerStatus {
     enum class Icon { NONE, AXE, PICKAXE, SHOVEL, SWORD, BASKET, COUNT };
 
     struct Slot {
-        Icon icon;
-        int amount;
+        Icon icon = Icon::NONE;
+        int amount = 0;
     };
 
     static constexpr int SLOT_COUNT = 10;
 
-    // TODO(server): todo esto es falso hasta que existan los mensajes del servidor
-    int coins = 500;
-    int energy = 180;
-    int max_energy = 270;
-    int day = 1;
-    int minutes = 0;
+    uint16_t health = 0;
+    uint16_t max_health = 1;
+    uint16_t energy = 0;
+    uint16_t max_energy = 1;
+    uint32_t coins = 0;
+    uint16_t day = 1;
+    uint16_t minutes = 0;
     int selected_slot = 0;
-    std::array<Slot, SLOT_COUNT> hotbar = {{{Icon::AXE, 1},
-                                            {Icon::PICKAXE, 1},
-                                            {Icon::SHOVEL, 1},
-                                            {Icon::SWORD, 1},
-                                            {Icon::BASKET, 1}}};
+    // TODO(server): se llena con INVENTORY cuando el protocolo defina SlotInfo.
+    std::array<Slot, SLOT_COUNT> hotbar{};
 };
 
 #endif  // CLIENT_GAME_PLAYER_STATUS_H_

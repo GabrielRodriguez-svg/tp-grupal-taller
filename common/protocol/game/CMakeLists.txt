@@ -10,7 +10,7 @@ target_sources(taller_common
     client_to_server/interact_tile.h
     client_to_server/kind.h
     client_to_server/move.h
-    client_to_server/req_multiplayer_code.h
+    client_to_server/multiplayer_code.h
     client_to_server/send_chat.h
     client_to_server/swap_slots.h
     client_to_server/use_item.h
