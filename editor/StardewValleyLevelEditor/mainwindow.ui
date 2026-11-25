@@ -20,7 +20,7 @@ QPushButton[class=&quot;HomesteadButton&quot;]
 	border-image: url(:/textures/HomesteadButtonNormal.png) 16 16 16 16 stretch stretch;
 	border: 16px transparent;
 	padding: 0px;
-} 
+}
 /*
 QPushButton:hover[class=&quot;HomesteadButton&quot;]
 {
@@ -29,7 +29,7 @@ QPushButton:hover[class=&quot;HomesteadButton&quot;]
 QPushButton:pressed[class=&quot;HomesteadButton&quot;]
 {
 	border-image: url(:/textures/MedievalButtonPressed.png) 16 16 16 16 stretch stretch;
-} 
+}
 */
 
 /* MEDIEVAL BUTTON */
@@ -563,7 +563,7 @@ QLabel[class=&quot;MedievalLabel&quot;] {
        <property name="styleSheet">
         <string notr="true">QComboBox {
     border-image: url(:/textures/MedievalButtonNormal.png) 16 16 16 16 stretch stretch;
-    border-width: 16px 16px 16px 16px; 
+    border-width: 16px 16px 16px 16px;
     background: transparent;
 }
 
