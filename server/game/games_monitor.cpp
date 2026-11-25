@@ -1,5 +1,8 @@
 #include "games_monitor.h"
 
+#include "common/protocol/lobby/lobby_protocol.h"
+#include "server/game/monitor_game_result.h"
+
 GamesMonitor::GamesMonitor(const MapCatalog& catalog, TomlLoader& toml_loader):
         catalog(catalog),
         configuration(toml_loader.get_game_config(), toml_loader.get_player_config(),
@@ -145,4 +148,23 @@ InfoGames GamesMonitor::list() const {
     }
 
     return games_info;
+}
+
+bool GamesMonitor::check_code(const std::string& code) {
+    std::lock_guard<std::mutex> lock(mutex);
+
+    if (!code_generator.is_valid(code)) {
+        return false;
+    }
+
+    for (const auto& [id, game]: games) {
+        if (game->has_code()) {
+            if (game->get_code() == code) {
+                return true;
+            }
+        }
+    }
+
+    // ningún juego tiene ese codigo
+    return false;
 }

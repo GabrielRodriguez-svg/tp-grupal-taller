@@ -6,9 +6,9 @@
 #include "../../common/constants.h"
 #include "../../common/protocol/lobby/lobby_protocol.h"
 #include "../../common/queue.h"
-#include "../commands/command.h"
+#include "common/protocol/game/client_to_server/client_msg.h"
 
-using GameQueue = std::shared_ptr<Queue<std::shared_ptr<Command>>>;
+using GameQueue = std::shared_ptr<Queue<ClientMessage>>;
 
 struct GameResult {
     LobbyStatus status;

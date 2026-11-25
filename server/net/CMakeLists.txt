@@ -7,7 +7,7 @@ target_sources(taller_server_lib
     server_protocol.cpp
     server.cpp
 
-    message_serializer.cpp
+    server_message_serializer.cpp
 
     PUBLIC
     acceptor.h
@@ -17,5 +17,5 @@ target_sources(taller_server_lib
     server_protocol.h
     server.h
 
-    message_serializer.h
+    server_message_serializer.h
 )

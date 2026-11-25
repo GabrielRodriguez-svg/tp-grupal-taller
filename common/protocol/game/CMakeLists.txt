@@ -3,9 +3,13 @@ target_sources(taller_common
 
     PUBLIC
 
+    client_to_server/answer_gift.h
     client_to_server/chest_transfer.h
+    client_to_server/client_msg.h
     client_to_server/day_ok.h
     client_to_server/donate_coins.h
+    client_to_server/donate_item.h
+    client_to_server/give_gift.h
     client_to_server/interact_entity.h
     client_to_server/interact_tile.h
     client_to_server/kind.h
@@ -14,12 +18,30 @@ target_sources(taller_common
     client_to_server/send_chat.h
     client_to_server/swap_slots.h
     client_to_server/use_item.h
+    client_to_server/world_map.h
 
     server_to_client/action_result.h
+    server_to_client/center_state.h
+    server_to_client/chat_message.h
+    server_to_client/chest_content.h
+    server_to_client/clock.h
+    server_to_client/day_ended.h
+    server_to_client/day_ok_progress.h
+    server_to_client/day_started.h
     server_to_client/entity_added.h
     server_to_client/entity_removed.h
+    server_to_client/game_completed.h
+    server_to_client/gift_offer.h
+    server_to_client/gift_result.h
+    server_to_client/inventory_dto.h
+    server_to_client/multiplayer_code.h
+    server_to_client/players_on_map.h
+    server_to_client/self_stats.h
     server_to_client/server_msg.h
     server_to_client/snapshot.h
+    server_to_client/tiles_changed.h
+    server_to_client/welcome.h
+    server_to_client/world_map.h
     server_to_client/zone_info.h
     server_to_client/zone_state.h
 

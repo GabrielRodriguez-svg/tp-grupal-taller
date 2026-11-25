@@ -19,6 +19,7 @@
 #include "../../common/queue.h"
 #include "../../common/thread.h"
 #include "../commands/command.h"
+#include "common/protocol/game/client_to_server/client_msg.h"
 #include "entity/player/appearance.h"
 #include "entity/player/player.h"
 #include "entity/player/zone_location.h"
@@ -34,14 +35,14 @@
 constexpr uint8_t MAX_SIZE_GAME = 4;
 constexpr uint8_t MAX_ZONES = 4;
 
-using ClientQueue = std::shared_ptr<Queue<ServerOp::ServerMessage>>;
+using ClientQueue = std::shared_ptr<Queue<ServerMessage>>;
 
 using Client = std::pair<ClientQueue, Player>;
 
 using Players = std::map<std::string, Client>;
 
 // shared ya que muchos clientes pueden apuntar a la misma queue
-using GameQueue = std::shared_ptr<Queue<std::shared_ptr<Command>>>;
+using GameQueue = std::shared_ptr<Queue<ClientMessage>>;
 
 // game loop
 class Game: public Thread {

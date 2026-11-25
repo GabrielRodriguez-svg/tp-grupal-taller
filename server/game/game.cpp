@@ -2,7 +2,7 @@
 
 Game::Game(const std::string& name, const GameMap& game_map, RuntimeMap&& run_map,
            CodeGenerator& code_generator, Configuration& configuration):
-        receiver(std::make_shared<Queue<std::shared_ptr<Command>>>()),
+        receiver(std::make_shared<Queue<ClientMessage>>()),
         name(name),
         code_generator(code_generator),
         configuration(configuration),
@@ -37,7 +37,7 @@ void Game::advance_clock() {
 
 void Game::process_commands() {
 
-    std::shared_ptr<Command> cmnd;
+    ClientMessage msg;
 
     while (receiver->try_pop(cmnd)) {
         if (cmnd) {
