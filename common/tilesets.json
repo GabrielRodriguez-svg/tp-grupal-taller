@@ -99,6 +99,43 @@
       "prefabs": []
     },
     {
+      "id": "trees",
+      "type": "structure",
+      "displayName": "Trees",
+      "editorCategory": "TerrainDecoration",
+      "editorDisplayRow": 5,
+      "image": "assets/Misc/Trees.png",
+      "tileSize": 16,
+      "columns": 10,
+      "rows": 4,
+      "prefabs": [
+        {"id": "oak_tree_1", "name": "Oak tree 1", "sourceTile": {"x": 0, "y": 0}, "sizeTiles": {"width": 2, "height": 2}},
+        {"id": "oak_tree_2", "name": "Oak tree 2", "sourceTile": {"x": 2, "y": 0}, "sizeTiles": {"width": 2, "height": 2}},
+        {"id": "oak_tree_3", "name": "Oak tree 3", "sourceTile": {"x": 4, "y": 0}, "sizeTiles": {"width": 2, "height": 2}},
+        {"id": "oak_tree_4", "name": "Oak tree 4", "sourceTile": {"x": 6, "y": 0}, "sizeTiles": {"width": 2, "height": 2}},
+        {"id": "oak_tree_big", "name": "Oak tree big", "sourceTile": {"x": 8, "y": 0}, "sizeTiles": {"width": 2, "height": 2}},
+        {"id": "pine_tree_1", "name": "Pine tree 1", "sourceTile": {"x": 0, "y": 2}, "sizeTiles": {"width": 2, "height": 2}},
+        {"id": "pine_tree_2", "name": "Pine tree 2", "sourceTile": {"x": 2, "y": 2}, "sizeTiles": {"width": 2, "height": 2}},
+        {"id": "pine_tree_3", "name": "Pine tree 3", "sourceTile": {"x": 4, "y": 2}, "sizeTiles": {"width": 2, "height": 2}},
+        {"id": "pine_tree_4", "name": "Pine tree 4", "sourceTile": {"x": 6, "y": 2}, "sizeTiles": {"width": 2, "height": 2}},
+        {"id": "pine_tree_xmas", "name": "Pine tree xmas", "sourceTile": {"x": 8, "y": 2}, "sizeTiles": {"width": 2, "height": 2}}
+      ]
+    },
+    {
+      "id": "big_tree",
+      "type": "structure",
+      "displayName": "BigTREE",
+      "editorCategory": "TerrainDecoration",
+      "editorDisplayRow": 5,
+      "image": "assets/Misc/BigTree.png",
+      "tileSize": 16,
+      "columns": 3,
+      "rows": 3,
+      "prefabs": [
+        {"id": "big_tree", "name": "Big Tree", "sourceTile": {"x": 0, "y": 0}, "sizeTiles": {"width": 3, "height": 3}}
+      ]
+    },
+    {
       "id": "fences",
       "type": "structure",
       "displayName": "Vallas",
