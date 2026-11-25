@@ -95,6 +95,13 @@ QLabel[class=&quot;MedievalLabel&quot;] {
       </widget>
      </item>
      <item>
+      <widget class="QPushButton" name="loadButton">
+       <property name="text">
+        <string>Cargar Zona</string>
+       </property>
+      </widget>
+     </item>
+     <item>
       <spacer name="horizontalSpacer">
        <property name="orientation">
         <enum>Qt::Orientation::Horizontal</enum>

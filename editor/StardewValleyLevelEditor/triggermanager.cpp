@@ -42,6 +42,20 @@ void TriggerManager::registerScene(MapScene* scene) {
     });
 }
 
+void TriggerManager::unregisterScene(MapScene* scene) {
+    if (!scene) {
+        return;
+    }
+
+    for (int i = m_connections.size() - 1; i >= 0; --i) {
+        const TriggerConnection& connection = m_connections.at(i);
+        if (connection.source.scene == scene || connection.target.scene == scene) {
+            removeTriggerPair(connection.id);
+        }
+    }
+    m_scenes.removeAll(scene);
+}
+
 bool TriggerManager::isPlacementActive() const { return m_placementStage != PlacementStage::None; }
 
 void TriggerManager::startPlacement(const TriggerEndpoint& source, const TriggerEndpoint& target) {

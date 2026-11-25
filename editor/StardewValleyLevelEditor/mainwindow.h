@@ -17,7 +17,7 @@ class QPushButton;
 class QTimer;
 class TriggerManager;
 class QWidget;
-class TilesetScene;
+class AssetBrowserScene;
 namespace Ui {
 class MainWindow;
 }
@@ -32,6 +32,7 @@ public:
 
 private slots:
     void saveActiveZone();
+    void loadActiveZone();
 
     void handleLayerChanged(int layer);
 
@@ -58,7 +59,7 @@ private:
     void configureAssetBrowser();
     void configureTilesetView();
     void connectUiSignals();
-    void displayCategorySpritesheets(const QString& categoryName);
+    void displayCategoryTilesets(const QString& categoryName);
     void updateUIElementsGeometry();
     void setMapZoom(int zoomPercent, const QPoint& anchorPosition);
     void zoomMapBySteps(int steps, const QPoint& anchorPosition);
@@ -83,7 +84,7 @@ private:
 
     Ui::MainWindow* ui;
     MapScene* m_mapScene;
-    TilesetScene* m_tilesetScene;
+    AssetBrowserScene* m_assetBrowserScene;
     TriggerManager* m_triggerManager;
     AssetCatalog::CategoryMap m_assetCatalog;
 

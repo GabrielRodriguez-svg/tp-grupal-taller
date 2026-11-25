@@ -4,8 +4,7 @@
 
 #include "mainwindow.h"
 
-void loadApplicationFont(const QString& resourcePath, int pointSize = 12)
-{
+void loadApplicationFont(const QString& resourcePath, int pointSize = 12) {
     int fontId = QFontDatabase::addApplicationFont(resourcePath);
 
     QStringList families = QFontDatabase::applicationFontFamilies(fontId);
@@ -23,4 +22,3 @@ int main(int argc, char* argv[]) {
 
     return a.exec();
 }
-

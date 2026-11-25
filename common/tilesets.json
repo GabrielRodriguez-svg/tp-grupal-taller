@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "tileReferenceFormat": "tilesetId:x,y",
+  "tilesets": [
+    {
+      "id": "dirt_path",
+      "type": "terrain",
+      "displayName": "Camino de Tierra",
+      "editorCategory": "Ground",
+      "editorDisplayRow": 0,
+      "image": "editor/StardewValleyLevelEditor/DirtPath.png",
+      "tileSize": 16,
+      "columns": 8,
+      "rows": 8,
+      "prefabs": []
+    },
+    {
+      "id": "ground_bordered",
+      "type": "terrain",
+      "displayName": "Bordes del Suelo",
+      "editorCategory": "Ground",
+      "editorDisplayRow": 0,
+      "image": "editor/StardewValleyLevelEditor/GroundBordered&Borders.png",
+      "tileSize": 16,
+      "columns": 12,
+      "rows": 6,
+      "prefabs": []
+    },
+    {
+      "id": "simple_ground",
+      "type": "terrain",
+      "displayName": "Suelo",
+      "editorCategory": "Ground",
+      "editorDisplayRow": 1,
+      "image": "editor/StardewValleyLevelEditor/SimpleGround.png",
+      "tileSize": 16,
+      "columns": 10,
+      "rows": 4,
+      "prefabs": []
+    },
+    {
+      "id": "ground_corners",
+      "type": "terrain",
+      "displayName": "Esquinas del Suelo",
+      "editorCategory": "Ground",
+      "editorDisplayRow": 1,
+      "image": "editor/StardewValleyLevelEditor/GroundCornered&Corners.png",
+      "tileSize": 16,
+      "columns": 12,
+      "rows": 4,
+      "prefabs": []
+    },
+    {
+      "id": "fences",
+      "type": "structure",
+      "displayName": "Vallas",
+      "editorCategory": "Structures",
+      "editorDisplayRow": 0,
+      "image": "editor/StardewValleyLevelEditor/Fences.png",
+      "tileSize": 16,
+      "columns": 5,
+      "rows": 3,
+      "prefabs": []
+    },
+    {
+      "id": "cabins",
+      "type": "structure",
+      "displayName": "Cabins",
+      "editorCategory": "Structures",
+      "editorDisplayRow": 1,
+      "image": "editor/StardewValleyLevelEditor/Cabins.png",
+      "tileSize": 16,
+      "columns": 15,
+      "rows": 49,
+      "prefabs": [
+        {"id": "cabin_r1_c1", "name": "Cabin R1 C1", "sourceTile": {"x": 0, "y": 0}, "sizeTiles": {"width": 5, "height": 7}},
+        {"id": "cabin_r1_c2", "name": "Cabin R1 C2", "sourceTile": {"x": 5, "y": 0}, "sizeTiles": {"width": 5, "height": 7}},
+        {"id": "cabin_r1_c3", "name": "Cabin R1 C3", "sourceTile": {"x": 10, "y": 0}, "sizeTiles": {"width": 5, "height": 7}},
+        {"id": "cabin_r2_c1", "name": "Cabin R2 C1", "sourceTile": {"x": 0, "y": 7}, "sizeTiles": {"width": 5, "height": 7}},
+        {"id": "cabin_r2_c2", "name": "Cabin R2 C2", "sourceTile": {"x": 5, "y": 7}, "sizeTiles": {"width": 5, "height": 7}},
+        {"id": "cabin_r2_c3", "name": "Cabin R2 C3", "sourceTile": {"x": 10, "y": 7}, "sizeTiles": {"width": 5, "height": 7}},
+        {"id": "cabin_r3_c1", "name": "Cabin R3 C1", "sourceTile": {"x": 0, "y": 14}, "sizeTiles": {"width": 5, "height": 7}},
+        {"id": "cabin_r3_c2", "name": "Cabin R3 C2", "sourceTile": {"x": 5, "y": 14}, "sizeTiles": {"width": 5, "height": 7}},
+        {"id": "cabin_r3_c3", "name": "Cabin R3 C3", "sourceTile": {"x": 10, "y": 14}, "sizeTiles": {"width": 5, "height": 7}},
+        {"id": "cabin_r4_c1", "name": "Cabin R4 C1", "sourceTile": {"x": 0, "y": 21}, "sizeTiles": {"width": 5, "height": 7}},
+        {"id": "cabin_r4_c2", "name": "Cabin R4 C2", "sourceTile": {"x": 5, "y": 21}, "sizeTiles": {"width": 5, "height": 7}},
+        {"id": "cabin_r4_c3", "name": "Cabin R4 C3", "sourceTile": {"x": 10, "y": 21}, "sizeTiles": {"width": 5, "height": 7}},
+        {"id": "cabin_r5_c1", "name": "Cabin R5 C1", "sourceTile": {"x": 0, "y": 28}, "sizeTiles": {"width": 5, "height": 7}},
+        {"id": "cabin_r5_c2", "name": "Cabin R5 C2", "sourceTile": {"x": 5, "y": 28}, "sizeTiles": {"width": 5, "height": 7}},
+        {"id": "cabin_r5_c3", "name": "Cabin R5 C3", "sourceTile": {"x": 10, "y": 28}, "sizeTiles": {"width": 5, "height": 7}},
+        {"id": "cabin_r6_c1", "name": "Cabin R6 C1", "sourceTile": {"x": 0, "y": 35}, "sizeTiles": {"width": 5, "height": 7}},
+        {"id": "cabin_r6_c2", "name": "Cabin R6 C2", "sourceTile": {"x": 5, "y": 35}, "sizeTiles": {"width": 5, "height": 7}},
+        {"id": "cabin_r6_c3", "name": "Cabin R6 C3", "sourceTile": {"x": 10, "y": 35}, "sizeTiles": {"width": 5, "height": 7}},
+        {"id": "cabin_r7_c1", "name": "Cabin R7 C1", "sourceTile": {"x": 0, "y": 42}, "sizeTiles": {"width": 5, "height": 7}},
+        {"id": "cabin_r7_c2", "name": "Cabin R7 C2", "sourceTile": {"x": 5, "y": 42}, "sizeTiles": {"width": 5, "height": 7}},
+        {"id": "cabin_r7_c3", "name": "Cabin R7 C3", "sourceTile": {"x": 10, "y": 42}, "sizeTiles": {"width": 5, "height": 7}}
+      ]
+    }
+  ]
+}

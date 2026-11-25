@@ -1,11 +1,12 @@
 <RCC>
     <qresource prefix="/">
-        <file>Fences.png</file>
-        <file>GroundBordered&amp;Borders.png</file>
-        <file>GroundCornered&amp;Corners.png</file>
-        <file>SimpleGround.png</file>
-        <file>DirtPath.png</file>
-        <file>Cabins.png</file>
+        <file alias="common/tilesets.json">../../common/tilesets.json</file>
+        <file alias="editor/StardewValleyLevelEditor/Fences.png">Fences.png</file>
+        <file alias="editor/StardewValleyLevelEditor/GroundBordered&amp;Borders.png">GroundBordered&amp;Borders.png</file>
+        <file alias="editor/StardewValleyLevelEditor/GroundCornered&amp;Corners.png">GroundCornered&amp;Corners.png</file>
+        <file alias="editor/StardewValleyLevelEditor/SimpleGround.png">SimpleGround.png</file>
+        <file alias="editor/StardewValleyLevelEditor/DirtPath.png">DirtPath.png</file>
+        <file alias="editor/StardewValleyLevelEditor/Cabins.png">Cabins.png</file>
         <file>fonts/editundo.ttf</file>
         <file>icons/PlusButtonHover.png</file>
         <file>icons/PlusButtonNormal.png</file>

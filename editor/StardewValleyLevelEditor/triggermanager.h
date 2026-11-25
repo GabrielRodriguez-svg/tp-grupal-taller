@@ -27,6 +27,7 @@ public:
     explicit TriggerManager(QObject* parent = nullptr);
 
     void registerScene(MapScene* scene);
+    void unregisterScene(MapScene* scene);
     bool isPlacementActive() const;
     void startPlacement(const TriggerEndpoint& source, const TriggerEndpoint& target);
     QJsonArray triggersForSubZone(int zoneType, int subZoneId) const;

@@ -6,6 +6,7 @@
 #include <QGraphicsRectItem>
 #include <QGraphicsScene>
 #include <QGraphicsSceneMouseEvent>
+#include <QHash>
 #include <QJsonObject>
 #include <QPainter>
 #include <QPixmap>
@@ -25,9 +26,11 @@ struct TileData {
     // -1 indicates no tile present
     int srcX = -1;
     int srcY = -1;
-    QString spriteSheetName = "";
-    QString logicalId;
+    QString tilesetId;
     int prefabPlacementId = 0;  // Used for identifying tiles that are part of a prefab placement
+    QString prefabId;
+    int prefabOriginX = -1;
+    int prefabOriginY = -1;
 };
 
 class MapScene: public QGraphicsScene {
@@ -36,6 +39,10 @@ class MapScene: public QGraphicsScene {
 public:
     explicit MapScene(QObject* parent = nullptr);
     QJsonObject generateSubZoneJson(int subZoneId) const;
+    bool loadSubZoneJson(const QJsonObject& subZoneObject, int width, int height,
+                         const QHash<QString, QPixmap>& tileImages,
+                         const QHash<QString, PrefabDefinition>& prefabs, int& unresolvedTileCount,
+                         QString& errorMessage);
     void updatePlacementPreview(const QPointF scenePos);
     int currentLayer() const;
 
@@ -45,11 +52,10 @@ public:
 
 public slots:
     void setCurrentBrush(const QPixmap& brush, const int srcX, const int srcY,
-                         const QString& spriteSheetName);
+                         const QString& tilesetId);
     void setCurrentPrefabBrush(const QPixmap& image, int sourceX, int sourceY, int widthTiles,
-                               int heightTiles, const QString& logicalSheetId,
-                               const QString& spriteSheetName, const QString& prefabName,
-                               const QStringList& logicalTileIds);
+                               int heightTiles, const QString& tilesetId, const QString& prefabId,
+                               const QString& prefabName);
     void setCurrentLayer(int layer);
     void clearPlacementPreview();
 
@@ -78,14 +84,13 @@ private:
     // Current brush variables
     BrushMode m_brushMode;
     QPixmap m_currentBrushImage;
-    QString m_currentBrushSpriteSheetName;
+    QString m_currentTilesetId;
 
     // Used only by tile brushes.
     QPoint m_currentTileSource;
 
     // Used only by prefab brushes.
     PrefabDefinition m_currentPrefab;
-    QString m_currentPrefabLogicalSheetId;
     int m_nextPrefabPlacementId;
 
     QGraphicsPixmapItem* m_placementPreview;

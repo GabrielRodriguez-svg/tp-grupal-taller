@@ -4,30 +4,34 @@
 #include <QList>
 #include <QPixmap>
 #include <QString>
-#include <QStringList>
 
 // Struct used for defining prefabs in the asset catalog
 struct PrefabDefinition {
+    QString id;
     QString name;
     int sourceX = 0;
     int sourceY = 0;
     int widthTiles = 0;
     int heightTiles = 0;
-    QStringList logicalTileIds;
 };
 
-// Struct used for defining spritesheets in the asset catalog
-struct SpritesheetDefinition {
+// Struct used for defining tilesets in the asset catalog
+struct TilesetDefinition {
+    QString id;
+    QString type;
     QString name;
     QString imagePath;
-    QString logicalId;
+    int tileSize = 0;
+    int columns = 0;
+    int rows = 0;
     QList<PrefabDefinition> prefabs;
 };
 
-// Struct used for displaying spritesheets in the asset browser view
-struct SpritesheetViewData {
+// Struct used for displaying tilesets in the asset browser view
+struct TilesetViewData {
+    QString id;
+    QString type;
     QString name;
-    QString logicalId;
     QPixmap image;
     QList<PrefabDefinition> prefabs;
 };

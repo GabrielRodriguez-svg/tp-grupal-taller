@@ -6,6 +6,7 @@
 #include <QKeyEvent>
 #include <QPainter>
 #include <QPen>
+#include <QSet>
 #include <cmath>
 
 #include "areaselectiontool.h"
@@ -72,16 +73,15 @@ QRectF MapScene::mapBounds() const {
 }
 
 void MapScene::setCurrentBrush(const QPixmap& brush, const int srcX, const int srcY,
-                               const QString& spriteSheetName) {
+                               const QString& tilesetId) {
     m_brushMode = brush.isNull() ? BrushMode::None : BrushMode::Tile;
 
     m_currentBrushImage = brush;
     m_currentTileSource = QPoint(srcX, srcY);
-    m_currentBrushSpriteSheetName = spriteSheetName;
+    m_currentTilesetId = tilesetId;
 
     // Reset prefab brush variables since we're switching to a tile brush
     m_currentPrefab = PrefabDefinition{};
-    m_currentPrefabLogicalSheetId.clear();
 
     if (m_hasMousePosition) {
         updatePlacementPreview(m_lastMousePosition);
@@ -89,18 +89,16 @@ void MapScene::setCurrentBrush(const QPixmap& brush, const int srcX, const int s
 }
 
 void MapScene::setCurrentPrefabBrush(const QPixmap& image, int sourceX, int sourceY, int widthTiles,
-                                     int heightTiles, const QString& logicalSheetId,
-                                     const QString& spriteSheetName, const QString& prefabName,
-                                     const QStringList& logicalTileIds) {
+                                     int heightTiles, const QString& tilesetId,
+                                     const QString& prefabId, const QString& prefabName) {
     m_brushMode = image.isNull() ? BrushMode::None : BrushMode::Prefab;
 
     // Reset tile brush variables since we're switching to a prefab brush
     m_currentTileSource = QPoint(-1, -1);
 
     m_currentBrushImage = image;
-    m_currentBrushSpriteSheetName = spriteSheetName;
-    m_currentPrefab = {prefabName, sourceX, sourceY, widthTiles, heightTiles, logicalTileIds};
-    m_currentPrefabLogicalSheetId = logicalSheetId;
+    m_currentTilesetId = tilesetId;
+    m_currentPrefab = {prefabId, prefabName, sourceX, sourceY, widthTiles, heightTiles};
 
     if (m_hasMousePosition) {
         updatePlacementPreview(m_lastMousePosition);
@@ -204,7 +202,7 @@ void MapScene::paintTile(QPointF scenePos) {
     tile.visualItem = newTile;
     tile.srcX = m_currentTileSource.x();
     tile.srcY = m_currentTileSource.y();
-    tile.spriteSheetName = m_currentBrushSpriteSheetName;
+    tile.tilesetId = m_currentTilesetId;
 
     updatePlacementPreview(scenePos);
 }
@@ -326,6 +324,9 @@ void MapScene::placePrefab(QPointF scenePos) {
                     EditorConfig::TILE_SIZE, EditorConfig::TILE_SIZE);
             TileData& tile = m_tiles[m_currentLayer][originX + x][originY + y];
             tile.prefabPlacementId = placementId;
+            tile.prefabId = m_currentPrefab.id;
+            tile.prefabOriginX = originX;
+            tile.prefabOriginY = originY;
 
             // bool isTransparent = isFullyTransparent(tileImage);
             // TODO: Consider whether we want to allow placing fully transparent tiles as part of a
@@ -341,20 +342,10 @@ void MapScene::placePrefab(QPointF scenePos) {
             visualItem->setZValue(m_currentLayer);
             addItem(visualItem);
 
-            // TODO: Review the logic for generating logical IDs for prefab tiles. Currently, it
-            // uses the logicalTileIds list if provided. Instea it will generate a default ID based
-            // on the logical sheet ID and source coordinates.
-            int localIndex = y * m_currentPrefab.widthTiles + x;
-            QString explicitId = m_currentPrefab.logicalTileIds.value(localIndex);
             tile.visualItem = visualItem;
             tile.srcX = sourceX;
             tile.srcY = sourceY;
-            tile.spriteSheetName = m_currentBrushSpriteSheetName;
-            tile.logicalId = explicitId.isEmpty() ? QString("%1_%2_%3")
-                                                            .arg(m_currentPrefabLogicalSheetId)
-                                                            .arg(sourceX)
-                                                            .arg(sourceY) :
-                                                    explicitId;
+            tile.tilesetId = m_currentTilesetId;
         }
     }
     updatePlacementPreview(scenePos);
@@ -505,6 +496,8 @@ QJsonObject MapScene::generateSubZoneJson(int subZoneId) const {
     subZoneObject["subzone"] = subZoneId;
 
     QJsonArray layersArray;
+    QJsonArray prefabPlacementsArray;
+    QSet<int> savedPrefabPlacementIds;
 
     for (int l = 0; l < EditorConfig::LAYER_COUNT; ++l) {
         QJsonObject layerObject;
@@ -518,14 +511,25 @@ QJsonObject MapScene::generateSubZoneJson(int subZoneId) const {
             for (int x = 0; x < EditorConfig::MAP_WIDTH; ++x) {
                 const TileData& tile = m_tiles[l][x][y];
 
-                if (tile.srcX == -1) {
+                if (tile.srcX < 0 || tile.srcY < 0 || tile.tilesetId.isEmpty()) {
                     rowArray.append("EMPTY");
-                } else if (!tile.logicalId.isEmpty()) {
-                    rowArray.append(tile.logicalId);
                 } else {
-                    QString logicalId = EditorConfig::getTileLogicalId(tile.spriteSheetName,
-                                                                       tile.srcX, tile.srcY);
-                    rowArray.append(logicalId);
+                    // Append the tile data in the format "tilesetId:srcX,srcY"
+                    rowArray.append(
+                            QString("%1:%2,%3").arg(tile.tilesetId).arg(tile.srcX).arg(tile.srcY));
+
+                    // Append prefab placement data if applicable
+                    if (tile.prefabPlacementId != 0 &&
+                        !savedPrefabPlacementIds.contains(tile.prefabPlacementId)) {
+                        QJsonObject prefabPlacement;
+                        prefabPlacement["tilesetId"] = tile.tilesetId;
+                        prefabPlacement["prefabId"] = tile.prefabId;
+                        prefabPlacement["layer"] = l;
+                        prefabPlacement["x"] = tile.prefabOriginX;
+                        prefabPlacement["y"] = tile.prefabOriginY;
+                        prefabPlacementsArray.append(prefabPlacement);
+                        savedPrefabPlacementIds.insert(tile.prefabPlacementId);
+                    }
                 }
             }
             tiles2DArray.append(rowArray);
@@ -536,5 +540,177 @@ QJsonObject MapScene::generateSubZoneJson(int subZoneId) const {
     }
 
     subZoneObject["layers"] = layersArray;
+    subZoneObject["prefabPlacements"] = prefabPlacementsArray;
     return subZoneObject;
+}
+
+bool MapScene::loadSubZoneJson(const QJsonObject& subZoneObject, int width, int height,
+                               const QHash<QString, QPixmap>& tileImages,
+                               const QHash<QString, PrefabDefinition>& prefabs,
+                               int& unresolvedTileCount, QString& errorMessage) {
+    if (width < 1 || width > EditorConfig::MAP_WIDTH || height < 1 ||
+        height > EditorConfig::MAP_HEIGHT) {
+        errorMessage = "Las dimensiones de la subzona no son validas.";
+        return false;
+    }
+
+    const QJsonArray layersArray = subZoneObject.value("layers").toArray();
+    if (layersArray.size() != EditorConfig::LAYER_COUNT) {
+        errorMessage = "La subzona no contiene todas las capas esperadas.";
+        return false;
+    }
+
+    QVector<bool> foundLayers(EditorConfig::LAYER_COUNT, false);
+    int unresolvedCount = 0;
+
+    for (const QJsonValue& layerValue: layersArray) {
+
+        // INVALID Layer format
+        if (!layerValue.isObject()) {
+            errorMessage = "Una capa de la subzona tiene un formato invalido.";
+            return false;
+        }
+
+        // INVALID or DUPLICATED Layer
+        const QJsonObject layerObject = layerValue.toObject();
+        const int layerIndex = layerObject.value("type").toInt(-1);
+        if (layerIndex < 0 || layerIndex >= EditorConfig::LAYER_COUNT ||
+            foundLayers.at(layerIndex)) {
+            errorMessage = "La subzona contiene un indice de capa invalido o duplicado.";
+            return false;
+        }
+
+        // INVALID Amount of rows (Height)
+        const QJsonArray rows = layerObject.value("tiles").toArray();
+        if (rows.size() != height) {
+            errorMessage = "Una capa no coincide con la altura indicada.";
+            return false;
+        }
+
+        for (int y = 0; y < height; ++y) {
+
+            // INVALID Row format
+            const QJsonValue rowValue = rows.at(y);
+            if (!rowValue.isArray()) {
+                errorMessage = "Una fila de tiles tiene un formato invalido.";
+                return false;
+            }
+
+            // INVALID Amount of columns (Widht)
+            const QJsonArray row = rowValue.toArray();
+            if (row.size() != width) {
+                errorMessage = "Una capa no coincide con el ancho indicado.";
+                return false;
+            }
+
+            for (int x = 0; x < width; ++x) {
+
+                // INVALID Tile ID
+                const QJsonValue tileValue = row.at(x);
+                if (!tileValue.isString()) {
+                    errorMessage = "La capa contiene un identificador de tile invalido.";
+                    return false;
+                }
+
+                const QString tileString = tileValue.toString();
+                if (tileString == "EMPTY") {
+                    continue;
+                }
+
+                // INVALID Tile format
+                const int separatorIndex = tileString.indexOf(':');
+                const int coordinateSeparatorIndex =
+                        separatorIndex >= 0 ? tileString.indexOf(',', separatorIndex + 1) : -1;
+                if (separatorIndex <= 0 || coordinateSeparatorIndex <= separatorIndex + 1 ||
+                    coordinateSeparatorIndex >= tileString.size() - 1 ||
+                    tileString.indexOf(':', separatorIndex + 1) >= 0) {
+                    errorMessage = "A tile reference must use the format tilesetId:x,y.";
+                    return false;
+                }
+                bool sourceXIsNumber = false;
+                bool sourceYIsNumber = false;
+                const QStringView tileView{
+                        tileString};  // QT warned about not using mid and using midRef instead but
+                                      // that was deprecated in QT6
+                const int sourceX = tileView.sliced(separatorIndex + 1,
+                                                    coordinateSeparatorIndex - separatorIndex - 1)
+                                            .toInt(&sourceXIsNumber);
+                const int sourceY =
+                        tileView.sliced(coordinateSeparatorIndex + 1).toInt(&sourceYIsNumber);
+                if (!sourceXIsNumber || !sourceYIsNumber || sourceX < 0 || sourceY < 0) {
+                    errorMessage = "A tile reference must use the format tilesetId:x,y.";
+                    return false;
+                }
+
+                const QString tilesetId = tileString.left(separatorIndex);
+                TileData& tile = m_tiles[layerIndex][x][y];
+                tile.tilesetId = tilesetId;
+                tile.srcX = sourceX;
+                tile.srcY = sourceY;
+
+                const QPixmap tileImage = tileImages.value(tileString);
+                if (tileImage.isNull()) {
+                    ++unresolvedCount;
+                    continue;
+                }
+
+                QGraphicsPixmapItem* visualItem = addPixmap(tileImage);
+                visualItem->setPos(x * EditorConfig::TILE_SIZE, y * EditorConfig::TILE_SIZE);
+                visualItem->setZValue(layerIndex);
+
+                tile.visualItem = visualItem;
+            }
+        }
+        foundLayers[layerIndex] = true;
+    }
+
+    if (foundLayers.contains(false)) {
+        errorMessage = "La subzona no contiene todas las capas esperadas.";
+        return false;
+    }
+
+    // INVALID PrefabPlacements json
+    const QJsonValue placementsValue = subZoneObject.value("prefabPlacements");
+    if (!placementsValue.isUndefined() && !placementsValue.isArray()) {
+        errorMessage = "The prefabPlacements field must be an array.";
+        return false;
+    }
+
+    const QJsonArray placements = placementsValue.toArray();
+    for (const QJsonValue& placementValue: placements) {
+
+        // INVALID PrefabPlacement format
+        if (!placementValue.isObject()) {
+            errorMessage = "A prefab placement entry is not an object.";
+            return false;
+        }
+
+        const QJsonObject placement = placementValue.toObject();
+        const QString tilesetId = placement.value("tilesetId").toString();
+        const QString prefabId = placement.value("prefabId").toString();
+        const int layer = placement.value("layer").toInt(-1);
+        const int originX = placement.value("x").toInt(-1);
+        const int originY = placement.value("y").toInt(-1);
+        const PrefabDefinition prefab = prefabs.value(QString("%1/%2").arg(tilesetId, prefabId));
+        if (tilesetId.isEmpty() || prefabId.isEmpty() || prefab.id.isEmpty() || layer < 0 ||
+            layer >= EditorConfig::LAYER_COUNT || originX < 0 || originY < 0 ||
+            originX + prefab.widthTiles > width || originY + prefab.heightTiles > height) {
+            errorMessage = "A prefab placement has an invalid ID, layer, or position.";
+            return false;
+        }
+
+        const int placementId = m_nextPrefabPlacementId++;
+        for (int x = 0; x < prefab.widthTiles; ++x) {
+            for (int y = 0; y < prefab.heightTiles; ++y) {
+                TileData& tile = m_tiles[layer][originX + x][originY + y];
+                tile.prefabPlacementId = placementId;
+                tile.prefabId = prefabId;
+                tile.prefabOriginX = originX;
+                tile.prefabOriginY = originY;
+            }
+        }
+    }
+
+    unresolvedTileCount += unresolvedCount;
+    return true;
 }

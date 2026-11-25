@@ -2,12 +2,15 @@
 
 #include <QCursor>
 #include <QDir>
+#include <QFile>
 #include <QFileDialog>
+#include <QFileInfo>
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QJsonParseError>
 #include <QLayoutItem>
 #include <QMessageBox>
 #include <QMouseEvent>
@@ -19,17 +22,65 @@
 #include <QVBoxLayout>
 #include <QWheelEvent>
 
+#include "assetbrowserscene.h"
 #include "globals.h"
 #include "mapscene.h"
-#include "tilesetscene.h"
 #include "triggermanager.h"
 #include "ui_mainwindow.h"
+
+namespace {
+QHash<QString, QPixmap> buildTileImageLookup(const AssetCatalog::CategoryMap& catalog) {
+    QHash<QString, QPixmap> tileImages;
+
+    for (const QList<AssetCatalog::TilesetRow>& rows: catalog) {
+        for (const AssetCatalog::TilesetRow& row: rows) {
+            for (const TilesetDefinition& definition: row) {
+                const QPixmap spritesheetImage(definition.imagePath);
+                if (spritesheetImage.isNull()) {
+                    continue;
+                }
+
+                for (int y = 0; y < definition.rows; ++y) {
+                    for (int x = 0; x < definition.columns; ++x) {
+                        const QString tileReference =
+                                QString("%1:%2,%3").arg(definition.id).arg(x).arg(y);
+                        const QPixmap tileImage = spritesheetImage.copy(
+                                x * definition.tileSize, y * definition.tileSize,
+                                definition.tileSize, definition.tileSize);
+                        if (!tileImage.isNull()) {
+                            tileImages.insert(tileReference, tileImage);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    return tileImages;
+}
+
+QHash<QString, PrefabDefinition> buildPrefabLookup(const AssetCatalog::CategoryMap& catalog) {
+    QHash<QString, PrefabDefinition> prefabs;
+
+    for (const QList<AssetCatalog::TilesetRow>& rows: catalog) {
+        for (const AssetCatalog::TilesetRow& row: rows) {
+            for (const TilesetDefinition& definition: row) {
+                for (const PrefabDefinition& prefab: definition.prefabs) {
+                    prefabs.insert(QString("%1/%2").arg(definition.id, prefab.id), prefab);
+                }
+            }
+        }
+    }
+
+    return prefabs;
+}
+}  // namespace
 
 MainWindow::MainWindow(QWidget* parent):
         QMainWindow(parent),
         ui(new Ui::MainWindow),
         m_mapScene(nullptr),
-        m_tilesetScene(nullptr),
+        m_assetBrowserScene(nullptr),
         m_triggerManager(nullptr),
         m_activeZoneIndex(-1),
         m_activeSubZoneId(-1),
@@ -67,6 +118,7 @@ MainWindow::MainWindow(QWidget* parent):
     setTilesetZoom(ui->tilesetZoomSlider->value());
     setMapZoom(m_mapZoomPercent, ui->mapView->viewport()->rect().center());
 }
+MainWindow::~MainWindow() { delete ui; }
 
 void MainWindow::configureMapView() {
     ui->mapView->setAlignment(Qt::AlignCenter);  // Allign the scene in the center of the view
@@ -108,14 +160,20 @@ void MainWindow::configureSubZoneDrawer() {
 
 void MainWindow::configureAssetBrowser() {
     ui->assetCategoryFrame->setMinimumWidth(360);
-    m_assetCatalog = AssetCatalog::createDefault();
+
+    QString errorMessage;
+    if (!AssetCatalog::loadDefault(m_assetCatalog, errorMessage)) {
+        QMessageBox::critical(this, "Asset catalog error", errorMessage);
+    }
+
+    m_assetBrowserScene = new AssetBrowserScene(this);
+
     configureTilesetView();
 }
 
 
 void MainWindow::configureTilesetView() {
-    m_tilesetScene = new TilesetScene(this);
-    ui->tilesetView->setScene(m_tilesetScene);  // Set the scene for the tileset view
+    ui->tilesetView->setScene(m_assetBrowserScene);
     ui->tilesetView->setAlignment(
             Qt::AlignLeft | Qt::AlignTop);  // Align the scene to the top-left corner of the view
     ui->tilesetView->setTransformationAnchor(
@@ -155,6 +213,7 @@ void MainWindow::connectUiSignals() {
     connect(ui->btnMapViewZoomIn, &QPushButton::clicked, this, &MainWindow::zoomMapIn);
     connect(ui->btnMapViewZoomOut, &QPushButton::clicked, this, &MainWindow::zoomMapOut);
     connect(ui->saveButton, &QPushButton::clicked, this, &MainWindow::saveActiveZone);
+    connect(ui->loadButton, &QPushButton::clicked, this, &MainWindow::loadActiveZone);
     connect(ui->addSubZoneButton, &QPushButton::clicked, this, [this]() {
         if (!ensureTriggerPlacementInactive()) {
             return;
@@ -172,8 +231,6 @@ void MainWindow::connectUiSignals() {
     setTilesetZoom(ui->tilesetZoomSlider->value());
     setMapZoom(m_mapZoomPercent, ui->mapView->viewport()->rect().center());
 }
-
-MainWindow::~MainWindow() { delete ui; }
 
 void MainWindow::handleLayerChanged(int layer) {
     // If the user changes layer while a trigger placement is active, cancel the placement
@@ -280,7 +337,7 @@ void MainWindow::saveActiveZone() {
 
     const Zone& zone = m_zones[m_activeZoneIndex];
     QJsonObject zoneObject;
-    zoneObject["format_version"] = 2;
+    zoneObject["format_version"] = 3;
     zoneObject["type"] = zone.type;
     zoneObject["width"] = EditorConfig::MAP_WIDTH;
     zoneObject["height"] = EditorConfig::MAP_HEIGHT;
@@ -346,6 +403,158 @@ void MainWindow::saveActiveZone() {
                              QString("La zona \"%1\" se guardó correctamente.").arg(zone.name));
 }
 
+void MainWindow::loadActiveZone() {
+    if (m_activeZoneIndex < 0 || m_activeZoneIndex >= m_zones.size()) {
+        return;
+    }
+    if (!ensureTriggerPlacementInactive()) {
+        return;
+    }
+
+    const QString filePath =
+            QFileDialog::getOpenFileName(this, "Seleccionar zona para cargar",
+                                         m_lastZoneSaveDirectory, "Archivos JSON (*.json)");
+    if (filePath.isEmpty()) {
+        return;
+    }
+
+    QFile file(filePath);
+    if (!file.open(QIODevice::ReadOnly)) {
+        QMessageBox::critical(this, "Error",
+                              QString("No se pudo abrir la zona: %1").arg(file.errorString()));
+        return;
+    }
+
+    QJsonParseError parseError;
+    const QJsonDocument document = QJsonDocument::fromJson(file.readAll(), &parseError);
+    if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
+        QMessageBox::critical(this, "Error",
+                              QString("El archivo de zona no es un JSON valido: %1")
+                                      .arg(parseError.errorString()));
+        return;
+    }
+
+    const QJsonObject zoneObject = document.object();
+    const int formatVersion = zoneObject.value("format_version").toInt(-1);
+    const int zoneType = zoneObject.value("type").toInt(-1);
+    const int width = zoneObject.value("width").toInt(-1);
+    const int height = zoneObject.value("height").toInt(-1);
+
+    if (formatVersion != 3) {
+        QMessageBox::warning(this, "Version incompatible",
+                             "Solo se pueden cargar zonas con formato version 3.");
+        return;
+    }
+
+    int loadedZoneIndex = -1;
+    for (int i = 0; i < m_zones.size(); ++i) {
+        if (m_zones.at(i).type == zoneType) {
+            loadedZoneIndex = i;
+            break;
+        }
+    }
+
+    if (width < 1 || width > EditorConfig::MAP_WIDTH || height < 1 ||
+        height > EditorConfig::MAP_HEIGHT) {
+        QMessageBox::warning(this, "Zona invalida",
+                             "Las dimensiones del archivo no son compatibles con el editor.");
+        return;
+    }
+
+    const QJsonArray subZonesArray = zoneObject.value("subzones").toArray();
+    if (subZonesArray.isEmpty()) {
+        QMessageBox::warning(this, "Zona invalida", "El archivo no contiene subzonas.");
+        return;
+    }
+
+    struct LoadedSubZone {
+        int id;
+        MapScene* scene;
+    };
+    QVector<LoadedSubZone> loadedSubZones;
+
+    // Lookups for tile images and prefabs based on the loaded asset catalog
+    const QHash<QString, QPixmap> tileImages = buildTileImageLookup(m_assetCatalog);
+    const QHash<QString, PrefabDefinition> prefabs = buildPrefabLookup(m_assetCatalog);
+
+    int unresolvedTileCount = 0;
+    int savedTriggerCount = 0;
+    QString errorMessage;
+    auto deleteLoadedScenes = [&loadedSubZones]() {
+        for (const LoadedSubZone& subZone: loadedSubZones) {
+            delete subZone.scene;
+        }
+        loadedSubZones.clear();
+    };
+
+    for (const QJsonValue& subZoneValue: subZonesArray) {
+        if (!subZoneValue.isObject()) {
+            errorMessage = "Una subzona tiene un formato invalido.";
+            deleteLoadedScenes();
+            QMessageBox::warning(this, "Zona invalida", errorMessage);
+            return;
+        }
+
+        QJsonObject subZoneObject = subZoneValue.toObject();
+        const int expectedId = loadedSubZones.size() + 1;
+        const int subZoneId = subZoneObject.value("subzone").toInt(-1);
+        if (subZoneId != expectedId) {
+            errorMessage = "Las subzonas deben tener IDs consecutivos desde 1.";
+            deleteLoadedScenes();
+            QMessageBox::warning(this, "Zona invalida", errorMessage);
+            return;
+        }
+
+        MapScene* scene = new MapScene(this);
+        loadedSubZones.append({subZoneId, scene});
+        savedTriggerCount += subZoneObject.value("triggers").toArray().size();
+        if (!scene->loadSubZoneJson(subZoneObject, width, height, tileImages, prefabs,
+                                    unresolvedTileCount, errorMessage)) {
+            deleteLoadedScenes();
+            QMessageBox::warning(this, "Zona invalida", errorMessage);
+            return;
+        }
+    }
+
+    Zone& zone = m_zones[loadedZoneIndex];
+    const QVector<SubZone> previousSubZones = zone.subZones;
+    for (const SubZone& subZone: previousSubZones) {
+        m_triggerManager->unregisterScene(subZone.scene);
+    }
+
+    zone.subZones.clear();
+    for (const LoadedSubZone& subZone: loadedSubZones) {
+        zone.subZones.append({subZone.id, subZone.scene});
+        connect(m_assetBrowserScene, &AssetBrowserScene::tileSelected, subZone.scene,
+                &MapScene::setCurrentBrush);
+        connect(m_assetBrowserScene, &AssetBrowserScene::prefabSelected, subZone.scene,
+                &MapScene::setCurrentPrefabBrush);
+        m_triggerManager->registerScene(subZone.scene);
+    }
+
+    selectSubZone(loadedZoneIndex, zone.subZones.first().id);
+    if (m_subZoneDrawerZoneIndex == loadedZoneIndex) {
+        populateSubZoneButtons(loadedZoneIndex);
+    }
+    for (const SubZone& subZone: previousSubZones) {
+        delete subZone.scene;
+    }
+
+    m_lastZoneSaveDirectory = QFileInfo(filePath).absolutePath();
+    if (unresolvedTileCount > 0 || savedTriggerCount > 0) {
+        QString warningMessage =
+                QString("La zona \"%1\" se cargo. %2 tiles no pudieron resolverse y %3 "
+                        "triggers guardados no se cargan.")
+                        .arg(zone.name)
+                        .arg(unresolvedTileCount)
+                        .arg(savedTriggerCount);
+        QMessageBox::warning(this, "Zona cargada parcialmente", warningMessage);
+        return;
+    }
+    QMessageBox::information(this, "Éxito",
+                             QString("La zona \"%1\" se cargó correctamente.").arg(zone.name));
+}
+
 void MainWindow::initializeZone(const QString& name, int type, const QString& fileName,
                                 QPushButton* button) {
     int index = m_zones.size();
@@ -377,8 +586,10 @@ void MainWindow::createSubZone(int zoneIndex, bool activate) {
     Zone& zone = m_zones[zoneIndex];
     int id = zone.subZones.isEmpty() ? 1 : zone.subZones.last().id + 1;
     MapScene* scene = new MapScene(this);
-    connect(m_tilesetScene, &TilesetScene::tileSelected, scene, &MapScene::setCurrentBrush);
-    connect(m_tilesetScene, &TilesetScene::prefabSelected, scene, &MapScene::setCurrentPrefabBrush);
+    connect(m_assetBrowserScene, &AssetBrowserScene::tileSelected, scene,
+            &MapScene::setCurrentBrush);
+    connect(m_assetBrowserScene, &AssetBrowserScene::prefabSelected, scene,
+            &MapScene::setCurrentPrefabBrush);
     m_triggerManager->registerScene(scene);
     zone.subZones.append({id, scene});
 
@@ -633,14 +844,14 @@ void MainWindow::closeAssetBrowser() {
 }
 
 
-void MainWindow::displayCategorySpritesheets(const QString& categoryName) {
-    QList<AssetCatalog::SpritesheetRow> categoryRows = m_assetCatalog.value(categoryName);
-    QList<QList<SpritesheetViewData>> viewRows;
-    for (AssetCatalog::SpritesheetRow& categoryRow: categoryRows) {
+void MainWindow::displayCategoryTilesets(const QString& categoryName) {
+    QList<AssetCatalog::TilesetRow> categoryRows = m_assetCatalog.value(categoryName);
+    QList<QList<TilesetViewData>> viewRows;
+    for (AssetCatalog::TilesetRow& categoryRow: categoryRows) {
 
-        // Create a list of SpritesheetViewData for each row in the category
-        QList<SpritesheetViewData> spritesheets;
-        for (SpritesheetDefinition& definition: categoryRow) {
+        // Create a list of TilesetViewData for each row in the category
+        QList<TilesetViewData> tilesets;
+        for (TilesetDefinition& definition: categoryRow) {
 
             // Load the spritesheet image
             QPixmap spritesheet(definition.imagePath);
@@ -652,7 +863,7 @@ void MainWindow::displayCategorySpritesheets(const QString& categoryName) {
                 continue;
             }
 
-            // Validate prefabs by checking their bounds and logical tile IDs
+            // Validate prefab bounds
             QList<PrefabDefinition> validPrefabs;
             for (PrefabDefinition& prefab: definition.prefabs) {
                 bool validBounds = prefab.sourceX >= 0 && prefab.sourceY >= 0 &&
@@ -661,11 +872,7 @@ void MainWindow::displayCategorySpritesheets(const QString& categoryName) {
                                            spritesheet.width() / EditorConfig::TILE_SIZE &&
                                    prefab.sourceY + prefab.heightTiles <=
                                            spritesheet.height() / EditorConfig::TILE_SIZE;
-                bool validLogicalIds =
-                        !definition.logicalId.isEmpty() &&
-                        (prefab.logicalTileIds.isEmpty() ||
-                         prefab.logicalTileIds.size() == prefab.widthTiles * prefab.heightTiles);
-                if (!validBounds || !validLogicalIds) {
+                if (!validBounds) {
                     QMessageBox::warning(this, "Prefab no disponible",
                                          QString("La definición del prefab \"%1\" no es válida.")
                                                  .arg(prefab.name));
@@ -674,14 +881,15 @@ void MainWindow::displayCategorySpritesheets(const QString& categoryName) {
                 validPrefabs.append(prefab);
             }
 
-            // Here it appends SpritesheetViewData to the spritesheets list
-            spritesheets.append({definition.name, definition.logicalId, spritesheet, validPrefabs});
+            // Add this tileset to the asset browser row.
+            tilesets.append(
+                    {definition.id, definition.type, definition.name, spritesheet, validPrefabs});
         }
-        if (!spritesheets.isEmpty()) {
-            viewRows.append(spritesheets);
+        if (!tilesets.isEmpty()) {
+            viewRows.append(tilesets);
         }
     }
-    m_tilesetScene->setSpritesheetRows(viewRows);
+    m_assetBrowserScene->setTilesetRows(viewRows);
     ui->tilesetView->horizontalScrollBar()->setValue(0);
     ui->tilesetView->verticalScrollBar()->setValue(0);
 }
@@ -826,7 +1034,7 @@ void MainWindow::showAssetCategory(const QString& categoryName) {
     }
 
     m_currentAssetCategory = categoryName;
-    displayCategorySpritesheets(categoryName);
+    displayCategoryTilesets(categoryName);
     openAssetBrowser();
 }
 

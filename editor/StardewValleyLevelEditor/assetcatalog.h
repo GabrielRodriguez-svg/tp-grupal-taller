@@ -7,10 +7,10 @@
 #include "assetdefinitions.h"
 
 namespace AssetCatalog {
-using SpritesheetRow = QList<SpritesheetDefinition>;
-using CategoryMap = QMap<QString, QList<SpritesheetRow>>;
+using TilesetRow = QList<TilesetDefinition>;
+using CategoryMap = QMap<QString, QList<TilesetRow>>;
 
-CategoryMap createDefault();
+bool loadDefault(CategoryMap& catalog, QString& errorMessage);
 }  // namespace AssetCatalog
 
 #endif  // ASSETCATALOG_H
