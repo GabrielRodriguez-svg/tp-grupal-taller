@@ -213,6 +213,119 @@
         {"id": "cabin_r7_c2", "name": "Cabin R7 C2", "sourceTile": {"x": 5, "y": 42}, "sizeTiles": {"width": 5, "height": 7}},
         {"id": "cabin_r7_c3", "name": "Cabin R7 C3", "sourceTile": {"x": 10, "y": 42}, "sizeTiles": {"width": 5, "height": 7}}
       ]
+    },
+    {
+      "id": "dungeon_palette",
+      "type": "terrain",
+      "displayName": "DungeonPalette",
+      "editorCategory": "Dungeon",
+      "editorDisplayRow": 0,
+      "image": "assets/Dungeon/Environment/DungeonPalette.png",
+      "tileSize": 16,
+      "columns": 1,
+      "rows": 3,
+      "prefabs": []
+    },
+    {
+      "id": "dungeon_terrain",
+      "type": "terrain",
+      "displayName": "DungeonTerrain",
+      "editorCategory": "Dungeon",
+      "editorDisplayRow": 0,
+      "image": "assets/Dungeon/Environment/DungeonTerrain.png",
+      "tileSize": 16,
+      "columns": 6,
+      "rows": 6,
+      "prefabs": []
+    },
+    {
+      "id": "dungeon_walls",
+      "type": "structure",
+      "displayName": "DungeonWalls",
+      "editorCategory": "Dungeon",
+      "editorDisplayRow": 1,
+      "image": "assets/Dungeon/Environment/DungeonWalls.png",
+      "tileSize": 16,
+      "columns": 8,
+      "rows": 9,
+      "prefabs": []
+    },
+    {
+      "id": "dungeon_entrances",
+      "type": "terrain",
+      "displayName": "DungeonEntrances",
+      "editorCategory": "Dungeon",
+      "editorDisplayRow": 2,
+      "image": "assets/Dungeon/Environment/DungeonEntrances.png",
+      "tileSize": 16,
+      "columns": 4,
+      "rows": 3,
+      "prefabs": []
+    },
+    {
+      "id": "dungeon_chests",
+      "type": "structure",
+      "displayName": "DungeonChests",
+      "editorCategory": "Dungeon",
+      "editorDisplayRow": 2,
+      "image": "assets/Dungeon/DungeonChests.png",
+      "tileSize": 16,
+      "columns": 8,
+      "rows": 1,
+      "prefabs": []
+    },
+    {
+      "id": "dungeon_open_chests",
+      "type": "structure",
+      "displayName": "DungeonOpenChests",
+      "editorCategory": "None",
+      "editorDisplayRow": 0,
+      "image": "assets/Dungeon/DungeonOpenChests.png",
+      "tileSize": 16,
+      "columns": 8,
+      "rows": 1,
+      "prefabs": []
+    },
+    {
+      "id": "dungeon_props",
+      "type": "terrain",
+      "displayName": "DungeonProps",
+      "editorCategory": "Dungeon",
+      "editorDisplayRow": 3,
+      "image": "assets/Dungeon/Environment/DungeonProps.png",
+      "tileSize": 16,
+      "columns": 6,
+      "rows": 6,
+      "prefabs": []
+    },
+    {
+      "id": "dungeon_traps",
+      "type": "terrain",
+      "displayName": "DungeonTraps",
+      "editorCategory": "Dungeon",
+      "editorDisplayRow": 3,
+      "image": "assets/Dungeon/Environment/DungeonTraps.png",
+      "tileSize": 16,
+      "columns": 4,
+      "rows": 1,
+      "prefabs": []
+    },
+    {
+      "id": "dungeon_big_ores",
+      "type": "terrain",
+      "displayName": "DungeonBigOres",
+      "editorCategory": "Dungeon",
+      "editorDisplayRow": 4,
+      "image": "assets/Dungeon/Environment/DungeonBigOres.png",
+      "tileSize": 16,
+      "columns": 4,
+      "rows": 4,
+      "prefabs": [
+        {"id": "silver_ore", "name": "Silver ore", "sourceTile": {"x": 0, "y": 0}, "sizeTiles": {"width": 2, "height": 2}},
+        {"id": "coal_ore", "name": "Coal ore", "sourceTile": {"x": 0, "y": 2}, "sizeTiles": {"width": 2, "height": 2}},
+        {"id": "lapislazuli_ore", "name": "Lapislazuli ore", "sourceTile": {"x": 2, "y": 0 }, "sizeTiles": {"width": 2, "height": 2}},
+        {"id": "gold_ore", "name": "Gold ore", "sourceTile": {"x": 2, "y": 2}, "sizeTiles": {"width": 2, "height": 2}}
+      ] 
     }
   ]
 }
