@@ -332,7 +332,7 @@
       "image": "assets/Dungeon/Environment/DungeonProps.png",
       "tileSize": 16,
       "columns": 6,
-      "rows": 6,
+      "rows": 5,
       "prefabs": []
     },
     {
