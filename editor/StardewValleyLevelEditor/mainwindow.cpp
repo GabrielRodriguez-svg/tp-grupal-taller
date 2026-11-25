@@ -1002,10 +1002,12 @@ void MainWindow::showAssetCategory(const QString& categoryName) {
     openAssetBrowser();
 }
 
-void MainWindow::on_btnCategoryGround_clicked() { showAssetCategory("Ground"); }
+void MainWindow::on_btnCategoryTerrain_clicked() { showAssetCategory("Terrain"); }
 
-void MainWindow::on_btnCategoryVegetation_clicked() { showAssetCategory("Vegetation"); }
+void MainWindow::on_btnCategoryTerrainDecoration_clicked() { showAssetCategory("TerrainDecoration"); }
 
-void MainWindow::on_btnCategoryCavern_clicked() { showAssetCategory("Cavern"); }
+void MainWindow::on_btnCategoryDungeon_clicked() { showAssetCategory("Dungeon"); }
+
+void MainWindow::on_btnCategoryInterior_clicked() { showAssetCategory("Interior"); }
 
 void MainWindow::on_btnCategoryStructures_clicked() { showAssetCategory("Structures"); }

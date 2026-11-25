@@ -27,6 +27,11 @@ qt_add_executable(StardewValleyLevelEditor
     globals.h
 )
 
+target_compile_definitions(StardewValleyLevelEditor
+    PRIVATE
+        PROJECT_ROOT_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../.."
+)
+
 target_link_libraries(StardewValleyLevelEditor
     PRIVATE
         Qt::Core

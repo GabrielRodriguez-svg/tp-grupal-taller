@@ -1,6 +1,9 @@
 #include "assetcatalog.h"
 
+#include <QCoreApplication>
+#include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -8,7 +11,40 @@
 #include <QPixmap>
 #include <QSet>
 
+#include "globals.h"
+
 namespace {
+bool hasProjectAssets(const QDir& dir) {
+    return dir.exists("assets") && dir.exists(EditorConfig::TILESETS_MANIFEST_PATH);
+}
+
+QDir resolveProjectRoot() {
+    const QStringList startPaths = {QCoreApplication::applicationDirPath(), QDir::currentPath()};
+    for (const QString& startPath: startPaths) {
+        if (startPath.isEmpty()) {
+            continue;
+        }
+        QDir dir(startPath);
+        while (true) {
+            if (hasProjectAssets(dir)) {
+                return dir;
+            }
+            if (!dir.cdUp()) {
+                break;
+            }
+        }
+    }
+
+#ifdef PROJECT_ROOT_DIR
+    const QDir compileTimeRoot(QStringLiteral(PROJECT_ROOT_DIR));
+    if (hasProjectAssets(compileTimeRoot)) {
+        return compileTimeRoot;
+    }
+#endif
+
+    return QDir();
+}
+
 bool readInteger(const QJsonObject& object, const QString& key, int& value) {
     const QJsonValue jsonValue = object.value(key);
     if (!jsonValue.isDouble()) {
@@ -47,7 +83,13 @@ bool readPrefab(const QJsonValue& value, int tilesetColumns, int tilesetRows,
 }  // namespace
 
 bool AssetCatalog::loadDefault(CategoryMap& catalog, QString& errorMessage) {
-    QFile manifest(":/common/tilesets.json");
+    const QDir projectRoot = resolveProjectRoot();
+    const QString manifestPath =
+            projectRoot.exists(EditorConfig::TILESETS_MANIFEST_PATH) ?
+                    projectRoot.filePath(EditorConfig::TILESETS_MANIFEST_PATH) :
+                    QString(":/") + EditorConfig::TILESETS_MANIFEST_PATH;
+
+    QFile manifest(manifestPath);
     if (!manifest.open(QIODevice::ReadOnly)) {
         errorMessage =
                 QString("Could not open the tileset manifest: %1").arg(manifest.errorString());
@@ -97,12 +139,15 @@ bool AssetCatalog::loadDefault(CategoryMap& catalog, QString& errorMessage) {
             return false;
         }
 
-        const QString imageResource = QString(":/") + image;
-        const QPixmap spritesheetImage(imageResource);
+        const QString diskImagePath =
+                projectRoot.exists() ? projectRoot.filePath(image) : QString();
+        const QString imagePath = QFileInfo::exists(diskImagePath) ? diskImagePath : image;
+        const QPixmap spritesheetImage(imagePath);
         if (spritesheetImage.isNull() || spritesheetImage.width() != columns * tileSize ||
             spritesheetImage.height() != rows * tileSize) {
             errorMessage =
-                    QString("The image or dimensions for tileset \"%1\" are invalid.").arg(id);
+                    QString("The image or dimensions for tileset \"%1\" are invalid (%2).")
+                            .arg(id, imagePath);
             return false;
         }
 
@@ -110,7 +155,7 @@ bool AssetCatalog::loadDefault(CategoryMap& catalog, QString& errorMessage) {
         definition.id = id;
         definition.type = type;
         definition.name = name;
-        definition.imagePath = imageResource;
+        definition.imagePath = imagePath;
         definition.tileSize = tileSize;
         definition.columns = columns;
         definition.rows = rows;

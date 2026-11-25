@@ -52,9 +52,10 @@ private slots:
     void zoomMapIn();
     void zoomMapOut();
 
-    void on_btnCategoryGround_clicked();
-    void on_btnCategoryVegetation_clicked();
-    void on_btnCategoryCavern_clicked();
+    void on_btnCategoryTerrain_clicked();
+    void on_btnCategoryTerrainDecoration_clicked();
+    void on_btnCategoryDungeon_clicked();
+    void on_btnCategoryInterior_clicked();
     void on_btnCategoryStructures_clicked();
 
 private:

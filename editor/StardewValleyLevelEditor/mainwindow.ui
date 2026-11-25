@@ -114,7 +114,7 @@ QLabel[class=&quot;MedievalLabel&quot;] {
      <rect>
       <x>0</x>
       <y>70</y>
-      <width>211</width>
+      <width>251</width>
       <height>351</height>
      </rect>
     </property>
@@ -212,7 +212,7 @@ QLabel[class=&quot;MedievalLabel&quot;] {
       <widget class="QWidget" name="leftStripWidget" native="true">
        <property name="maximumSize">
         <size>
-         <width>100</width>
+         <width>125</width>
          <height>16777215</height>
         </size>
        </property>
@@ -233,21 +233,28 @@ QLabel[class=&quot;MedievalLabel&quot;] {
          <number>100</number>
         </property>
         <item>
-         <widget class="QPushButton" name="btnCategoryGround">
+         <widget class="QPushButton" name="btnCategoryTerrain">
           <property name="text">
-           <string>Suelo</string>
+           <string>Terreno</string>
           </property>
          </widget>
         </item>
         <item>
-         <widget class="QPushButton" name="btnCategoryVegetation">
+         <widget class="QPushButton" name="btnCategoryTerrainDecoration">
           <property name="text">
-           <string>Vegetación</string>
+           <string>Decoración de Terreno</string>
           </property>
          </widget>
         </item>
         <item>
-         <widget class="QPushButton" name="btnCategoryCavern">
+         <widget class="QPushButton" name="btnCategoryInterior">
+          <property name="text">
+           <string>Terreno</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QPushButton" name="btnCategoryDungeon">
           <property name="text">
            <string>Caverna</string>
           </property>
@@ -588,17 +595,22 @@ QComboBox QAbstractItemView::item:selected {
        </property>
        <item>
         <property name="text">
-         <string>Capa 0: Suelo Base</string>
+         <string>Capa 0: Terreno</string>
         </property>
        </item>
        <item>
         <property name="text">
-         <string>Capa 1: Estructuras</string>
+         <string>Capa 2: Decoración de Terreno</string>
         </property>
        </item>
        <item>
         <property name="text">
-         <string>Capa 2: Decoración</string>
+         <string>Capa 3: Estructuras</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>Capa 4: Extra</string>
         </property>
        </item>
        <item>
