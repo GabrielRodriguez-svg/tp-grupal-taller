@@ -11,6 +11,12 @@ void SVYProtocol::send_uint16_t(const uint16_t value) {
     throw_if_is_necesary(res);
 }
 
+void SVYProtocol::send_uint32_t(uint32_t value) {
+    auto network_value = htonl(value);
+    auto res = skt.sendall(&network_value, sizeof(network_value));
+    throw_if_is_necesary(res);
+}
+
 uint8_t SVYProtocol::recv_uint8_t() {
     uint8_t value;
     auto res = skt.recvall(&value, sizeof(value));
@@ -24,6 +30,14 @@ uint16_t SVYProtocol::recv_uint16_t() {
     throw_if_is_necesary(res);
     return ntohs(network_value);
 }
+
+uint32_t SVYProtocol::recv_uint32_t() {
+    uint32_t network_value;
+    auto res = skt.recvall(&network_value, sizeof(network_value));
+    throw_if_is_necesary(res);
+    return ntohl(network_value);
+}
+
 
 void SVYProtocol::send_string(const std::string& string) {
     auto size = string.size();

@@ -8,9 +8,8 @@
 #include "../../../constants.h"
 #include "../../../map/layer_info.h"
 #include "../../../map/zone_type.h"
-#include "../game_operations.h"
 
-namespace ServerOp {
+
 struct ZoneInfoDTO {
     ZoneType zone_type;
     SubzoneID subzone;
@@ -26,6 +25,6 @@ struct ZoneInfoDTO {
             height(height),
             layers(std::move(layers)) {}
 };
-}  // namespace ServerOp
+
 
 #endif  // __ZONE_INFO_MSG_H__

@@ -3,16 +3,10 @@
 
 #include <cstdint>
 
-#include "../game_operations.h"
-
-namespace ClientOp {
 struct DonateCoinsDTO {
-    ClientOp::GameOperations operation;
     uint32_t amount;
 
-    DonateCoinsDTO(const ClientOp::GameOperations& oper, const uint32_t& amount):
-            operation(oper), amount(amount) {}
+    explicit DonateCoinsDTO(const uint32_t& amount): amount(amount) {}
 };
-}  // namespace ClientOp
 
 #endif  // __DONATE_COINS_H__

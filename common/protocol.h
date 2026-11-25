@@ -2,10 +2,8 @@
 #define __PROTOCOL_H__
 
 #include <cstdint>
-#include <stdexcept>
 #include <string>
 #include <utility>
-#include <vector>
 
 #include <arpa/inet.h>
 
@@ -23,9 +21,13 @@ protected:
 
     void send_uint16_t(uint16_t value);
 
+    void send_uint32_t(uint32_t value);
+
     uint8_t recv_uint8_t();
 
     uint16_t recv_uint16_t();
+
+    uint32_t recv_uint32_t();
 
     void send_string(const std::string& string);
 

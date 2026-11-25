@@ -4,8 +4,6 @@
 #include <utility>
 #include <variant>
 
-#include "../game_operations.h"
-
 #include "zone_info.h"
 #include "zone_state.h"
 
