@@ -23,7 +23,6 @@ private:
     Socket skt;
     MapCatalog& catalog;
     GamesMonitor& monitor;
-    // CommandFactory& factory;
 
     // borra los handlers de los clientes que estén vivos.
     void reap();

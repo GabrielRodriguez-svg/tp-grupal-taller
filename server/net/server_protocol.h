@@ -30,6 +30,7 @@
 #include "common/protocol/game/client_to_server/give_gift.h"
 #include "common/protocol/game/client_to_server/interact_entity.h"
 #include "common/protocol/game/client_to_server/interact_tile.h"
+#include "common/protocol/game/client_to_server/leave_game.h"
 #include "common/protocol/game/client_to_server/move.h"
 #include "common/protocol/game/client_to_server/multiplayer_code.h"
 #include "common/protocol/game/client_to_server/send_chat.h"
@@ -152,6 +153,7 @@ public:
 
     ClientOp::MultiplayerCodeDTO recv_multiplayer_code_request();
 
+    LeaveGameDTO recv_leave_game_request();
 
     /* SERVER -> CLIENT */
 

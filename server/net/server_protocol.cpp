@@ -293,6 +293,8 @@ ClientOp::MultiplayerCodeDTO ServerProtocol::recv_multiplayer_code_request() {
     return ClientOp::MultiplayerCodeDTO();
 }
 
+LeaveGameDTO ServerProtocol::recv_leave_game_request() { return LeaveGameDTO(); }
+
 void ServerProtocol::send_welcome(const WelcomeDTO& welcome) {
     send_operation(ServerOp::GameOperations::WELCOME);
 
