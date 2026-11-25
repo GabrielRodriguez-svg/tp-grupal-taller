@@ -27,12 +27,12 @@
       "prefabs": []
     },
     {
-      "id": "simple_ground",
+      "id": "ground",
       "type": "terrain",
       "displayName": "Suelo",
       "editorCategory": "Ground",
       "editorDisplayRow": 1,
-      "image": "editor/StardewValleyLevelEditor/SimpleGround.png",
+      "image": "editor/StardewValleyLevelEditor/Ground.png",
       "tileSize": 16,
       "columns": 10,
       "rows": 4,

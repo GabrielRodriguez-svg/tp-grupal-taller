@@ -90,14 +90,7 @@ QLabel[class=&quot;MedievalLabel&quot;] {
      <item>
       <widget class="QPushButton" name="saveButton">
        <property name="text">
-        <string>Guardar Zona</string>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QPushButton" name="loadButton">
-       <property name="text">
-        <string>Cargar Zona</string>
+        <string>Guardar Mapa</string>
        </property>
       </widget>
      </item>

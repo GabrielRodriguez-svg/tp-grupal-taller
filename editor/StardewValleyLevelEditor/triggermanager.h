@@ -30,6 +30,8 @@ public:
     void unregisterScene(MapScene* scene);
     bool isPlacementActive() const;
     void startPlacement(const TriggerEndpoint& source, const TriggerEndpoint& target);
+    void addLoadedConnection(const TriggerEndpoint& source, const TriggerEndpoint& target,
+                             const QRect& sourceArea, const QRect& destinationArea);
     QJsonArray triggersForSubZone(int zoneType, int subZoneId) const;
 
 public slots:

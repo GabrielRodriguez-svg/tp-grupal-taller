@@ -1,82 +1,33 @@
 #include "mainwindow.h"
 
+#include <algorithm>
 #include <QCursor>
 #include <QDir>
-#include <QFile>
 #include <QFileDialog>
-#include <QFileInfo>
 #include <QFrame>
 #include <QHBoxLayout>
-#include <QJsonArray>
-#include <QJsonDocument>
 #include <QJsonObject>
-#include <QJsonParseError>
 #include <QLayoutItem>
+#include <QMap>
 #include <QMessageBox>
 #include <QMouseEvent>
+#include <QPair>
 #include <QPixmap>
 #include <QPushButton>
-#include <QSaveFile>
 #include <QScrollBar>
+#include <QSet>
 #include <QTimer>
 #include <QVBoxLayout>
 #include <QWheelEvent>
 
 #include "assetbrowserscene.h"
 #include "globals.h"
+#include "mainmenu.h"
 #include "mapscene.h"
 #include "triggermanager.h"
 #include "ui_mainwindow.h"
 
-namespace {
-QHash<QString, QPixmap> buildTileImageLookup(const AssetCatalog::CategoryMap& catalog) {
-    QHash<QString, QPixmap> tileImages;
-
-    for (const QList<AssetCatalog::TilesetRow>& rows: catalog) {
-        for (const AssetCatalog::TilesetRow& row: rows) {
-            for (const TilesetDefinition& definition: row) {
-                const QPixmap spritesheetImage(definition.imagePath);
-                if (spritesheetImage.isNull()) {
-                    continue;
-                }
-
-                for (int y = 0; y < definition.rows; ++y) {
-                    for (int x = 0; x < definition.columns; ++x) {
-                        const QString tileReference =
-                                QString("%1:%2,%3").arg(definition.id).arg(x).arg(y);
-                        const QPixmap tileImage = spritesheetImage.copy(
-                                x * definition.tileSize, y * definition.tileSize,
-                                definition.tileSize, definition.tileSize);
-                        if (!tileImage.isNull()) {
-                            tileImages.insert(tileReference, tileImage);
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    return tileImages;
-}
-
-QHash<QString, PrefabDefinition> buildPrefabLookup(const AssetCatalog::CategoryMap& catalog) {
-    QHash<QString, PrefabDefinition> prefabs;
-
-    for (const QList<AssetCatalog::TilesetRow>& rows: catalog) {
-        for (const AssetCatalog::TilesetRow& row: rows) {
-            for (const TilesetDefinition& definition: row) {
-                for (const PrefabDefinition& prefab: definition.prefabs) {
-                    prefabs.insert(QString("%1/%2").arg(definition.id, prefab.id), prefab);
-                }
-            }
-        }
-    }
-
-    return prefabs;
-}
-}  // namespace
-
-MainWindow::MainWindow(QWidget* parent):
+MainWindow::MainWindow(const QString& mapName, bool createDefaultSubZones, QWidget* parent):
         QMainWindow(parent),
         ui(new Ui::MainWindow),
         m_mapScene(nullptr),
@@ -88,7 +39,8 @@ MainWindow::MainWindow(QWidget* parent):
         m_isSubZoneDrawerOpen(false),
         m_subZoneDrawerAnimation(nullptr),
         m_subZoneDrawerCloseTimer(nullptr),
-        m_lastZoneSaveDirectory(),
+        m_mapName(mapName.trimmed().isEmpty() ? QString("Nuevo mapa") : mapName.trimmed()),
+        m_lastMapSaveDirectory(),
         m_isAssetBrowserOpen(false),
         m_currentAssetCategory(),
         m_hasCenteredMapView(false),
@@ -104,12 +56,15 @@ MainWindow::MainWindow(QWidget* parent):
     configureSubZoneDrawer();
     configureMapView();
     configureAssetBrowser();
-    initializeZone("Farm", 0, "farm.json", ui->zoneFarmButton);
-    initializeZone("House", 1, "house.json", ui->zoneHouseButton);
-    initializeZone("Village", 2, "village.json", ui->zoneVillageButton);
-    initializeZone("Dungeon", 3, "dungeon.json", ui->zoneDungeonButton);
-    initializeZone("Community center", 4, "community_center.json", ui->zoneCommunityCenterButton);
-    selectZone(0);  // Select the first zone (Farm) by default
+    initializeZone("Farm", 0, "farm.json", ui->zoneFarmButton, createDefaultSubZones);
+    initializeZone("House", 1, "house.json", ui->zoneHouseButton, createDefaultSubZones);
+    initializeZone("Village", 2, "village.json", ui->zoneVillageButton, createDefaultSubZones);
+    initializeZone("Dungeon", 3, "dungeon.json", ui->zoneDungeonButton, createDefaultSubZones);
+    initializeZone("Community center", 4, "community_center.json", ui->zoneCommunityCenterButton,
+                   createDefaultSubZones);
+    if (createDefaultSubZones) {
+        selectZone(0);  // Select the first zone (Farm) by default
+    }
 
     m_isAssetBrowserOpen = false;
     m_currentAssetCategory.clear();
@@ -117,6 +72,7 @@ MainWindow::MainWindow(QWidget* parent):
     connectUiSignals();
     setTilesetZoom(ui->tilesetZoomSlider->value());
     setMapZoom(m_mapZoomPercent, ui->mapView->viewport()->rect().center());
+    updateWindowTitle();
 }
 MainWindow::~MainWindow() { delete ui; }
 
@@ -212,8 +168,8 @@ void MainWindow::connectUiSignals() {
             [this]() { setMapZoomPreset(200); });
     connect(ui->btnMapViewZoomIn, &QPushButton::clicked, this, &MainWindow::zoomMapIn);
     connect(ui->btnMapViewZoomOut, &QPushButton::clicked, this, &MainWindow::zoomMapOut);
-    connect(ui->saveButton, &QPushButton::clicked, this, &MainWindow::saveActiveZone);
-    connect(ui->loadButton, &QPushButton::clicked, this, &MainWindow::loadActiveZone);
+    connect(ui->saveButton, &QPushButton::clicked, this, &MainWindow::saveMap);
+    connect(ui->exitButton, &QPushButton::clicked, this, &MainWindow::returnToMainMenu);
     connect(ui->addSubZoneButton, &QPushButton::clicked, this, [this]() {
         if (!ensureTriggerPlacementInactive()) {
             return;
@@ -318,245 +274,251 @@ void MainWindow::showEvent(QShowEvent* event) {
     }
 }
 
-void MainWindow::saveActiveZone() {
-    if (m_activeZoneIndex < 0 || m_activeZoneIndex >= m_zones.size()) {
-        return;
+QVector<MapZoneSpec> MainWindow::buildZoneSpecs() const {
+    QVector<MapZoneSpec> specs;
+    specs.reserve(m_zones.size());
+    for (const Zone& zone: m_zones) {
+        specs.append({zone.name, zone.type, zone.fileName});
     }
+    return specs;
+}
+
+void MainWindow::updateWindowTitle() {
+    setWindowTitle(QString("Editor de Niveles - %1").arg(m_mapName));
+}
+
+void MainWindow::returnToMainMenu() {
     if (!ensureTriggerPlacementInactive()) {
         return;
     }
 
-    QString initialDirectory =
-            m_lastZoneSaveDirectory.isEmpty() ? QDir::currentPath() : m_lastZoneSaveDirectory;
-    QString outputDirectory = QFileDialog::getExistingDirectory(
-            this, "Seleccionar carpeta para guardar la zona", initialDirectory,
+    const QMessageBox::StandardButton answer =
+            QMessageBox::question(this, "Volver al menú principal",
+                                  "¿Deseas volver al menú principal? Los cambios no guardados se "
+                                  "perderán.",
+                                  QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+    if (answer != QMessageBox::Yes) {
+        return;
+    }
+
+    MainMenu* menu = new MainMenu();
+    menu->setAttribute(Qt::WA_DeleteOnClose);
+    menu->show();
+    close();
+}
+
+void MainWindow::saveMap() {
+    if (!ensureTriggerPlacementInactive()) {
+        return;
+    }
+
+    const QString initialDirectory =
+            m_lastMapSaveDirectory.isEmpty() ? QDir::currentPath() : m_lastMapSaveDirectory;
+    const QString outputDirectory = QFileDialog::getExistingDirectory(
+            this, "Seleccionar carpeta para guardar el mapa", initialDirectory,
             QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);
     if (outputDirectory.isEmpty()) {
         return;
     }
 
-    const Zone& zone = m_zones[m_activeZoneIndex];
-    QJsonObject zoneObject;
-    zoneObject["format_version"] = 3;
-    zoneObject["type"] = zone.type;
-    zoneObject["width"] = EditorConfig::MAP_WIDTH;
-    zoneObject["height"] = EditorConfig::MAP_HEIGHT;
-
-    QJsonArray subZonesArray;
-    for (const SubZone& subZone: zone.subZones) {
-        QJsonObject subZoneObject = subZone.scene->generateSubZoneJson(subZone.id);
-        subZoneObject["triggers"] = m_triggerManager->triggersForSubZone(zone.type, subZone.id);
-        subZonesArray.append(subZoneObject);
+    QVector<QVector<QPair<int, MapScene*>>> zoneSubZones;
+    zoneSubZones.reserve(m_zones.size());
+    for (const Zone& zone: m_zones) {
+        QVector<QPair<int, MapScene*>> subZones;
+        subZones.reserve(zone.subZones.size());
+        for (const SubZone& subZone: zone.subZones) {
+            subZones.append({subZone.id, subZone.scene});
+        }
+        zoneSubZones.append(subZones);
     }
-    zoneObject["subzones"] = subZonesArray;
 
-    QJsonObject mapObject;
-    mapObject["format_version"] = 2;
-    mapObject["id"] = 0;
-    mapObject["name"] = "Mapa de ejemplo";
-    QJsonArray zonesArray;
-    for (const Zone& mapZone: m_zones) {
-        QJsonObject zoneReference;
-        zoneReference["file"] = mapZone.fileName;
-        zonesArray.append(zoneReference);
-    }
-    mapObject["zones"] = zonesArray;
-
-    auto writeJsonFile = [](const QString& filePath, const QJsonDocument& document,
-                            QString& errorMessage) {
-        QSaveFile file(filePath);
-        if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
-            errorMessage = file.errorString();
-            return false;
-        }
-
-        const QByteArray jsonData = document.toJson(QJsonDocument::Indented);
-        if (file.write(jsonData) != jsonData.size()) {
-            errorMessage = file.errorString();
-            file.cancelWriting();
-            return false;
-        }
-        if (!file.commit()) {
-            errorMessage = file.errorString();
-            return false;
-        }
-        return true;
-    };
-
-    QDir directory(outputDirectory);
     QString errorMessage;
-    if (!writeJsonFile(directory.filePath(zone.fileName), QJsonDocument(zoneObject),
-                       errorMessage)) {
+    if (!MapSerializer::saveMap(outputDirectory, m_mapName, buildZoneSpecs(), zoneSubZones,
+                                m_triggerManager, errorMessage)) {
         QMessageBox::critical(this, "Error",
-                              QString("No se pudo guardar la zona: %1").arg(errorMessage));
-        return;
-    }
-    if (!writeJsonFile(directory.filePath("map.json"), QJsonDocument(mapObject), errorMessage)) {
-        QMessageBox::critical(this, "Error",
-                              QString("La zona se guardó, pero no se pudo actualizar map.json: %1")
-                                      .arg(errorMessage));
+                              QString("No se pudo guardar el mapa: %1").arg(errorMessage));
         return;
     }
 
-    m_lastZoneSaveDirectory = outputDirectory;
+    m_lastMapSaveDirectory = outputDirectory;
     QMessageBox::information(this, "Éxito",
-                             QString("La zona \"%1\" se guardó correctamente.").arg(zone.name));
+                             QString("El mapa \"%1\" se guardó correctamente.").arg(m_mapName));
 }
 
-void MainWindow::loadActiveZone() {
-    if (m_activeZoneIndex < 0 || m_activeZoneIndex >= m_zones.size()) {
-        return;
-    }
-    if (!ensureTriggerPlacementInactive()) {
-        return;
-    }
-
-    const QString filePath =
-            QFileDialog::getOpenFileName(this, "Seleccionar zona para cargar",
-                                         m_lastZoneSaveDirectory, "Archivos JSON (*.json)");
-    if (filePath.isEmpty()) {
-        return;
+bool MainWindow::loadMapFromFile(const QString& mapFilePath, QString& errorMessage) {
+    LoadedMapData loadedData;
+    if (!MapSerializer::loadMap(mapFilePath, buildZoneSpecs(), m_assetCatalog, this, loadedData,
+                                errorMessage)) {
+        return false;
     }
 
-    QFile file(filePath);
-    if (!file.open(QIODevice::ReadOnly)) {
-        QMessageBox::critical(this, "Error",
-                              QString("No se pudo abrir la zona: %1").arg(file.errorString()));
-        return;
-    }
+    for (const LoadedZoneData& loadedZone: loadedData.zones) {
+        int zoneIndex = -1;
+        for (int i = 0; i < m_zones.size(); ++i) {
+            if (m_zones.at(i).type == loadedZone.type) {
+                zoneIndex = i;
+                break;
+            }
+        }
+        if (zoneIndex < 0) {
+            continue;
+        }
 
-    QJsonParseError parseError;
-    const QJsonDocument document = QJsonDocument::fromJson(file.readAll(), &parseError);
-    if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
-        QMessageBox::critical(this, "Error",
-                              QString("El archivo de zona no es un JSON valido: %1")
-                                      .arg(parseError.errorString()));
-        return;
-    }
-
-    const QJsonObject zoneObject = document.object();
-    const int formatVersion = zoneObject.value("format_version").toInt(-1);
-    const int zoneType = zoneObject.value("type").toInt(-1);
-    const int width = zoneObject.value("width").toInt(-1);
-    const int height = zoneObject.value("height").toInt(-1);
-
-    if (formatVersion != 3) {
-        QMessageBox::warning(this, "Version incompatible",
-                             "Solo se pueden cargar zonas con formato version 3.");
-        return;
-    }
-
-    int loadedZoneIndex = -1;
-    for (int i = 0; i < m_zones.size(); ++i) {
-        if (m_zones.at(i).type == zoneType) {
-            loadedZoneIndex = i;
-            break;
+        Zone& zone = m_zones[zoneIndex];
+        for (const LoadedSubZoneData& loadedSubZone: loadedZone.subZones) {
+            zone.subZones.append({loadedSubZone.id, loadedSubZone.scene});
+            connect(m_assetBrowserScene, &AssetBrowserScene::tileSelected, loadedSubZone.scene,
+                    &MapScene::setCurrentBrush);
+            connect(m_assetBrowserScene, &AssetBrowserScene::prefabSelected, loadedSubZone.scene,
+                    &MapScene::setCurrentPrefabBrush);
+            m_triggerManager->registerScene(loadedSubZone.scene);
         }
     }
 
-    if (width < 1 || width > EditorConfig::MAP_WIDTH || height < 1 ||
-        height > EditorConfig::MAP_HEIGHT) {
-        QMessageBox::warning(this, "Zona invalida",
-                             "Las dimensiones del archivo no son compatibles con el editor.");
-        return;
+    restoreTriggersFromLoadedMap(loadedData);
+
+    m_mapName = loadedData.mapName;
+    m_lastMapSaveDirectory = loadedData.mapDirectory;
+    updateWindowTitle();
+    selectZone(0);
+    if (m_subZoneDrawerZoneIndex >= 0) {
+        populateSubZoneButtons(m_subZoneDrawerZoneIndex);
     }
 
-    const QJsonArray subZonesArray = zoneObject.value("subzones").toArray();
-    if (subZonesArray.isEmpty()) {
-        QMessageBox::warning(this, "Zona invalida", "El archivo no contiene subzonas.");
-        return;
+    if (loadedData.unresolvedTileCount > 0) {
+        QMessageBox::warning(
+                this, "Mapa cargado parcialmente",
+                QString("El mapa \"%1\" se cargó, pero %2 tiles no pudieron resolverse.")
+                        .arg(m_mapName)
+                        .arg(loadedData.unresolvedTileCount));
     }
 
-    struct LoadedSubZone {
-        int id;
-        MapScene* scene;
-    };
-    QVector<LoadedSubZone> loadedSubZones;
+    return true;
+}
 
-    // Lookups for tile images and prefabs based on the loaded asset catalog
-    const QHash<QString, QPixmap> tileImages = buildTileImageLookup(m_assetCatalog);
-    const QHash<QString, PrefabDefinition> prefabs = buildPrefabLookup(m_assetCatalog);
+void MainWindow::restoreTriggersFromLoadedMap(const LoadedMapData& loadedData) {
+    struct TriggerGroupKey {
+        int targetType = -1;
+        int targetSubZone = -1;
+        int offsetX = 0;
+        int offsetY = 0;
 
-    int unresolvedTileCount = 0;
-    int savedTriggerCount = 0;
-    QString errorMessage;
-    auto deleteLoadedScenes = [&loadedSubZones]() {
-        for (const LoadedSubZone& subZone: loadedSubZones) {
-            delete subZone.scene;
+        bool operator<(const TriggerGroupKey& other) const {
+            if (targetType != other.targetType) {
+                return targetType < other.targetType;
+            }
+            if (targetSubZone != other.targetSubZone) {
+                return targetSubZone < other.targetSubZone;
+            }
+            if (offsetX != other.offsetX) {
+                return offsetX < other.offsetX;
+            }
+            return offsetY < other.offsetY;
         }
-        loadedSubZones.clear();
     };
 
-    for (const QJsonValue& subZoneValue: subZonesArray) {
-        if (!subZoneValue.isObject()) {
-            errorMessage = "Una subzona tiene un formato invalido.";
-            deleteLoadedScenes();
-            QMessageBox::warning(this, "Zona invalida", errorMessage);
-            return;
+    auto findEndpoint = [this](int zoneType, int subZoneId, TriggerEndpoint& outEndpoint) {
+        for (int zoneIndex = 0; zoneIndex < m_zones.size(); ++zoneIndex) {
+            const Zone& zone = m_zones.at(zoneIndex);
+            if (zone.type != zoneType) {
+                continue;
+            }
+            const int subIndex = subZoneId - 1;
+            if (subIndex < 0 || subIndex >= zone.subZones.size()) {
+                return false;
+            }
+            outEndpoint = {zone.subZones.at(subIndex).scene, zoneIndex, zone.type, subZoneId,
+                           subZoneLabel(zoneIndex, subZoneId)};
+            return true;
         }
+        return false;
+    };
 
-        QJsonObject subZoneObject = subZoneValue.toObject();
-        const int expectedId = loadedSubZones.size() + 1;
-        const int subZoneId = subZoneObject.value("subzone").toInt(-1);
-        if (subZoneId != expectedId) {
-            errorMessage = "Las subzonas deben tener IDs consecutivos desde 1.";
-            deleteLoadedScenes();
-            QMessageBox::warning(this, "Zona invalida", errorMessage);
-            return;
+    for (const LoadedZoneData& loadedZone: loadedData.zones) {
+        for (const LoadedSubZoneData& loadedSubZone: loadedZone.subZones) {
+            TriggerEndpoint sourceEndpoint;
+            if (!findEndpoint(loadedZone.type, loadedSubZone.id, sourceEndpoint)) {
+                continue;
+            }
+
+            QMap<TriggerGroupKey, QSet<QPair<int, int>>> groupedTiles;
+            for (const QJsonValue& triggerValue: loadedSubZone.triggers) {
+                if (!triggerValue.isObject()) {
+                    continue;
+                }
+                const QJsonObject triggerObject = triggerValue.toObject();
+                const QJsonObject toObject = triggerObject.value("to").toObject();
+                const int srcX = triggerObject.value("x").toInt(-1);
+                const int srcY = triggerObject.value("y").toInt(-1);
+                const int dstType = toObject.value("type").toInt(-1);
+                const int dstSubZone = toObject.value("subzone").toInt(-1);
+                const int dstX = toObject.value("x").toInt(-1);
+                const int dstY = toObject.value("y").toInt(-1);
+                if (srcX < 0 || srcY < 0 || dstX < 0 || dstY < 0) {
+                    continue;
+                }
+
+                TriggerGroupKey key{dstType, dstSubZone, dstX - srcX, dstY - srcY};
+                groupedTiles[key].insert({srcX, srcY});
+            }
+
+            for (auto it = groupedTiles.begin(); it != groupedTiles.end(); ++it) {
+                TriggerEndpoint targetEndpoint;
+                if (!findEndpoint(it.key().targetType, it.key().targetSubZone, targetEndpoint)) {
+                    continue;
+                }
+
+                QSet<QPair<int, int>> remaining = it.value();
+                while (!remaining.isEmpty()) {
+                    QList<QPair<int, int>> sorted = remaining.values();
+                    std::sort(sorted.begin(), sorted.end(),
+                              [](const QPair<int, int>& a, const QPair<int, int>& b) {
+                                  if (a.second != b.second) {
+                                      return a.second < b.second;
+                                  }
+                                  return a.first < b.first;
+                              });
+
+                    const int startX = sorted.first().first;
+                    const int startY = sorted.first().second;
+                    int rectWidth = 1;
+                    while (remaining.contains({startX + rectWidth, startY})) {
+                        ++rectWidth;
+                    }
+
+                    int rectHeight = 1;
+                    bool canExpandDown = true;
+                    while (canExpandDown) {
+                        for (int dx = 0; dx < rectWidth; ++dx) {
+                            if (!remaining.contains({startX + dx, startY + rectHeight})) {
+                                canExpandDown = false;
+                                break;
+                            }
+                        }
+                        if (canExpandDown) {
+                            ++rectHeight;
+                        }
+                    }
+
+                    for (int dy = 0; dy < rectHeight; ++dy) {
+                        for (int dx = 0; dx < rectWidth; ++dx) {
+                            remaining.remove({startX + dx, startY + dy});
+                        }
+                    }
+
+                    const QRect sourceArea(startX, startY, rectWidth, rectHeight);
+                    const QRect destinationArea(startX + it.key().offsetX,
+                                                startY + it.key().offsetY, rectWidth, rectHeight);
+                    m_triggerManager->addLoadedConnection(sourceEndpoint, targetEndpoint,
+                                                          sourceArea, destinationArea);
+                }
+            }
         }
-
-        MapScene* scene = new MapScene(this);
-        loadedSubZones.append({subZoneId, scene});
-        savedTriggerCount += subZoneObject.value("triggers").toArray().size();
-        if (!scene->loadSubZoneJson(subZoneObject, width, height, tileImages, prefabs,
-                                    unresolvedTileCount, errorMessage)) {
-            deleteLoadedScenes();
-            QMessageBox::warning(this, "Zona invalida", errorMessage);
-            return;
-        }
     }
-
-    Zone& zone = m_zones[loadedZoneIndex];
-    const QVector<SubZone> previousSubZones = zone.subZones;
-    for (const SubZone& subZone: previousSubZones) {
-        m_triggerManager->unregisterScene(subZone.scene);
-    }
-
-    zone.subZones.clear();
-    for (const LoadedSubZone& subZone: loadedSubZones) {
-        zone.subZones.append({subZone.id, subZone.scene});
-        connect(m_assetBrowserScene, &AssetBrowserScene::tileSelected, subZone.scene,
-                &MapScene::setCurrentBrush);
-        connect(m_assetBrowserScene, &AssetBrowserScene::prefabSelected, subZone.scene,
-                &MapScene::setCurrentPrefabBrush);
-        m_triggerManager->registerScene(subZone.scene);
-    }
-
-    selectSubZone(loadedZoneIndex, zone.subZones.first().id);
-    if (m_subZoneDrawerZoneIndex == loadedZoneIndex) {
-        populateSubZoneButtons(loadedZoneIndex);
-    }
-    for (const SubZone& subZone: previousSubZones) {
-        delete subZone.scene;
-    }
-
-    m_lastZoneSaveDirectory = QFileInfo(filePath).absolutePath();
-    if (unresolvedTileCount > 0 || savedTriggerCount > 0) {
-        QString warningMessage =
-                QString("La zona \"%1\" se cargo. %2 tiles no pudieron resolverse y %3 "
-                        "triggers guardados no se cargan.")
-                        .arg(zone.name)
-                        .arg(unresolvedTileCount)
-                        .arg(savedTriggerCount);
-        QMessageBox::warning(this, "Zona cargada parcialmente", warningMessage);
-        return;
-    }
-    QMessageBox::information(this, "Éxito",
-                             QString("La zona \"%1\" se cargó correctamente.").arg(zone.name));
 }
 
 void MainWindow::initializeZone(const QString& name, int type, const QString& fileName,
-                                QPushButton* button) {
+                                QPushButton* button, bool createDefaultSubZone) {
     int index = m_zones.size();
     m_zones.append({name, type, fileName, button, {}});
     button->installEventFilter(this);
@@ -567,7 +529,9 @@ void MainWindow::initializeZone(const QString& name, int type, const QString& fi
         selectZone(index);
         hideSubZoneDrawer();
     });
-    createSubZone(index, false);
+    if (createDefaultSubZone) {
+        createSubZone(index, false);
+    }
 }
 
 void MainWindow::selectZone(int index) {

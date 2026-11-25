@@ -10,6 +10,7 @@
 #include <QVector>
 
 #include "assetcatalog.h"
+#include "mapserializer.h"
 
 QT_BEGIN_NAMESPACE
 class MapScene;
@@ -27,12 +28,15 @@ class MainWindow: public QMainWindow {
     Q_OBJECT
 
 public:
-    explicit MainWindow(QWidget* parent = nullptr);
+    explicit MainWindow(const QString& mapName = "Nuevo mapa", bool createDefaultSubZones = true,
+                        QWidget* parent = nullptr);
     ~MainWindow() override;
 
+    bool loadMapFromFile(const QString& mapFilePath, QString& errorMessage);
+
 private slots:
-    void saveActiveZone();
-    void loadActiveZone();
+    void saveMap();
+    void returnToMainMenu();
 
     void handleLayerChanged(int layer);
 
@@ -64,8 +68,8 @@ private:
     void setMapZoom(int zoomPercent, const QPoint& anchorPosition);
     void zoomMapBySteps(int steps, const QPoint& anchorPosition);
 
-    void initializeZone(const QString& name, int type, const QString& fileName,
-                        QPushButton* button);
+    void initializeZone(const QString& name, int type, const QString& fileName, QPushButton* button,
+                        bool createDefaultSubZone);
     void selectZone(int index);
 
     void createSubZone(int zoneIndex, bool activate = true);
@@ -81,6 +85,9 @@ private:
                                             // when a incompatible action is prompted
     void startTriggerPlacement(int targetZoneIndex, int targetSubZoneId);
     QString subZoneLabel(int zoneIndex, int subZoneId) const;  // To show inside each trigger box
+    QVector<MapZoneSpec> buildZoneSpecs() const;
+    void restoreTriggersFromLoadedMap(const LoadedMapData& loadedData);
+    void updateWindowTitle();
 
     Ui::MainWindow* ui;
     MapScene* m_mapScene;
@@ -107,7 +114,8 @@ private:
     bool m_isSubZoneDrawerOpen;
     QPropertyAnimation* m_subZoneDrawerAnimation;
     QTimer* m_subZoneDrawerCloseTimer;
-    QString m_lastZoneSaveDirectory;
+    QString m_mapName;
+    QString m_lastMapSaveDirectory;
 
     // Asset-browser state
     bool m_isAssetBrowserOpen;

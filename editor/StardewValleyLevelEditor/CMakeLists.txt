@@ -9,6 +9,9 @@ set(CMAKE_AUTORCC ON)
 qt_add_executable(StardewValleyLevelEditor
     WIN32 MACOSX_BUNDLE
     main.cpp
+    mainmenu.cpp
+    mainmenu.h
+    mainmenu.ui
     mainwindow.cpp
     mainwindow.h
     mainwindow.ui
@@ -16,6 +19,7 @@ qt_add_executable(StardewValleyLevelEditor
     assetcatalog.h
     assetdefinitions.h
     mapscene.h mapscene.cpp
+    mapserializer.h mapserializer.cpp
     areaselectiontool.h areaselectiontool.cpp
     triggermanager.h triggermanager.cpp
     resources.qrc

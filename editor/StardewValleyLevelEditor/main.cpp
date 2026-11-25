@@ -2,7 +2,7 @@
 #include <QDebug>
 #include <QFontDatabase>
 
-#include "mainwindow.h"
+#include "mainmenu.h"
 
 void loadApplicationFont(const QString& resourcePath, int pointSize = 12) {
     int fontId = QFontDatabase::addApplicationFont(resourcePath);
@@ -17,7 +17,7 @@ int main(int argc, char* argv[]) {
 
     loadApplicationFont(":/fonts/editundo.ttf");
 
-    MainWindow w;
+    MainMenu w;
     w.show();
 
     return a.exec();

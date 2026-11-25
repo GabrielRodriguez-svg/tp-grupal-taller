@@ -158,6 +158,28 @@ void TriggerManager::removeTriggerPair(int triggerId) {
     }
 }
 
+void TriggerManager::addLoadedConnection(const TriggerEndpoint& source,
+                                         const TriggerEndpoint& target, const QRect& sourceArea,
+                                         const QRect& destinationArea) {
+    if (!source.scene || !target.scene || sourceArea.isEmpty() ||
+        sourceArea.size() != destinationArea.size()) {
+        return;
+    }
+
+    TriggerConnection connection;
+    connection.id = m_nextTriggerId++;
+    connection.source = source;
+    connection.target = target;
+    connection.sourceArea = sourceArea;
+    connection.destinationArea = destinationArea;
+    connection.sourceOverlay = createOverlay(
+            source.scene, sourceArea, QString("Hacia: %1").arg(target.label), QColor(220, 45, 45));
+    connection.destinationOverlay =
+            createOverlay(target.scene, destinationArea, QString("Desde: %1").arg(source.label),
+                          QColor(35, 175, 75));
+    m_connections.append(connection);
+}
+
 QJsonArray TriggerManager::triggersForSubZone(int zoneType, int subZoneId) const {
     QJsonArray triggers;
     for (const TriggerConnection& connection: m_connections) {
