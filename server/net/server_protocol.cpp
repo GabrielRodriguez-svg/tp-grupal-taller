@@ -1,5 +1,23 @@
 #include "server_protocol.h"
 
+#include <cstdint>
+
+#include "common/protocol/game/client_to_server/day_ok.h"
+#include "common/protocol/game/client_to_server/donate_coins.h"
+#include "common/protocol/game/client_to_server/donate_item.h"
+#include "common/protocol/game/client_to_server/interact_entity.h"
+#include "common/protocol/game/client_to_server/interact_tile.h"
+#include "common/protocol/game/client_to_server/kind.h"
+#include "common/protocol/game/client_to_server/move.h"
+#include "common/protocol/game/client_to_server/multiplayer_code.h"
+#include "common/protocol/game/client_to_server/send_chat.h"
+#include "common/protocol/game/client_to_server/swap_slots.h"
+#include "common/protocol/game/client_to_server/use_item.h"
+#include "common/protocol/game/client_to_server/world_map.h"
+#include "common/protocol/game/direction.h"
+#include "common/protocol/game/game_operations.h"
+#include "common/protocol/game/server_to_client/welcome.h"
+
 ServerProtocol::ServerProtocol(Socket&& skt): SVYProtocol(std::move(skt)) {}
 
 /*
@@ -8,6 +26,7 @@ LOBBY OPERATION SECTION
 
 */
 
+/* PRIVATE */
 
 AppearanceDTO ServerProtocol::recv_appearance_dto() {
     auto hairstyle = static_cast<HairID>(recv_uint8_t());
@@ -31,6 +50,8 @@ AppearanceDTO ServerProtocol::recv_appearance_dto() {
 
     return AppearanceDTO(hairstyle, hair_color, accessory, hat, pants, pants_color, shirt);
 }
+
+/* PUBLIC */
 
 std::optional<LobbyOperation> ServerProtocol::recv_lobby_operation() {
     try {
@@ -104,13 +125,104 @@ GAME OPERATION SECTION
 
 */
 
-std::optional<ClientOp::GameOperations> ServerProtocol::recv_game_operation() {
-    return std::nullopt;
+/* PRIVATE */
+
+void ServerProtocol::send_operation(const ServerOp::GameOperations& operation) {
+    send_uint8_t(static_cast<uint8_t>(operation));
 }
 
 
-void ServerProtocol::send_zone_info(const ServerOp::ZoneInfoDTO& zone_info) {
-    send_uint8_t(static_cast<uint8_t>(ServerOp::GameOperations::ZONE_INFO));
+/* PUBLIC */
+
+std::optional<ClientOp::GameOperations> ServerProtocol::recv_game_operation() {
+    try {
+        return static_cast<ClientOp::GameOperations>(recv_uint8_t());
+    } catch (const SocketClosedError& se) {
+        return std::nullopt;
+    }
+}
+
+MoveDTO ServerProtocol::recv_move_request() {
+    auto direction = static_cast<Direction>(recv_uint8_t());
+    return MoveDTO(direction);
+}
+
+UseItemDTO ServerProtocol::recv_use_item_request() {
+    auto slot_idx = recv_uint8_t();
+    auto x_tile_target = recv_uint16_t();
+    auto y_tile_target = recv_uint16_t();
+
+    return UseItemDTO(slot_idx, x_tile_target, y_tile_target);
+}
+
+InteractTileDTO ServerProtocol::recv_interact_tile_request() {
+    auto x_tile_target = recv_uint16_t();
+    auto y_tile_target = recv_uint16_t();
+
+    return InteractTileDTO(x_tile_target, y_tile_target);
+}
+
+InteractEntityDTO ServerProtocol::recv_interact_entity_request() {
+    auto entity_id = recv_uint16_t();
+    return InteractEntityDTO(entity_id);
+}
+
+SwapSlotsDTO ServerProtocol::recv_swap_slots_request() {
+    auto slot_idx_1 = recv_uint8_t();
+    auto slot_idx_2 = recv_uint8_t();
+
+    return SwapSlotsDTO(slot_idx_1, slot_idx_2);
+}
+
+DayOkDTO ServerProtocol::recv_day_ok_response() { return DayOkDTO(); }
+
+DonateItemDTO ServerProtocol::recv_donate_item_request() {
+    auto slot_idx = recv_uint8_t();
+    auto amount = recv_uint8_t();
+
+    return DonateItemDTO(slot_idx, amount);
+}
+
+DonateCoinsDTO ServerProtocol::recv_donate_coins_request() {
+    auto amount_to_donate = recv_uint32_t();
+    return DonateCoinsDTO(amount_to_donate);
+}
+
+ClientOp::WorldMapDTO ServerProtocol::recv_world_map_request() {
+    auto is_subscribed = static_cast<bool>(recv_uint8_t());
+    return ClientOp::WorldMapDTO(is_subscribed);
+}
+
+ClientOp::MultiplayerCodeDTO recv_multiplayer_code_request() {
+    return ClientOp::MultiplayerCodeDTO();
+}
+
+SendChatDTO ServerProtocol::recv_send_chat_request() {
+    auto kind_chat = static_cast<KindMessage>(recv_uint8_t());
+    std::string text_or_receipt;  // era un string del texto o del receptor si era privado
+    recv_string(text_or_receipt);
+
+    if (kind_chat == KindMessage::PRIVATE) {
+        std::string text;
+        recv_string(text);
+
+        return SendChatDTO(kind_chat, text_or_receipt, text);
+    }
+
+    return SendChatDTO(kind_chat, text_or_receipt);
+}
+
+
+void ServerProtocol::send_welcome(const WelcomeDTO& welcome) {
+    send_operation(ServerOp::GameOperations::WELCOME);
+
+    send_uint16_t(welcome.entity);
+}
+
+
+void ServerProtocol::send_zone_info(const ZoneInfoDTO& zone_info) {
+    send_operation(ServerOp::GameOperations::ZONE_INFO);
+
     send_uint8_t(static_cast<uint8_t>(zone_info.zone_type));
     send_uint8_t(zone_info.subzone);
     send_uint16_t(zone_info.width);
@@ -126,8 +238,9 @@ void ServerProtocol::send_zone_info(const ServerOp::ZoneInfoDTO& zone_info) {
     }
 }
 
-void ServerProtocol::send_zone_state(const ServerOp::ZoneStateDTO& zone_state) {
-    send_uint8_t(static_cast<uint8_t>(ServerOp::GameOperations::ZONE_STATE));
+void ServerProtocol::send_zone_state(const ZoneStateDTO& zone_state) {
+    send_operation(ServerOp::GameOperations::ZONE_STATE);
+
     send_uint16_t(zone_state.tiles.size());
     for (const auto& tile_run_info: zone_state.tiles) {
         send_uint16_t(tile_run_info.x_tile_position);

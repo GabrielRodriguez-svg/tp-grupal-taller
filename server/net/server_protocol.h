@@ -17,6 +17,19 @@
 #include "../../common/protocol/lobby/create_request.h"
 #include "../../common/protocol/lobby/join_request.h"
 #include "../../common/protocol/lobby/resume_request.h"
+#include "common/protocol/game/client_to_server/chest_transfer.h"
+#include "common/protocol/game/client_to_server/day_ok.h"
+#include "common/protocol/game/client_to_server/donate_coins.h"
+#include "common/protocol/game/client_to_server/donate_item.h"
+#include "common/protocol/game/client_to_server/interact_entity.h"
+#include "common/protocol/game/client_to_server/interact_tile.h"
+#include "common/protocol/game/client_to_server/move.h"
+#include "common/protocol/game/client_to_server/multiplayer_code.h"
+#include "common/protocol/game/client_to_server/send_chat.h"
+#include "common/protocol/game/client_to_server/swap_slots.h"
+#include "common/protocol/game/client_to_server/use_item.h"
+#include "common/protocol/game/client_to_server/world_map.h"
+#include "common/protocol/game/server_to_client/welcome.h"
 
 
 class ServerProtocol: public SVYProtocol {
@@ -27,10 +40,16 @@ private:
 
     // all game operations
 
+    void send_operation(const ServerOp::GameOperations& operation);
+
 public:
     explicit ServerProtocol(Socket&& skt);
 
-    // lobby operations section
+    /*
+
+        LOBBY OPERATIONS
+
+    */
 
     std::optional<LobbyOperation> recv_lobby_operation();
 
@@ -48,13 +67,48 @@ public:
 
     void send_game_id(const GameID& game_id);
 
-    // all game operations
+    /*
+
+        GAME OPERATIONS
+
+    */
+
+    /* CLIENT -> SERVER */
 
     std::optional<ClientOp::GameOperations> recv_game_operation();
 
-    void send_zone_info(const ServerOp::ZoneInfoDTO& zone_info);
+    MoveDTO recv_move_request();
 
-    void send_zone_state(const ServerOp::ZoneStateDTO& zone_state);
+    UseItemDTO recv_use_item_request();
+
+    InteractTileDTO recv_interact_tile_request();
+
+    InteractEntityDTO recv_interact_entity_request();
+
+    SwapSlotsDTO recv_swap_slots_request();
+
+    ChestTransferDTO recv_chest_transfer_request();
+
+    // sea request o response, le está avisando al server que vió el fin del día
+    DayOkDTO recv_day_ok_response();
+
+    DonateItemDTO recv_donate_item_request();
+
+    DonateCoinsDTO recv_donate_coins_request();
+
+    ClientOp::WorldMapDTO recv_world_map_request();
+
+    ClientOp::MultiplayerCodeDTO recv_multiplayer_code_request();
+
+    SendChatDTO recv_send_chat_request();
+
+    /* SERVER -> CLIENT */
+
+    void send_welcome(const WelcomeDTO& welcome);
+
+    void send_zone_info(const ZoneInfoDTO& zone_info);
+
+    void send_zone_state(const ZoneStateDTO& zone_state);
 
     // void send_snapshot(const Snapshot& snpt);
 };
