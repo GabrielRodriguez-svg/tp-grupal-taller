@@ -6,26 +6,22 @@
 #include "../game_operations.h"
 
 
-namespace ClientOp {
 struct ChestTransferDTO {
-    ClientOp::GameOperations operation;
     uint16_t x_tile_position;
     uint16_t y_tile_position;
-    // 0 si es del inventario al cofre; 1 si es del cofre al inventario
-    ClientOp::DirectionFlag direction;
+
+    // true si es del cofre al inventario, false si es del inventario al cofre
+    bool is_from_chest;
     ClientOp::SlotIDX slot;
     uint8_t amount;
 
-    ChestTransferDTO(const ClientOp::GameOperations& oper, const uint16_t& x_tile_position,
-                     const uint16_t& y_tile_position, const ClientOp::DirectionFlag dir,
-                     ClientOp::SlotIDX slot, uint8_t amount):
-            operation(oper),
+    ChestTransferDTO(const uint16_t& x_tile_position, const uint16_t& y_tile_position,
+                     const bool& is_from_chest, ClientOp::SlotIDX slot, uint8_t amount):
             x_tile_position(x_tile_position),
             y_tile_position(y_tile_position),
-            direction(dir),
+            is_from_chest(is_from_chest),
             slot(slot),
             amount(amount) {}
 };
-}  // namespace ClientOp
 
 #endif  // __CHEST_TRANSFER_H__

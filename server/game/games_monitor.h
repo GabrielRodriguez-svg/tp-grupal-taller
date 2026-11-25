@@ -27,7 +27,7 @@
 #include "monitor_game_result.h"
 
 using Games = std::map<GameID, std::unique_ptr<Game>>;
-using ClientQueue = std::shared_ptr<Queue<ServerOp::ServerMessage>>;
+using ClientQueue = std::shared_ptr<Queue<ServerMessage>>;
 using InfoGames = std::vector<GameInfo>;
 
 class GamesMonitor {
@@ -66,6 +66,8 @@ public:
     GameResult resume(ClientQueue client_queue, const ResumeRequirements& req);
 
     InfoGames list() const;
+
+    bool check_code(const std::string& code);
 };
 
 #endif  // __GAMES_MONITOR_H__

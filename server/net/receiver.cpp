@@ -5,7 +5,6 @@ Receiver::Receiver(ServerProtocol& protocol, MapCatalog& catalog, GamesMonitor& 
         protocol(protocol),
         catalog(catalog),
         monitor(monitor),
-        // factory(factory),
         game_queue(),
         client_queue(client_queue),
         sender_thread(sender_thread) {
@@ -15,11 +14,8 @@ Receiver::Receiver(ServerProtocol& protocol, MapCatalog& catalog, GamesMonitor& 
 
 bool Receiver::is_joined() const { return joined; }
 
-void Receiver::send_disconnect() {
+void Receiver::disconnect() {
     if (is_joined()) {
-        try {
-            // game_queue.push(Disconnect(id))
-        } catch (const ClosedQueue& ce) {}
         leave_game();
     }
 }
@@ -27,6 +23,7 @@ void Receiver::send_disconnect() {
 void Receiver::leave_game() {
     game_queue.reset();
     joined = false;
+    player_name = std::nullopt;
 }
 
 void Receiver::join_game(GameQueue g_queue) {
@@ -60,6 +57,7 @@ void Receiver::lobby_operation(const LobbyOperation& oper) {
             if (res.status == LobbyStatus::SUCCESS) {
                 join_game(res.game_queue);
                 protocol.send_game_id(res.game_id);
+                player_name = body.character_name;
                 sender_thread.start();
             }
             break;
@@ -80,6 +78,7 @@ void Receiver::lobby_operation(const LobbyOperation& oper) {
             if (res.status == LobbyStatus::SUCCESS) {
                 join_game(res.game_queue);
                 protocol.send_game_id(res.game_id);
+                player_name = body.character_name;
                 sender_thread.start();
             }
             break;
@@ -91,6 +90,7 @@ void Receiver::lobby_operation(const LobbyOperation& oper) {
             protocol.send_lobby_status(res.status);
             if (res.status == LobbyStatus::SUCCESS) {
                 join_game(res.game_queue);
+                player_name = body.character_name;
                 sender_thread.start();
             }
             break;
@@ -103,6 +103,14 @@ void Receiver::lobby_operation(const LobbyOperation& oper) {
             protocol.send_games_info(monitor.list());
             break;
         }
+        case (LobbyOperation::CHECK_CODE): {
+            const auto body = protocol.recv_check_code();
+            if (monitor.check_code(body.code)) {
+                protocol.send_lobby_status(LobbyStatus::VALID_CODE);
+            } else {
+                protocol.send_lobby_status(LobbyStatus::INVALID_CODE);
+            }
+        }
         default: {
             protocol.send_lobby_status(LobbyStatus::INVALID_OPERATION);
             break;
@@ -110,13 +118,86 @@ void Receiver::lobby_operation(const LobbyOperation& oper) {
     }
 }
 
-// void Receiver::game_operation(const GameOperation& rqst) {
-//     try {
-//         // to do
-//     } catch (const ClosedQueue& cq) {
-//         leave_game();  // nos salimos de ese game porque ya está cerrada la queue de la partida
-//     }
-// }
+void Receiver::game_operation(const ClientOp::GameOperations& oper) {
+    switch (oper) {
+        case (ClientOp::GameOperations::MOVE): {
+            auto dto = protocol.recv_move_request();
+            game_queue->push(ClientMessage(player_name.value(), dto));
+            break;
+        }
+        case (ClientOp::GameOperations::USE_ITEM): {
+            auto dto = protocol.recv_use_item_request();
+            game_queue->push(ClientMessage(player_name.value(), dto));
+            break;
+        }
+        case (ClientOp::GameOperations::INTERACT_TILE): {
+            auto dto = protocol.recv_interact_tile_request();
+            game_queue->push(ClientMessage(player_name.value(), dto));
+            break;
+        }
+        case (ClientOp::GameOperations::INTERACT_ENTITY): {
+            auto dto = protocol.recv_interact_entity_request();
+            game_queue->push(ClientMessage(player_name.value(), dto));
+            break;
+        }
+        case (ClientOp::GameOperations::SWAP_SLOTS): {
+            auto dto = protocol.recv_swap_slots_request();
+            game_queue->push(ClientMessage(player_name.value(), dto));
+            break;
+        }
+        case (ClientOp::GameOperations::CHEST_TRANSFER): {
+            auto dto = protocol.recv_chest_transfer_request();
+            game_queue->push(ClientMessage(player_name.value(), dto));
+            break;
+        }
+        case (ClientOp::GameOperations::SEND_CHAT): {
+            auto dto = protocol.recv_send_chat_request();
+            game_queue->push(ClientMessage(player_name.value(), dto));
+            break;
+        }
+        case (ClientOp::GameOperations::GIVE_GIFT): {
+            // to do
+            break;
+        }
+        case (ClientOp::GameOperations::ANSWER_GIFT): {
+            // to do
+            break;
+        }
+        case (ClientOp::GameOperations::DAY_OK): {
+            auto dto = protocol.recv_day_ok_response();
+            game_queue->push(ClientMessage(player_name.value(), dto));
+            break;
+        }
+        case (ClientOp::GameOperations::DONATE_ITEM): {
+            auto dto = protocol.recv_donate_item_request();
+            game_queue->push(ClientMessage(player_name.value(), dto));
+            break;
+        }
+        case (ClientOp::GameOperations::DONATE_COINS): {
+            auto dto = protocol.recv_donate_coins_request();
+            game_queue->push(ClientMessage(player_name.value(), dto));
+            break;
+        }
+        case (ClientOp::GameOperations::WORLD_MAP): {
+            auto dto = protocol.recv_world_map_request();
+            game_queue->push(ClientMessage(player_name.value(), dto));
+            break;
+        }
+        case (ClientOp::GameOperations::REQUEST_MULTIPLAYER_CODE): {
+            auto dto = protocol.recv_multiplayer_code_request();
+            game_queue->push(ClientMessage(player_name.value(), dto));
+            break;
+        }
+        case (ClientOp::GameOperations::LEAVE_GAME): {
+            leave_game();
+            break;
+        }
+        default: {
+            // no se pushea nada si no es una operación válida ya que es la forma de respetar
+            // el receiver y el sender
+        }
+    }
+}
 
 void Receiver::run() {
     while (should_keep_running()) {
@@ -133,7 +214,7 @@ void Receiver::run() {
             } else {  // game operations
                 auto is_oper = protocol.recv_game_operation();
                 if (is_oper) {
-                    // game_operation(is_oper.value());
+                    game_operation(is_oper.value());
                 } else {  // socket cerrado
                     stop();
                     break;
@@ -143,7 +224,7 @@ void Receiver::run() {
             std::cerr << e.what() << std::endl;
         }
     }
-    send_disconnect();
+    disconnect();
     close_client_queue();
 }
 

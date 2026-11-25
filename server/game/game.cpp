@@ -7,7 +7,7 @@
 
 Game::Game(const std::string& name, const GameMap& game_map, RuntimeMap&& run_map,
            CodeGenerator& code_generator, Configuration& configuration):
-        receiver(std::make_shared<Queue<std::shared_ptr<Command>>>()),
+        receiver(std::make_shared<Queue<ClientMessage>>()),
         name(name),
         code_generator(code_generator),
         configuration(configuration),
@@ -47,47 +47,84 @@ void Game::advance_clock() {
     }
 }
 
+
+void Game::disconnect_player(const std::string& name) {
+    std::lock_guard<std::mutex> lock(mutex);
+
+    const auto& it = players.find(name);
+
+    if (it != players.end()) {
+        auto& player = it->second.second;
+        auto& queue = it->second.first;
+
+        if (!player.connected()) {
+            return;
+        }
+
+        player.disconnect();
+        queue.reset();
+
+        // tiene que estár conectado, lo desconectamos
+        auto it_ent = all_entities.find(player.get_id());
+        all_entities.erase(it_ent);
+    }
+}
+
 void Game::process_commands() {
 
-    std::shared_ptr<Command> cmnd;
+    ClientMessage msg;
 
-    while (receiver->try_pop(cmnd)) {
-        if (cmnd) {
-            cmnd->execute();
+    while (receiver->try_pop(msg)) {
+        const auto& player_name = msg.player;
+
+        // procesar el mensaje de éste jugador
+        const auto& it = players.find(player_name);
+        if (it != players.end()) {
+            auto& queue = it->second.first;
+            auto& player = it->second.second;
+
+            if (!player.connected()) {
+                continue;  // si no está conectado, no procesamos el mensaje
+            }
         }
     }
 }
 
 void Game::send_snapshots() {
 
-    for (const auto& pair: players) {
+    for (const auto& [player_name, client]: players) {
         try {
+            // to -> do; enviar snapshot a cada cliente
+            // auto& queue = client.first;
+            // auto& player = client.second;
+
             // to do; send snapshot
         } catch (const ClosedQueue&) {
             // si se ejecuta push en la cola de un cliente cerrado que todavia no fue removido, este
-            // lanza closed queue
+            // lanza closed queue y lo mas probable es que el cliente haya salido del juego/server
+            // (y no que haya salido al lobby).
+            disconnect_player(player_name);  // lo desconectamos
         }
     }
 }
 
 void Game::send_welcome(const Player& player, ClientQueue queue) {
-    queue->push(ServerOp::ServerMessage(ServerOp::WelcomeDTO(player.get_id())));
+    queue->push(ServerMessage(WelcomeDTO(player.get_id())));
 }
 
 void Game::send_zone_info(const ZoneLocation& location, ClientQueue queue) {
     auto layers = world.get_static_zone(location.zone, location.subzone);
     auto& zone_dimensions = world.get_zone_dimensions(location.zone);
-    auto info_zone =
-            ServerOp::ZoneInfoDTO(location.zone, location.subzone, zone_dimensions.get_width(),
-                                  zone_dimensions.get_height(), std::move(layers));
-    queue->push(ServerOp::ServerMessage(std::move(info_zone)));
+    auto info_zone = ZoneInfoDTO(location.zone, location.subzone, zone_dimensions.get_width(),
+                                 zone_dimensions.get_height(), std::move(layers));
+    queue->push(ServerMessage(std::move(info_zone)));
 }
 
 void Game::send_zone_state(const ZoneLocation& location, ClientQueue queue) {
     auto info_run_tiles = world.get_runtime_zone(location.zone, location.subzone, minute_of_day);
-    auto info_state = ServerOp::ZoneStateDTO(std::move(info_run_tiles));
+    auto info_state = ZoneStateDTO(std::move(info_run_tiles));
 
-    queue->push(ServerOp::ServerMessage(std::move(info_state)));
+    queue->push(ServerMessage(std::move(info_state)));
 }
 
 void Game::send_first_join(const Player& player, ClientQueue queue) {
@@ -183,28 +220,6 @@ ReconnectPlayerResult Game::reconnect_player(const std::string& name, ClientQueu
         }
     }
     return ReconnectPlayerResult::ERROR;
-}
-
-void Game::disconnect_player(const std::string& name) {
-    std::lock_guard<std::mutex> lock(mutex);
-
-    const auto& it = players.find(name);
-
-    if (it != players.end()) {
-        auto& player = it->second.second;
-        auto& queue = it->second.first;
-
-        if (!player.connected()) {
-            return;
-        }
-
-        player.disconnect();
-        queue.reset();
-
-        // tiene que estár conectado, lo desconectamos
-        auto it_ent = all_entities.find(player.get_id());
-        all_entities.erase(it_ent);
-    }
 }
 
 uint8_t Game::get_joined_players() const {

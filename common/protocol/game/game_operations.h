@@ -8,7 +8,6 @@ using EntityID = uint16_t;
 namespace ClientOp {
 
 using SlotIDX = uint8_t;
-using DirectionFlag = uint8_t;
 
 // son las operaciones que hace un cliente y le manda al server las intenciones
 enum class GameOperations : uint8_t {
@@ -27,6 +26,7 @@ enum class GameOperations : uint8_t {
     DONATE_COINS = 0x1B,              // dona monedas al centro comunitario
     WORLD_MAP = 0x1C,                 // pide el mapa del mundo
     REQUEST_MULTIPLAYER_CODE = 0x1D,  // pide el codigo multijugador del server
+    LEAVE_GAME = 0x1E,
 };
 
 
@@ -41,6 +41,7 @@ enum class GameOperations : uint8_t {
     ZONE_INFO = 0x81,
     ZONE_STATE = 0x82,
     TILES_CHANGED = 0x83,
+    WORLD_MAP = 0x96,
 
     /* ENTIDADES */
     ENTITY_ADDED = 0x84,

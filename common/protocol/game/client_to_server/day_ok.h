@@ -1,14 +1,9 @@
 #ifndef __DAY_OK__
 #define __DAY_OK__
 
-#include "../game_operations.h"
 
-namespace ClientOp {
 struct DayOkDTO {
-    ClientOp::GameOperations operation;
-
-    explicit DayOkDTO(const ClientOp::GameOperations& oper): operation(oper) {}
+    DayOkDTO() {}  // no guarda nada, es solo un aviso de que el cliente vió el fin del día
 };
-}  // namespace ClientOp
 
 #endif  // __DAY_OK__
