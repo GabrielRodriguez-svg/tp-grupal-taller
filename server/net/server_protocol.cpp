@@ -293,7 +293,6 @@ ClientOp::MultiplayerCodeDTO ServerProtocol::recv_multiplayer_code_request() {
     return ClientOp::MultiplayerCodeDTO();
 }
 
-
 void ServerProtocol::send_welcome(const WelcomeDTO& welcome) {
     send_operation(ServerOp::GameOperations::WELCOME);
 
@@ -486,4 +485,13 @@ void ServerProtocol::send_multiplayer_code(const ServerOp::MultiplayerCodeDTO& m
     send_operation(ServerOp::GameOperations::MULTIPLAYER_CODE);
 
     send_string(multiplayer_code.code);
+}
+
+void ServerProtocol::send_action_result(const ActionResultDTO& action_result) {
+    send_operation(ServerOp::GameOperations::ACTION_RESULT);
+
+    // op code es el codigo de la operacion del cliente que quizo realizar, status es el resultado
+    // de la operacion
+    send_uint8_t(static_cast<uint8_t>(action_result.opcode));
+    send_uint8_t(static_cast<uint8_t>(action_result.status));
 }

@@ -1,6 +1,7 @@
 #ifndef __SERVER_MESSAGE_SERIALIZER_H__
 #define __SERVER_MESSAGE_SERIALIZER_H__
 
+#include "common/protocol/game/server_to_client/action_result.h"
 #include "common/protocol/game/server_to_client/center_state.h"
 #include "common/protocol/game/server_to_client/chat_message.h"
 #include "common/protocol/game/server_to_client/chest_content.h"
@@ -87,6 +88,10 @@ public:
     void operator()(const GameCompletedDTO& m);
 
     void operator()(const ServerOp::MultiplayerCodeDTO& m);
+
+    /* ERROR */
+
+    void operator()(const ActionResultDTO& m);
 };
 
 #endif  // __MESSAGE_SERIALIZER_H__
