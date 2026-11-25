@@ -9,6 +9,7 @@ enum class LobbyOperation : uint8_t {
     LIST_GAMES = 0x03,   // list all games created of server
     LIST_MAPS = 0x04,
     CREATE_GAME = 0x05,
+    CHECK_CODE = 0x06
 };
 
 
@@ -23,6 +24,7 @@ enum class LobbyStatus : uint8_t {
     MAP_NOT_FOUND = 0x07,             // create
     INVALID_DATA = 0x08,              // cubre rangos o data invalida de las request
     INVALID_OPERATION = 0x09,
+    VALID_CODE = 0x0A
 };
 
 #endif  // __LOBBY_PROTOCOL_H__

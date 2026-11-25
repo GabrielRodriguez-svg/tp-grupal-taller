@@ -3,9 +3,8 @@
 
 #include <cstdint>
 
-#include "../game_operations.h"
+#include "common/protocol/game/game_operations.h"
 
-namespace ServerOp {
 enum class ActionResult : uint8_t {
     INVALID_SLOT = 0x01,
     INVALID_TARGET = 0x02,
@@ -18,6 +17,14 @@ enum class ActionResult : uint8_t {
     NO_TARGET = 0x09,
     UNCONSCIOUS = 0x0A
 };
-}
+
+
+struct ActionResultDTO {
+    ClientOp::GameOperations opcode;
+    ActionResult status;
+
+    ActionResultDTO(const ClientOp::GameOperations opcode, const ActionResult& status):
+            opcode(opcode), status(status) {}
+};
 
 #endif  // __ACTION_RESULT_H__
