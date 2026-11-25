@@ -7,7 +7,7 @@
 ServerProtocol::ServerProtocol(Socket&& skt): SVYProtocol(std::move(skt)) {}
 
 
-uint16_t encode_position(float tiles) {
+uint16_t ServerProtocol::encode_position(float tiles) {
     const float scaled = std::round(tiles * POSITION_SCALE);
     const float clamped = std::clamp(scaled, 0.0f, 65535.0f);
     return static_cast<uint16_t>(clamped);
@@ -179,10 +179,10 @@ void ServerProtocol::send_slot(const SlotInfo& slot) {
     send_uint8_t(slot.amount);
 }
 
-void ServerProtocol::send_slots(const std::vector<SlotInfo>& slots) {
-    send_uint8_t(slots.size());
+void ServerProtocol::send_slots(const std::vector<SlotInfo>& all_slots) {
+    send_uint8_t(all_slots.size());
 
-    for (const auto& slot: slots) {
+    for (const auto& slot: all_slots) {
         send_slot(slot);
     }
 }
