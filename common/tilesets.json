@@ -171,13 +171,13 @@
       "rows": 4,
       "prefabs": [
         {"id": "picnic_table", "name": "Picnic table", "sourceTile": {"x": 0, "y": 0}, "sizeTiles": {"width": 2, "height": 2}},
-        {"id": "bench1_front", "name": "Bench1 front", "sourceTile": {"x": 2, "y": 0}, "sizeTiles": {"width": 2, "height": 2}},
-        {"id": "bench1_back", "name": "Bench1 back", "sourceTile": {"x": 4, "y": 0}, "sizeTiles": {"width": 2, "height": 2}},
-        {"id": "bench1_right", "name": "Bench1 right", "sourceTile": {"x": 6, "y": 0}, "sizeTiles": {"width": 2, "height": 2}},
+        {"id": "bench_1_front", "name": "Bench1 front", "sourceTile": {"x": 2, "y": 0}, "sizeTiles": {"width": 2, "height": 2}},
+        {"id": "bench_1_back", "name": "Bench1 back", "sourceTile": {"x": 4, "y": 0}, "sizeTiles": {"width": 2, "height": 2}},
+        {"id": "bench_1_right", "name": "Bench1 right", "sourceTile": {"x": 6, "y": 0}, "sizeTiles": {"width": 2, "height": 2}},
         {"id": "firewood_stack", "name": "Firewood stack", "sourceTile": {"x": 0, "y": 2}, "sizeTiles": {"width": 2, "height": 2}},
         {"id": "hay_bale_stack", "name": "Hay bale stack", "sourceTile": {"x": 2, "y": 2}, "sizeTiles": {"width": 2, "height": 2}},
         {"id": "well_1", "name": "Well1", "sourceTile": {"x": 4, "y": 2}, "sizeTiles": {"width": 2, "height": 2}},
-        {"id": "bench1_left", "name": "Bench1 left", "sourceTile": {"x": 6, "y": 2}, "sizeTiles": {"width": 2, "height": 2}},
+        {"id": "bench_1_left", "name": "Bench1 left", "sourceTile": {"x": 6, "y": 2}, "sizeTiles": {"width": 2, "height": 2}},
       ]
     },
     {
