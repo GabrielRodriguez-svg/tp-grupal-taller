@@ -77,3 +77,11 @@ void DayCycle::start_new_day() {
     ok.clear();
     in_bed.clear();
 }
+
+int DayCycle::tracked_count() const {
+    return static_cast<int>(players.size());
+}
+
+int DayCycle::ok_count() const {
+    return static_cast<int>(ok.size());
+}

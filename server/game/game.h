@@ -26,6 +26,7 @@
 #include "inventory/inventory.h"
 #include "map/game_map.h"
 #include "map/runtime/runtime_map.h"
+#include "day/day_cycle.h"
 
 #include "code_generator.h"
 #include "configuration.h"
@@ -53,6 +54,7 @@ private:
     CodeGenerator& code_generator;
     Configuration& configuration;
     World world;
+    DayCycle day_cycle;
 
 
     std::atomic<uint64_t> total_ticks{0};

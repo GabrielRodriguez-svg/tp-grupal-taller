@@ -51,3 +51,11 @@ TilePosition Player::get_tile_position() const {
 Wallet& Player::get_wallet() { return wallet; }
 
 const Wallet& Player::get_wallet() const { return wallet; }
+
+Vitals& Player::get_vitals() {
+    return vitals;
+}
+
+const Vitals& Player::get_vitals() const {
+    return vitals;
+}

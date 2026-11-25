@@ -27,31 +27,34 @@ private:
     Wallet wallet;
     Vitals vitals;
     Inventory inventory;
-
+    
     bool is_connected = false;  // por default cada jugador está desconectado
-
-
+    
 public:
     Player(Position&& position, Appearance&& appear, ZoneLocation&& location,
            const std::string& name, uint32_t wallet_amount, Inventory&& inventory);
-
+           
     Position next_position(const Direction& direction, uint32_t dt) const;
 
     void connect();
-
+    
     void disconnect();
-
+    
     bool connected() const;
-
+    
     void set_position(Position&& new_position);
 
     void change_zone(const TriggerTarget& target);
-
+    
     const Appearance& get_appearance() const;
-
+    
     const ZoneLocation& get_actual_location() const;
-
+    
     const Position& get_position() const;
+
+    Vitals& get_vitals();
+    
+    const Vitals& get_vitals() const;
 
     TilePosition get_tile_position() const;
 

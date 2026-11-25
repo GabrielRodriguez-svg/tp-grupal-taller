@@ -159,6 +159,8 @@ public:
 
 
     const Dimension& get_zone_dimensions(const ZoneType& zone) const;
+
+    void advance_day();
 };
 
 
