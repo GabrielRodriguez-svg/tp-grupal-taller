@@ -60,3 +60,7 @@ void ServerMessageSerializer::operator()(const GameCompletedDTO& _) {
 void ServerMessageSerializer::operator()(const ServerOp::MultiplayerCodeDTO& m) {
     protocol.send_multiplayer_code(m);
 }
+
+void ServerMessageSerializer::operator()(const ActionResultDTO& m) {
+    protocol.send_action_result(m);
+}

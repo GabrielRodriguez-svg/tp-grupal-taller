@@ -39,10 +39,8 @@ void Game::process_commands() {
 
     ClientMessage msg;
 
-    while (receiver->try_pop(cmnd)) {
-        if (cmnd) {
-            cmnd->execute();
-        }
+    while (receiver->try_pop(msg)) {
+        // read the message and process it
     }
 }
 
@@ -63,14 +61,14 @@ void Game::send_zone_info(const ZoneLocation& location, ClientQueue queue) {
     auto& zone_dimensions = world.get_zone_dimensions(location.zone);
     auto info_zone = ZoneInfoDTO(location.zone, location.subzone, zone_dimensions.get_width(),
                                  zone_dimensions.get_height(), std::move(layers));
-    queue->push(ServerOp::ServerMessage(std::move(info_zone)));
+    queue->push(ServerMessage(std::move(info_zone)));
 }
 
 void Game::send_zone_state(const ZoneLocation& location, ClientQueue queue) {
     auto&& info_run_tiles = world.get_runtime_zone(location.zone, location.subzone, minute_of_day);
     auto info_state = ZoneStateDTO(std::move(info_run_tiles));
 
-    queue->push(ServerOp::ServerMessage(std::move(info_state)));
+    queue->push(ServerMessage(std::move(info_state)));
 }
 
 void Game::send_first_join(const Player& player, ClientQueue queue) {

@@ -30,12 +30,14 @@
 #include "common/protocol/game/client_to_server/give_gift.h"
 #include "common/protocol/game/client_to_server/interact_entity.h"
 #include "common/protocol/game/client_to_server/interact_tile.h"
+#include "common/protocol/game/client_to_server/leave_game.h"
 #include "common/protocol/game/client_to_server/move.h"
 #include "common/protocol/game/client_to_server/multiplayer_code.h"
 #include "common/protocol/game/client_to_server/send_chat.h"
 #include "common/protocol/game/client_to_server/swap_slots.h"
 #include "common/protocol/game/client_to_server/use_item.h"
 #include "common/protocol/game/client_to_server/world_map.h"
+#include "common/protocol/game/server_to_client/action_result.h"
 #include "common/protocol/game/server_to_client/center_state.h"
 #include "common/protocol/game/server_to_client/chat_message.h"
 #include "common/protocol/game/server_to_client/chest_content.h"
@@ -151,6 +153,7 @@ public:
 
     ClientOp::MultiplayerCodeDTO recv_multiplayer_code_request();
 
+    LeaveGameDTO recv_leave_game_request();
 
     /* SERVER -> CLIENT */
 
@@ -209,6 +212,10 @@ public:
     void send_game_completed();
 
     void send_multiplayer_code(const ServerOp::MultiplayerCodeDTO& multiplayer_code);
+
+    /* ERROR */
+
+    void send_action_result(const ActionResultDTO& action_result);
 };
 
 #endif  // __SERVER_PROTOCOL_H__

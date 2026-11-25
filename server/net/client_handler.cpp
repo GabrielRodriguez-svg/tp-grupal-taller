@@ -1,10 +1,8 @@
 #include "client_handler.h"
 
-#include <stdexcept>
-
 ClientHandler::ClientHandler(Socket&& skt, MapCatalog& catalog, GamesMonitor& monitor):
         protocol(std::move(skt)),
-        client_queue(std::make_shared<Queue<ServerOp::ServerMessage>>()),
+        client_queue(std::make_shared<Queue<ServerMessage>>()),
         sender(protocol, client_queue),
         receiver(protocol, catalog, monitor, client_queue, sender) {}
 

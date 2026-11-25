@@ -5,7 +5,8 @@ Sender::Sender(ServerProtocol& protocol, ClientQueue client_queue):
 
 
 void Sender::run() {
-    MessageSerializer serializer(protocol);
+    ServerMessageSerializer serializer(protocol);
+
     while (should_keep_running()) {
         try {
             auto msg = client_queue->pop();       // bloqueado hasta que reciba estados
@@ -31,6 +32,7 @@ void Sender::close_client_queue() {
             client_queue->close();
         } catch (const ClosedQueue& cq) {}
 
+        // liberamos la queue
         client_queue.reset();
     }
 }
