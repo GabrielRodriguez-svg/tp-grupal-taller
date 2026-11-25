@@ -1,6 +1,5 @@
 #include "mainwindow.h"
 
-#include <algorithm>
 #include <QCursor>
 #include <QDir>
 #include <QFileDialog>
@@ -19,6 +18,7 @@
 #include <QTimer>
 #include <QVBoxLayout>
 #include <QWheelEvent>
+#include <algorithm>
 
 #include "assetbrowserscene.h"
 #include "globals.h"

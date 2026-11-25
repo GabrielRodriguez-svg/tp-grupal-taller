@@ -250,9 +250,8 @@ bool MapSerializer::loadMap(const QString& mapFilePath, const QVector<MapZoneSpe
         if (width < 1 || width > EditorConfig::MAP_WIDTH || height < 1 ||
             height > EditorConfig::MAP_HEIGHT) {
             cleanupLoadedZones(loadedZones);
-            errorMessage =
-                    QString("Las dimensiones de \"%1\" no son compatibles con el editor.")
-                            .arg(zoneFileName);
+            errorMessage = QString("Las dimensiones de \"%1\" no son compatibles con el editor.")
+                                   .arg(zoneFileName);
             return false;
         }
 

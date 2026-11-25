@@ -21,8 +21,8 @@ MainMenu::~MainMenu() { delete ui; }
 
 void MainMenu::onNewMapClicked() {
     bool ok = false;
-    const QString mapName = QInputDialog::getText(this, "Nuevo mapa", "Nombre del mapa:",
-                                                  QLineEdit::Normal, "Mi Mapa", &ok);
+    const QString mapName = QInputDialog::getText(
+            this, "Nuevo mapa", "Nombre del mapa:", QLineEdit::Normal, "Mi Mapa", &ok);
     if (!ok) {
         return;
     }
@@ -38,9 +38,8 @@ void MainMenu::onNewMapClicked() {
 }
 
 void MainMenu::onLoadMapClicked() {
-    const QString filePath =
-            QFileDialog::getOpenFileName(this, "Cargar mapa", QString(),
-                                         "Archivo de mapa (map.json);;Archivos JSON (*.json)");
+    const QString filePath = QFileDialog::getOpenFileName(
+            this, "Cargar mapa", QString(), "Archivo de mapa (map.json);;Archivos JSON (*.json)");
     if (filePath.isEmpty()) {
         return;
     }
