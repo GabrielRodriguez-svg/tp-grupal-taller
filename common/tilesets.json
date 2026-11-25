@@ -214,7 +214,7 @@
         {"id": "firewood_stack", "name": "Firewood stack", "sourceTile": {"x": 0, "y": 2}, "sizeTiles": {"width": 2, "height": 2}},
         {"id": "hay_bale_stack", "name": "Hay bale stack", "sourceTile": {"x": 2, "y": 2}, "sizeTiles": {"width": 2, "height": 2}},
         {"id": "well_1", "name": "Well1", "sourceTile": {"x": 4, "y": 2}, "sizeTiles": {"width": 2, "height": 2}},
-        {"id": "bench_1_left", "name": "Bench1 left", "sourceTile": {"x": 6, "y": 2}, "sizeTiles": {"width": 2, "height": 2}},
+        {"id": "bench_1_left", "name": "Bench1 left", "sourceTile": {"x": 6, "y": 2}, "sizeTiles": {"width": 2, "height": 2}}
       ]
     },
     {
@@ -401,7 +401,7 @@
       "prefabs": [
         {"id": "door_1", "name": "Door 1", "sourceTile": {"x": 0, "y": 0}, "sizeTiles": {"width": 2, "height": 3}},
         {"id": "door_2", "name": "Door 2", "sourceTile": {"x": 2, "y": 0}, "sizeTiles": {"width": 2, "height": 3}},
-        {"id": "door_3", "name": "Door 3", "sourceTile": {"x": 4, "y": 0}, "sizeTiles": {"width": 2, "height": 3}},
+        {"id": "door_3", "name": "Door 3", "sourceTile": {"x": 4, "y": 0}, "sizeTiles": {"width": 2, "height": 3}}
       ]
     },
     {
