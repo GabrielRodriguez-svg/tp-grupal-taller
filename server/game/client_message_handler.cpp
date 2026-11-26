@@ -2,7 +2,6 @@
 
 #include "game.h"
 
-
 void ClientMessageHandler::operator()(const MoveDTO& dto) { game.move(player_name, dto.direction); }
 
 void ClientMessageHandler::operator()(const UseItemDTO& dto) {

@@ -333,12 +333,19 @@ AddPlayerResult Game::add_player(const std::string& name, ClientQueue client_que
                                      get_random_wallet_amount(), std::move(default_inventory),
                                      Vitals(configuration.player_config.initial_health,
                                             configuration.player_config.initial_energy));
+            new_player.connect();  // lo conectamos, ya que se acaba de unir al juego
+
             send_first_join(new_player, client_queue);
             players.emplace(name, std::make_pair(client_queue, std::move(new_player)));
 
             // guardamos el entity en el map
             const auto& it = players.find(name);
             all_entities.emplace(entity_id, &it->second.second);
+
+            // avisamos a todos los jugadores que se unió uno nuevo
+            broadcast(ServerMessage(ChatMessageDTO(KindMessage::SYSTEM, "SERVER",
+                                                   name + " se ha unido al juego.")),
+                      [](const Player&) { return true; });
 
             return AddPlayerResult::OK;
         }
@@ -369,6 +376,11 @@ ReconnectPlayerResult Game::reconnect_player(const std::string& name, ClientQueu
 
             // se manda al entrar al juego, antes de las snapshots
             send_first_join(player, queue);
+
+            // avisamos a todos los jugadores que se unió uno nuevo
+            broadcast(ServerMessage(ChatMessageDTO(KindMessage::SYSTEM, "SERVER",
+                                                   name + " se ha unido al juego.")),
+                      [](const Player&) { return true; });
             return ReconnectPlayerResult::OK;
         }
     }
