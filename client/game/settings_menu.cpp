@@ -11,6 +11,8 @@ constexpr const char* FONT_PATH = ASSETS_DIR "/fonts/PixelifySans-Bold.ttf";
 constexpr const char* PANEL_PATH = ASSETS_DIR "/ui/panel.png";
 constexpr const char* BUTTON_PATH = ASSETS_DIR "/ui/button.png";
 constexpr const char* TITLE_FRAME_PATH = ASSETS_DIR "/ui/title_frame.png";
+constexpr const char* TOGGLE_ON_PATH = ASSETS_DIR "/ui/enabled_button.png";
+constexpr const char* TOGGLE_OFF_PATH = ASSETS_DIR "/ui/disabled_button.png";
 
 // colors
 constexpr SDL_Color DARK_BROWN = {107, 36, 16, 255};
@@ -20,7 +22,7 @@ constexpr int FONT_SIZE = 24;
 constexpr int PANEL_SLICE = 70;
 constexpr int PANEL_BORDER = 40;
 constexpr int PANEL_W = 460;
-constexpr int PANEL_H = 580;
+constexpr int PANEL_H = 630;
 constexpr int PANEL_X = (WINDOW_SIZE - PANEL_W) / 2;
 constexpr int PANEL_Y = (WINDOW_SIZE - PANEL_H) / 2;
 constexpr int TITLE_FONT_SIZE = 36;
@@ -42,12 +44,16 @@ constexpr uint8_t OVERLAY_ALPHA = 150;
 constexpr int BUTTON_FONT_SIZE = 24;
 constexpr int BUTTON_IMAGE_W = 544;
 constexpr int BUTTON_IMAGE_H = 200;
-constexpr int BUTTONS_Y = PANEL_Y + 295;
+constexpr int BUTTONS_Y = PANEL_Y + 345;
 constexpr int BUTTON_W = CONTENT_W;
 constexpr int BUTTON_H = 80;
 constexpr int BUTTON_X = PANEL_X + (PANEL_W - BUTTON_W) / 2;
 constexpr int BUTTON_SPACING = 0;
 constexpr int HOVER_WHITE = 50;
+
+// multijugador
+constexpr int MULTIPLAYER_ROW_Y = PANEL_Y + 290;
+constexpr int MULTIPLAYER_ROW_H = 40;
 
 struct ButtonSpec {
     const char* text;
@@ -55,7 +61,7 @@ struct ButtonSpec {
 };
 
 constexpr std::array<ButtonSpec, 3> BUTTON_SPECS = {{
-        {"CÓDIGO", SettingsMenu::Action::REQUEST_MULTIPLAYER_CODE},
+        {"VER CÓDIGO", SettingsMenu::Action::REQUEST_MULTIPLAYER_CODE},
         {"VOLVER AL JUEGO", SettingsMenu::Action::RESUME},
         {"SALIR", SettingsMenu::Action::LEAVE_GAME},
 }};
@@ -76,6 +82,11 @@ SettingsMenu::SettingsMenu(SDL2pp::Renderer& renderer, AudioPlayer& audio):
               SDL2pp::Rect(CONTENT_X, MUSIC_SLIDER_Y, CONTENT_W, SLIDER_H)),
         effects(renderer, body_text, "Efectos",
                 SDL2pp::Rect(CONTENT_X, EFFECTS_SLIDER_Y, CONTENT_W, SLIDER_H)),
+        toggle_on_image(renderer, TOGGLE_ON_PATH),
+        toggle_off_image(renderer, TOGGLE_OFF_PATH),
+        multiplayer(renderer, toggle_on_image, toggle_off_image,
+                    body_text.render("Multijugador", DARK_BROWN),
+                    SDL2pp::Rect(CONTENT_X, MULTIPLAYER_ROW_Y, CONTENT_W, MULTIPLAYER_ROW_H)),
         options(),
         opened(false),
         hand_cursor(SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_HAND), SDL_FreeCursor) {
@@ -87,6 +98,7 @@ SettingsMenu::SettingsMenu(SDL2pp::Renderer& renderer, AudioPlayer& audio):
                                  spec.action});
         y += BUTTON_H + BUTTON_SPACING;
     }
+    sync_code_button();
 }
 
 void SettingsMenu::open() {
@@ -148,6 +160,7 @@ void SettingsMenu::draw() {
 
     music.draw();
     effects.draw();
+    multiplayer.draw();
 
     for (Option& option: options) {
         option.button.draw();
@@ -157,9 +170,9 @@ void SettingsMenu::draw() {
 // private methods
 
 void SettingsMenu::update_hover(int x, int y) {
-    bool over_usable = music.contains(x, y) || effects.contains(x, y);
+    bool over_usable = music.contains(x, y) || effects.contains(x, y) || multiplayer.contains(x, y);
     for (Option& option: options) {
-        const bool over = option.button.contains(x, y);
+        const bool over = option.button.is_enabled() && option.button.contains(x, y);
         option.button.set_hovered(over);
         over_usable = over_usable || over;
     }
@@ -175,8 +188,14 @@ SettingsMenu::Action SettingsMenu::press(int x, int y) {
         audio.set_effects_volume(effects.percent());
         return Action::NONE;
     }
+    if (multiplayer.contains(x, y)) {
+        audio.play_click();
+        multiplayer.flip();
+        sync_code_button();
+        return Action::NONE;
+    }
     for (const Option& option: options) {
-        if (option.button.contains(x, y)) {
+        if (option.button.is_enabled() && option.button.contains(x, y)) {
             audio.play_click();
             return option.action;
         }
@@ -220,4 +239,12 @@ SDL2pp::Texture SettingsMenu::make_hover_image(SDL2pp::Renderer& renderer,
     }
 
     return SDL2pp::Texture(renderer, surface);
+}
+
+void SettingsMenu::sync_code_button() {
+    for (Option& option: options) {
+        if (option.action == Action::REQUEST_MULTIPLAYER_CODE) {
+            option.button.set_enabled(multiplayer.is_on());
+        }
+    }
 }

@@ -4,6 +4,7 @@
 
 namespace {
 constexpr int LABEL_MAX_WIDTH_PERCENT = 80;
+constexpr uint8_t DISABLED_MOD = 110;
 }  // namespace
 
 MenuButton::MenuButton(SDL2pp::Renderer& renderer, SDL2pp::Texture& image,
@@ -14,7 +15,8 @@ MenuButton::MenuButton(SDL2pp::Renderer& renderer, SDL2pp::Texture& image,
         hover_image(hover_image),
         label(std::move(label)),
         bounds(bounds),
-        hovered(false) {}
+        hovered(false),
+        enabled(true) {}
 
 bool MenuButton::contains(int x, int y) const {
     return x >= bounds.x && x < bounds.x + bounds.w && y >= bounds.y && y < bounds.y + bounds.h;
@@ -23,6 +25,11 @@ bool MenuButton::contains(int x, int y) const {
 void MenuButton::set_hovered(bool is_hovered) { hovered = is_hovered; }
 
 void MenuButton::draw() {
+    if (!enabled) {
+        image.SetColorMod(DISABLED_MOD, DISABLED_MOD, DISABLED_MOD);
+        label.SetColorMod(DISABLED_MOD, DISABLED_MOD, DISABLED_MOD);
+    }
+
     renderer.Copy(hovered ? hover_image : image, SDL2pp::NullOpt, bounds);
 
     int label_w = label.GetWidth();
@@ -36,4 +43,13 @@ void MenuButton::draw() {
     renderer.Copy(label, SDL2pp::NullOpt,
                   SDL2pp::Rect(bounds.x + (bounds.w - label_w) / 2,
                                bounds.y + (bounds.h - label_h) / 2, label_w, label_h));
+
+    if (!enabled) {
+        image.SetColorMod(255, 255, 255);
+        label.SetColorMod(255, 255, 255);
+    }
 }
+
+void MenuButton::set_enabled(bool is_enabled) { enabled = is_enabled; }
+
+bool MenuButton::is_enabled() const { return enabled; }

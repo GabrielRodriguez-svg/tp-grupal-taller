@@ -13,6 +13,7 @@
 #include "game/ui/menu_button.h"
 #include "game/ui/slider.h"
 #include "game/ui/text_renderer.h"
+#include "game/ui/toggle.h"
 
 /*
     Menú de configuración que se abre sobre la partida: contiene los componentes requeridos por el
@@ -42,6 +43,9 @@ private:
     SDL2pp::Texture title;
     Slider music;
     Slider effects;
+    SDL2pp::Texture toggle_on_image;
+    SDL2pp::Texture toggle_off_image;
+    Toggle multiplayer;
     std::vector<Option> options;
     bool opened;
     CursorPtr hand_cursor;
@@ -51,6 +55,7 @@ private:
     void release();
     void drag_to(int x);
     static SDL2pp::Texture make_hover_image(SDL2pp::Renderer& renderer, const std::string& path);
+    void sync_code_button();
 
 public:
     SettingsMenu(SDL2pp::Renderer& renderer, AudioPlayer& audio);

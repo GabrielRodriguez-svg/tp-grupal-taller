@@ -15,6 +15,7 @@ private:
     SDL2pp::Texture label;
     SDL2pp::Rect bounds;
     bool hovered;
+    bool enabled;
 
 public:
     MenuButton(SDL2pp::Renderer& renderer, SDL2pp::Texture& image, SDL2pp::Texture& hover_image,
@@ -23,6 +24,8 @@ public:
     bool contains(int x, int y) const;
     void set_hovered(bool is_hovered);
     void draw();
+    void set_enabled(bool is_enabled);
+    bool is_enabled() const;
 };
 
 #endif  // CLIENT_GAME_UI_MENU_BUTTON_H_
