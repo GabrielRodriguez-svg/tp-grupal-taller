@@ -19,20 +19,68 @@
 
 class ClientProtocol: public SVYProtocol {
 private:
+    static constexpr float POSITION_SCALE = 16.0f;
+    /*
+
+        LOBBY OPERATIONS
+
+    */
     void send_operation(LobbyOperation operation);
-    void send_operation(const ClientOp::GameOperations& operation);
     void send_color(const Color& color);
     void send_appearance(const AppearanceDTO& appearance);
     LobbyStatus recv_status();
+
+    /*
+
+        GAME OPERATIONS
+
+    */
+    void send_operation(const ClientOp::GameOperations& operation);
+    float recv_position();
+    SlotInfo recv_slot();
+    std::vector<SlotInfo> recv_slots();
+    AppearanceDTO recv_appearance();
+    EntityAddedDTO recv_entity_added();
+    SnapshotDTO recv_snapshot();
+    ChestContentDTO recv_chest_content();
+    GiftOfferDTO recv_gift_offer();
     ZoneInfoDTO recv_zone_info();
+    std::vector<TileRuntimeInfo> recv_tiles();
     ZoneStateDTO recv_zone_state();
+    ClockDTO recv_clock();
+    SelfStatsDTO recv_self_stats();
+    EntityRemovedDTO recv_entity_removed();
+    DayOkProgressDTO recv_day_ok_progress();
+    ServerOp::MultiplayerCodeDTO recv_multiplayer_code();
+    ActionResultDTO recv_action_result();
+    CenterStateDTO recv_center_state();
+    ChatMessageDTO recv_chat_message();
+    GiftResultDTO recv_gift_result();
     void write_request(const MoveDTO& move);
+    void write_request(const UseItemDTO& use);
+    void write_request(const InteractTileDTO& interact);
+    void write_request(const InteractEntityDTO& interact);
+    void write_request(const SwapSlotsDTO& swap);
+    void write_request(const ChestTransferDTO& transfer);
+    void write_request(const SendChatDTO& chat);
+    void write_request(const GiveGiftDTO& gift);
+    void write_request(const AnswerGiftDTO& answer);
+    void write_request(const DayOkDTO& day_ok);
+    void write_request(const DonateItemDTO& donation);
+    void write_request(const DonateCoinsDTO& donation);
+    void write_request(const ClientOp::WorldMapDTO& map);
     void write_request(const ClientOp::MultiplayerCodeDTO& code);
+    void write_request(const LeaveGameDTO& leave);
+    void write_request(const std::monostate& empty);
 
 public:
     explicit ClientProtocol(Socket&& skt);
 
-    // lobby operations
+    /*
+
+        LOBBY OPERATIONS
+
+    */
     std::vector<GameInfo> list_games();
     std::vector<MapInfo> list_maps();
     LobbyStatus create_game(const CreateRequestDTO& request, GameID& game_id);
@@ -40,9 +88,13 @@ public:
     LobbyStatus resume_game(const ResumeRequestDTO& request);
     LobbyStatus check_code(const std::string& code);
 
-    // game operations
+    /*
+
+        GAME OPERATIONS
+
+    */
     void send_request(const ClientRequest& request);
-    ServerOp::ServerMessage recv_message();
+    ServerMessage recv_message();
 };
 
 #endif  // CLIENT_PROTOCOL_H_

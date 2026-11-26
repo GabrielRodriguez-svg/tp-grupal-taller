@@ -95,8 +95,8 @@ void Game::handle_menu_action(SettingsMenu::Action action) {
             running = false;
             break;
         case SettingsMenu::Action::REQUEST_MULTIPLAYER_CODE:
-            // TODO(server): connection.send_request(REQUEST_MULTIPLAYER_CODE) y mostrar
-            // el código que responda el servidor (MULTIPLAYER_CODE).
+            connection.send_request(ClientOp::MultiplayerCodeDTO{});
+            // TODO(server): mostrar el code cuando llegue MULTIPLAYER_CODE.
             break;
         case SettingsMenu::Action::NONE:
             break;
@@ -117,7 +117,7 @@ void Game::on_direction_changed() {
 }
 
 void Game::receive_messages() {
-    while (std::optional<ServerOp::ServerMessage> message = connection.recv_message()) {
+    while (std::optional<ServerMessage> message = connection.recv_message()) {
         state.apply(*message);
     }
 }

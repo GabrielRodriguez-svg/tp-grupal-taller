@@ -12,10 +12,10 @@
 class Receiver: public Thread {
 private:
     ClientProtocol& protocol;
-    Queue<ServerOp::ServerMessage>& queue;
+    Queue<ServerMessage>& queue;
 
 public:
-    Receiver(ClientProtocol& protocol, Queue<ServerOp::ServerMessage>& queue);
+    Receiver(ClientProtocol& protocol, Queue<ServerMessage>& queue);
 
     void run() override;
 

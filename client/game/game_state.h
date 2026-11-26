@@ -1,43 +1,67 @@
 #ifndef CLIENT_GAME_STATE_H_
 #define CLIENT_GAME_STATE_H_
 
+#include <cstdint>
 #include <optional>
+#include <string>
+#include <unordered_map>
 
 #include "common/protocol/game/server_to_client/server_msg.h"
 #include "game/player_status.h"
 #include "game/zone_renderer.h"
 
 /*
-    Lo que el cliente sabe del mundo según el servidor. Se actualiza aplicando cada mensaje
-    recibido; el juego solo lo consulta para dibujar.
+    Lo que el cliente sabe del mundo según el servidor: la zona, las entidades con su posición y
+    el estado del jugador local. Se actualiza aplicando cada mensaje recibido; el juego solo lo
+    consulta para dibujar.
 */
 class GameState {
 private:
     static constexpr int BODY_HALF_SIZE = ZoneRenderer::TILE_SIZE / 6;
 
     std::optional<ZoneRenderer> current_zone;
-    // TODO(server): provisorio, la posición real vendrá de ENTITY_ADDED y SNAPSHOT.
+    std::unordered_map<EntityID, AllEntityInfo> entities;
+    std::optional<EntityID> own_id;
+    // TODO(server): posición local, solo se usa hasta que el servidor informe al jugador propio.
     int player_pos_x;
     int player_pos_y;
     int feet_offset_y;
     PlayerStatus player_status;
+    std::optional<std::string> code;
 
+    // Mensajes que el cliente todavía no usa: se ignoran hasta que haya algo que mostrar.
+    template <typename T>
+    void handle(const T&) {}
+    void handle(const WelcomeDTO& welcome);
     void handle(const ZoneInfoDTO& info);
     void handle(const ZoneStateDTO& state);
+    void handle(const EntityAddedDTO& added);
+    void handle(const EntityRemovedDTO& removed);
+    void handle(const SnapshotDTO& snapshot);
+    void handle(const ClockDTO& clock);
+    void handle(const SelfStatsDTO& stats);
+    void handle(const DayStartedDTO& started);
+    void handle(const ServerOp::MultiplayerCodeDTO& code_message);
     void set_clock(uint16_t day, uint16_t minutes);
     void set_stats(uint16_t health, uint16_t max_health, uint16_t energy, uint16_t max_energy,
                    uint32_t coins);
+    const AllEntityInfo* own_entity() const;
     bool is_free(int center_x, int center_y) const;
 
 public:
     explicit GameState(int feet_offset);
 
-    void apply(const ServerOp::ServerMessage& message);
+    static int to_pixels(float tiles);
+
+    void apply(const ServerMessage& message);
     void move_player(int dx, int dy);
     const std::optional<ZoneRenderer>& zone() const;
+    const std::unordered_map<EntityID, AllEntityInfo>& all_entities() const;
+    std::optional<EntityID> player_id() const;
     int player_x() const;
     int player_y() const;
     const PlayerStatus& status() const;
+    const std::optional<std::string>& multiplayer_code() const;
     void select_slot(int slot);
 };
 

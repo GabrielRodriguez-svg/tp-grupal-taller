@@ -1,20 +1,28 @@
 #include "game/game_state.h"
 
+#include <cmath>
 #include <variant>
 
 GameState::GameState(int feet_offset):
         current_zone(),
+        entities(),
+        own_id(),
         player_pos_x(0),
         player_pos_y(0),
         feet_offset_y(feet_offset),
-        player_status() {}
+        player_status(),
+        code() {}
 
-void GameState::apply(const ServerOp::ServerMessage& message) {
+int GameState::to_pixels(float tiles) {
+    return static_cast<int>(std::lround(tiles * ZoneRenderer::TILE_SIZE));
+}
+
+void GameState::apply(const ServerMessage& message) {
     std::visit([this](const auto& content) { handle(content); }, message.message);
 }
 
 void GameState::move_player(int dx, int dy) {
-    if (!current_zone) {
+    if (!current_zone || own_entity()) {
         return;
     }
 
@@ -28,11 +36,25 @@ void GameState::move_player(int dx, int dy) {
 
 const std::optional<ZoneRenderer>& GameState::zone() const { return current_zone; }
 
-int GameState::player_x() const { return player_pos_x; }
+const std::unordered_map<EntityID, AllEntityInfo>& GameState::all_entities() const {
+    return entities;
+}
 
-int GameState::player_y() const { return player_pos_y; }
+std::optional<EntityID> GameState::player_id() const { return own_id; }
+
+int GameState::player_x() const {
+    const AllEntityInfo* own = own_entity();
+    return own ? to_pixels(own->x_position) : player_pos_x;
+}
+
+int GameState::player_y() const {
+    const AllEntityInfo* own = own_entity();
+    return own ? to_pixels(own->y_position) : player_pos_y;
+}
 
 const PlayerStatus& GameState::status() const { return player_status; }
+
+const std::optional<std::string>& GameState::multiplayer_code() const { return code; }
 
 void GameState::select_slot(int slot) {
     if (slot < 0 || slot >= PlayerStatus::SLOT_COUNT) {
@@ -43,15 +65,51 @@ void GameState::select_slot(int slot) {
 
 // private methods
 
+void GameState::handle(const WelcomeDTO& welcome) { own_id = welcome.entity; }
+
 void GameState::handle(const ZoneInfoDTO& info) {
     current_zone.emplace(info);
-    // TODO(server): la posición inicial vendrá de ENTITY_ADDED; por ahora, el centro de la zona.
+    entities.clear();  // las entidades de la zona anterior ya no existen; own_id se conserva
     player_pos_x = current_zone->pixel_width() / 2;
     player_pos_y = current_zone->pixel_height() / 2;
 }
 
 void GameState::handle(const ZoneStateDTO&) {
     // TODO(server): plantas, decoraciones y cofres se dibujan cuando haya sprites.
+}
+
+void GameState::handle(const EntityAddedDTO& added) {
+    entities.insert_or_assign(added.entity_info.entity, added.entity_info);
+}
+
+void GameState::handle(const EntityRemovedDTO& removed) { entities.erase(removed.entity); }
+
+void GameState::handle(const SnapshotDTO& snapshot) {
+    for (const BaseEntityInfo& update: snapshot.entities) {
+        const auto found = entities.find(update.entity);
+        if (found == entities.end()) {
+            continue;
+        }
+        AllEntityInfo& entity = found->second;
+        entity.x_position = update.x_position;
+        entity.y_position = update.y_position;
+        entity.direction = update.direction;
+        entity.state = update.state;
+        entity.flags = update.flags;
+    }
+}
+
+void GameState::handle(const ClockDTO& clock) { set_clock(clock.day, clock.minutes); }
+
+void GameState::handle(const SelfStatsDTO& stats) {
+    set_stats(stats.actual_health, stats.max_health, stats.actual_energy, stats.max_energy,
+              stats.actual_coins);
+}
+
+void GameState::handle(const DayStartedDTO& started) { set_clock(started.day, 0); }
+
+void GameState::handle(const ServerOp::MultiplayerCodeDTO& code_message) {
+    code = code_message.code;
 }
 
 void GameState::set_clock(uint16_t day, uint16_t minutes) {
@@ -66,6 +124,14 @@ void GameState::set_stats(uint16_t health, uint16_t max_health, uint16_t energy,
     player_status.energy = energy;
     player_status.max_energy = max_energy;
     player_status.coins = coins;
+}
+
+const AllEntityInfo* GameState::own_entity() const {
+    if (!own_id) {
+        return nullptr;
+    }
+    const auto found = entities.find(*own_id);
+    return found == entities.end() ? nullptr : &found->second;
 }
 
 bool GameState::is_free(int center_x, int center_y) const {

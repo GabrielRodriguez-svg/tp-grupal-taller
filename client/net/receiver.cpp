@@ -3,7 +3,7 @@
 #include <exception>
 #include <iostream>
 
-Receiver::Receiver(ClientProtocol& protocol, Queue<ServerOp::ServerMessage>& queue):
+Receiver::Receiver(ClientProtocol& protocol, Queue<ServerMessage>& queue):
         protocol(protocol), queue(queue) {}
 
 void Receiver::run() {

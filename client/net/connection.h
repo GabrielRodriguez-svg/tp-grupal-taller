@@ -19,7 +19,7 @@
 */
 class Connection {
 private:
-    Queue<ServerOp::ServerMessage> message_queue;
+    Queue<ServerMessage> message_queue;
     Queue<ClientRequest> request_queue;
     ClientProtocol protocol;
     Receiver receiver;
@@ -41,7 +41,7 @@ public:
     LobbyStatus join_game(const JoinRequestDTO& request, GameID& game_id);
     LobbyStatus check_code(const std::string& code);
     void send_request(const ClientRequest& request);
-    std::optional<ServerOp::ServerMessage> recv_message();
+    std::optional<ServerMessage> recv_message();
 
     Connection(const Connection&) = delete;
     Connection& operator=(const Connection&) = delete;

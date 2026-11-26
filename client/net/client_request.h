@@ -1,11 +1,12 @@
-#ifndef CLIENT_CLIENT_REQUEST_H_
-#define CLIENT_CLIENT_REQUEST_H_
+#ifndef CLIENT_REQUEST_H_
+#define CLIENT_REQUEST_H_
 
-#include <variant>
+#include "common/protocol/game/client_to_server/client_msg.h"
 
-#include "common/protocol/game/client_to_server/move.h"
-#include "common/protocol/game/client_to_server/multiplayer_code.h"
+/*
+    Lo que el cliente le pide al servidor durante la partida. Reutiliza la variante del protocolo
+    para que el cliente y el servidor hablen exactamente los mismos tipos.
+*/
+using ClientRequest = ClientVariant;
 
-using ClientRequest = std::variant<MoveDTO, ClientOp::MultiplayerCodeDTO>;
-
-#endif  // CLIENT_CLIENT_REQUEST_H_
+#endif  // CLIENT_REQUEST_H_
