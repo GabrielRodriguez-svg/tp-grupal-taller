@@ -29,6 +29,8 @@ private:
     int feet_offset_y;
     PlayerStatus player_status;
     std::optional<std::string> code;
+    std::optional<DayEndedReason> day_end_reason;
+    DayOkProgressDTO day_progress{0, 0};
 
     // Mensajes que el cliente todavía no usa: se ignoran hasta que haya algo que mostrar.
     template <typename T>
@@ -44,6 +46,8 @@ private:
     void handle(const DayStartedDTO& started);
     void handle(const ServerOp::MultiplayerCodeDTO& code_message);
     void handle(const InventoryDTO& inventory);
+    void handle(const DayEndedDTO& ended);
+    void handle(const DayOkProgressDTO& progress);
     void set_clock(uint16_t day, uint16_t minutes);
     void set_stats(uint16_t health, uint16_t max_health, uint16_t energy, uint16_t max_energy,
                    uint32_t coins);
@@ -66,6 +70,8 @@ public:
     const PlayerStatus& status() const;
     const std::optional<std::string>& multiplayer_code() const;
     void select_slot(int slot);
+    const std::optional<DayEndedReason>& day_ended() const;
+    const DayOkProgressDTO& day_ok_progress() const;
 };
 
 #endif  // CLIENT_GAME_STATE_H_

@@ -7,6 +7,7 @@
 #include "audio/audio_player.h"
 #include "game/animated_character.h"
 #include "game/camera.h"
+#include "game/day_end_overlay.h"
 #include "game/frame_limiter.h"
 #include "game/game_state.h"
 #include "game/movement_input.h"
@@ -30,6 +31,7 @@ private:
     AnimatedCharacter character;
     RemotePlayers remote_players;
     SettingsMenu menu;
+    DayEndOverlay day_end;
     MovementInput movement;
     FrameLimiter frame_limiter;
     Connection& connection;
@@ -46,6 +48,7 @@ private:
     void update();
     void draw();
     void select_slot_from_key(SDL_Keycode key);
+    void sync_day_end();
 
 public:
     Game(const CharacterRenderer& character_renderer, const Appearance& appearance,

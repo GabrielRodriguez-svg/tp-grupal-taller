@@ -5,6 +5,7 @@
 namespace {
 constexpr int LABEL_MAX_WIDTH_PERCENT = 80;
 constexpr uint8_t DISABLED_MOD = 110;
+constexpr int HOVER_WHITE = 50;
 }  // namespace
 
 MenuButton::MenuButton(SDL2pp::Renderer& renderer, SDL2pp::Texture& image,
@@ -49,3 +50,26 @@ void MenuButton::draw() {
         label.SetColorMod(255, 255, 255);
     }
 }
+
+SDL2pp::Texture MenuButton::make_hover_image(SDL2pp::Renderer& renderer, const std::string& path) {
+    SDL2pp::Surface loaded(path);
+    SDL2pp::Surface surface(SDL_ConvertSurfaceFormat(loaded.Get(), SDL_PIXELFORMAT_RGBA32, 0));
+
+    uint8_t* pixels = static_cast<uint8_t*>(surface.Get()->pixels);
+    const int pitch = surface.Get()->pitch;
+    for (int y = 0; y < surface.Get()->h; ++y) {
+        for (int x = 0; x < surface.Get()->w; ++x) {
+            uint8_t* pixel = pixels + y * pitch + x * 4;
+            if (pixel[3] == 0) {
+                continue;
+            }
+            for (int channel = 0; channel < 3; ++channel) {
+                pixel[channel] = (pixel[channel] * (255 - HOVER_WHITE) + 255 * HOVER_WHITE) / 255;
+            }
+        }
+    }
+
+    return SDL2pp::Texture(renderer, surface);
+}
+
+void MenuButton::set_enabled(bool is_enabled) { enabled = is_enabled; }

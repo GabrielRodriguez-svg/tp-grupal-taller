@@ -58,7 +58,6 @@ private:
     Action press(int x, int y);
     void release();
     void drag_to(int x);
-    static SDL2pp::Texture make_hover_image(SDL2pp::Renderer& renderer, const std::string& path);
     void draw_framed(SDL2pp::Texture& text, int y);
 
 public:

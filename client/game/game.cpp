@@ -20,12 +20,16 @@ Game::Game(const CharacterRenderer& character_renderer, const Appearance& appear
         character(renderer, character_renderer.render_sheet(appearance)),
         remote_players(renderer, character_renderer),
         menu(renderer, audio),
+        day_end(renderer, audio),
         movement(),
         frame_limiter(),
         connection(server_connection),
         state(CharacterRenderer::HEIGHT * CHARACTER_SCALE / 2 - FEET_MARGIN),
         camera(WINDOW_SIZE, WINDOW_SIZE),
-        running(true) {}
+        running(true) {
+    state.apply(ServerMessage{DayEndedDTO(DayEndedReason::CLOCK_ENDED)});
+    state.apply(ServerMessage{DayOkProgressDTO(1, 3)});
+}
 
 void Game::run() {
     while (running) {
@@ -45,6 +49,10 @@ void Game::handle_events() {
     while (SDL_PollEvent(&event)) {
         if (event.type == SDL_QUIT) {
             running = false;
+        } else if (day_end.is_open()) {
+            if (day_end.handle_event(event)) {
+                connection.send_request(DayOkDTO{});
+            }
         } else if (menu.is_open()) {
             handle_menu_action(menu.handle_event(event));
         } else {
@@ -124,6 +132,7 @@ void Game::receive_messages() {
     if (const auto& code = state.multiplayer_code()) {
         menu.set_code(*code);
     }
+    sync_day_end();
 }
 
 void Game::update() {
@@ -166,6 +175,10 @@ void Game::draw() {
         menu.draw();
     }
 
+    if (day_end.is_open()) {
+        day_end.draw();
+    }
+
     renderer.Present();
 }
 
@@ -174,5 +187,21 @@ void Game::select_slot_from_key(SDL_Keycode key) {
         state.select_slot(key - SDLK_1);
     } else if (key == SDLK_0) {
         state.select_slot(PlayerStatus::SLOT_COUNT - 1);
+    }
+}
+
+void Game::sync_day_end() {
+    const auto& ended = state.day_ended();
+    if (ended && !day_end.is_open()) {
+        menu.close();
+        if (movement.release_all()) {
+            on_direction_changed();
+        }
+        day_end.open(*ended);
+    } else if (!ended && day_end.is_open()) {
+        day_end.close();
+    }
+    if (day_end.is_open()) {
+        day_end.set_progress(state.day_ok_progress().confirmed, state.day_ok_progress().total);
     }
 }

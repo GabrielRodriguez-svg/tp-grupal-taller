@@ -65,6 +65,10 @@ void GameState::select_slot(int slot) {
     player_status.selected_slot = slot;
 }
 
+const std::optional<DayEndedReason>& GameState::day_ended() const { return day_end_reason; }
+
+const DayOkProgressDTO& GameState::day_ok_progress() const { return day_progress; }
+
 // private methods
 
 void GameState::handle(const WelcomeDTO& welcome) { own_id = welcome.entity; }
@@ -108,7 +112,10 @@ void GameState::handle(const SelfStatsDTO& stats) {
               stats.actual_coins);
 }
 
-void GameState::handle(const DayStartedDTO& started) { set_clock(started.day, 0); }
+void GameState::handle(const DayStartedDTO& started) {
+    set_clock(started.day, 0);
+    day_end_reason.reset();
+}
 
 void GameState::handle(const ServerOp::MultiplayerCodeDTO& code_message) {
     code = code_message.code;
@@ -121,6 +128,13 @@ void GameState::handle(const InventoryDTO& inventory) {
                 i < all_slots.size() ? to_hotbar_slot(all_slots[i]) : PlayerStatus::Slot{};
     }
 }
+
+void GameState::handle(const DayEndedDTO& ended) {
+    day_end_reason = ended.reason;
+    day_progress = DayOkProgressDTO{0, 0};
+}
+
+void GameState::handle(const DayOkProgressDTO& progress) { day_progress = progress; }
 
 void GameState::set_clock(uint16_t day, uint16_t minutes) {
     player_status.day = day;

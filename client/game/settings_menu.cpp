@@ -50,7 +50,6 @@ constexpr int BUTTON_W = CONTENT_W;
 constexpr int BUTTON_H = 80;
 constexpr int BUTTON_X = PANEL_X + (PANEL_W - BUTTON_W) / 2;
 constexpr int BUTTON_SPACING = 0;
-constexpr int HOVER_WHITE = 50;
 
 // multijugador
 constexpr int MULTIPLAYER_ROW_Y = PANEL_Y + 285;
@@ -78,7 +77,7 @@ SettingsMenu::SettingsMenu(SDL2pp::Renderer& renderer, AudioPlayer& audio):
         button_text(renderer, FONT_PATH, BUTTON_FONT_SIZE),
         panel(renderer, PANEL_PATH, PANEL_SLICE, PANEL_BORDER),
         button_image(renderer, BUTTON_PATH),
-        button_hover_image(make_hover_image(renderer, BUTTON_PATH)),
+        button_hover_image(MenuButton::make_hover_image(renderer, BUTTON_PATH)),
         title_frame(renderer, TITLE_FRAME_PATH, TITLE_FRAME_SLICE, TITLE_FRAME_BORDER),
         title(title_text.render("CONFIGURACIÓN", DARK_BROWN)),
         music(renderer, body_text, "Música",
@@ -229,28 +228,6 @@ void SettingsMenu::drag_to(int x) {
     if (effects.drag_to(x)) {
         audio.set_effects_volume(effects.percent());
     }
-}
-
-SDL2pp::Texture SettingsMenu::make_hover_image(SDL2pp::Renderer& renderer,
-                                               const std::string& path) {
-    SDL2pp::Surface loaded(path);
-    SDL2pp::Surface surface(SDL_ConvertSurfaceFormat(loaded.Get(), SDL_PIXELFORMAT_RGBA32, 0));
-
-    uint8_t* pixels = static_cast<uint8_t*>(surface.Get()->pixels);
-    const int pitch = surface.Get()->pitch;
-    for (int y = 0; y < surface.Get()->h; ++y) {
-        for (int x = 0; x < surface.Get()->w; ++x) {
-            uint8_t* pixel = pixels + y * pitch + x * 4;
-            if (pixel[3] == 0) {
-                continue;
-            }
-            for (int channel = 0; channel < 3; ++channel) {
-                pixel[channel] = (pixel[channel] * (255 - HOVER_WHITE) + 255 * HOVER_WHITE) / 255;
-            }
-        }
-    }
-
-    return SDL2pp::Texture(renderer, surface);
 }
 
 void SettingsMenu::draw_framed(SDL2pp::Texture& text, int y) {

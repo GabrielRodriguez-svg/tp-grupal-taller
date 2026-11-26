@@ -1,6 +1,8 @@
 #ifndef CLIENT_GAME_UI_MENU_BUTTON_H_
 #define CLIENT_GAME_UI_MENU_BUTTON_H_
 
+#include <string>
+
 #include <SDL2pp/SDL2pp.hh>
 
 /*
@@ -24,6 +26,8 @@ public:
     bool contains(int x, int y) const;
     void set_hovered(bool is_hovered);
     void draw();
+    static SDL2pp::Texture make_hover_image(SDL2pp::Renderer& renderer, const std::string& path);
+    void set_enabled(bool is_enabled);
 };
 
 #endif  // CLIENT_GAME_UI_MENU_BUTTON_H_
