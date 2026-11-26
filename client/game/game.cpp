@@ -14,8 +14,8 @@ constexpr int FEET_MARGIN = 12;
 
 Game::Game(const CharacterRenderer& character_renderer, const Appearance& appearance,
            const std::string& player_name, AudioPlayer& audio, Connection& server_connection):
-        window("Stardew Valley", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, WINDOW_SIZE,
-               WINDOW_SIZE, SDL_WINDOW_SHOWN),
+        window("Stardew Valley", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, WINDOW_WIDTH,
+               WINDOW_HEIGHT, SDL_WINDOW_SHOWN),
         renderer(window, -1, SDL_RENDERER_ACCELERATED),
         hud(renderer),
         loader(renderer),
@@ -30,8 +30,11 @@ Game::Game(const CharacterRenderer& character_renderer, const Appearance& appear
         frame_limiter(),
         connection(server_connection),
         state(CharacterRenderer::HEIGHT * CHARACTER_SCALE / 2 - FEET_MARGIN),
-        camera(WINDOW_SIZE, WINDOW_SIZE),
-        running(true) {}
+        camera(WINDOW_WIDTH, WINDOW_HEIGHT),
+        running(true) {
+    renderer.SetLogicalSize(WINDOW_WIDTH, WINDOW_HEIGHT);
+    menu.set_code("ABC123");
+}
 
 void Game::run() {
     while (running) {
@@ -51,6 +54,9 @@ void Game::handle_events() {
     while (SDL_PollEvent(&event)) {
         if (event.type == SDL_QUIT) {
             running = false;
+        } else if (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_F11 &&
+                   event.key.repeat == 0) {
+            toggle_fullscreen();
         } else if (day_end.is_open()) {
             if (day_end.handle_event(event)) {
                 connection.send_request(DayOkDTO{});
@@ -210,4 +216,9 @@ void Game::sync_day_end() {
     if (day_end.is_open()) {
         day_end.set_progress(state.day_ok_progress().confirmed, state.day_ok_progress().total);
     }
+}
+
+void Game::toggle_fullscreen() {
+    const bool is_fullscreen = (window.GetFlags() & SDL_WINDOW_FULLSCREEN_DESKTOP) != 0;
+    window.SetFullscreen(is_fullscreen ? 0 : SDL_WINDOW_FULLSCREEN_DESKTOP);
 }

@@ -37,7 +37,7 @@ constexpr int PANEL_BORDER = 14;
 // hora y monedas
 constexpr int INFO_W = 220;
 constexpr int INFO_H = 86;
-constexpr int INFO_X = WINDOW_SIZE - INFO_W - MARGIN;
+constexpr int INFO_X = WINDOW_WIDTH - INFO_W - MARGIN;
 constexpr int INFO_Y = MARGIN;
 constexpr int INFO_FIRST_LINE_Y = INFO_Y + 18;
 constexpr int INFO_LINE_HEIGHT = 28;
@@ -47,7 +47,7 @@ constexpr int ENERGY_W = 28;
 constexpr int ENERGY_H = 160;
 constexpr int ENERGY_BORDER = 4;
 constexpr int ENERGY_X = MARGIN;
-constexpr int ENERGY_Y = WINDOW_SIZE - ENERGY_H - MARGIN;
+constexpr int ENERGY_Y = WINDOW_HEIGHT - ENERGY_H - MARGIN;
 
 // barra de objetos
 constexpr int ICON_MAX_SIZE = 36;
@@ -56,8 +56,8 @@ constexpr int SLOT_GAP = 4;
 constexpr int HOTBAR_PADDING = 12;
 constexpr int HOTBAR_W =
         PlayerStatus::SLOT_COUNT * SLOT_SIZE + (PlayerStatus::SLOT_COUNT - 1) * SLOT_GAP;
-constexpr int HOTBAR_X = (WINDOW_SIZE - HOTBAR_W) / 2;
-constexpr int HOTBAR_Y = WINDOW_SIZE - SLOT_SIZE - MARGIN - HOTBAR_PADDING;
+constexpr int HOTBAR_X = (WINDOW_WIDTH - HOTBAR_W) / 2;
+constexpr int HOTBAR_Y = WINDOW_HEIGHT - SLOT_SIZE - MARGIN - HOTBAR_PADDING;
 constexpr int ICON_SCALE = 2;
 constexpr int ICON_OFFSET = 3;
 constexpr int SLOT_NUMBER_FONT_SIZE = 14;

@@ -25,8 +25,8 @@ constexpr int PANEL_SLICE = 70;
 constexpr int PANEL_BORDER = 40;
 constexpr int PANEL_W = 460;
 constexpr int PANEL_H = 300;
-constexpr int PANEL_X = (WINDOW_SIZE - PANEL_W) / 2;
-constexpr int PANEL_Y = (WINDOW_SIZE - PANEL_H) / 2;
+constexpr int PANEL_X = (WINDOW_WIDTH - PANEL_W) / 2;
+constexpr int PANEL_Y = (WINDOW_HEIGHT - PANEL_H) / 2;
 constexpr int TITLE_Y = PANEL_Y + 45;
 constexpr int PROGRESS_Y = PANEL_Y + 135;
 constexpr int BUTTON_W = 300;
@@ -109,7 +109,7 @@ void DayEndOverlay::set_progress(uint8_t confirmed_players, uint8_t total_player
 void DayEndOverlay::draw() {
     renderer.SetDrawBlendMode(SDL_BLENDMODE_BLEND);
     renderer.SetDrawColor(0, 0, 0, SHADE_ALPHA);
-    renderer.FillRect(SDL2pp::Rect(0, 0, WINDOW_SIZE, WINDOW_SIZE));
+    renderer.FillRect(SDL2pp::Rect(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT));
     panel.draw(SDL2pp::Rect(PANEL_X, PANEL_Y, PANEL_W, PANEL_H));
     draw_framed(reason == DayEndedReason::CLOCK_ENDED ? clock_ended_title : unconscious_title,
                 TITLE_Y);
@@ -129,14 +129,14 @@ void DayEndOverlay::update_hover(int x, int y) {
 
 void DayEndOverlay::draw_centered(SDL2pp::Texture& texture, int y) {
     renderer.Copy(texture, SDL2pp::NullOpt,
-                  SDL2pp::Rect((WINDOW_SIZE - texture.GetWidth()) / 2, y, texture.GetWidth(),
+                  SDL2pp::Rect((WINDOW_WIDTH - texture.GetWidth()) / 2, y, texture.GetWidth(),
                                texture.GetHeight()));
 }
 
 void DayEndOverlay::draw_framed(SDL2pp::Texture& text, int y) {
     const int frame_w = text.GetWidth() + 2 * TITLE_PADDING_X;
     const int frame_h = text.GetHeight() + 2 * TITLE_PADDING_Y;
-    const int frame_x = (WINDOW_SIZE - frame_w) / 2;
+    const int frame_x = (WINDOW_WIDTH - frame_w) / 2;
     title_frame.draw(SDL2pp::Rect(frame_x, y, frame_w, frame_h));
     renderer.Copy(text, SDL2pp::NullOpt,
                   SDL2pp::Rect(frame_x + TITLE_PADDING_X, y + TITLE_PADDING_Y, text.GetWidth(),

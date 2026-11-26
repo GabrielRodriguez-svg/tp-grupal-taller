@@ -31,7 +31,7 @@ LobbyFrame::LobbyFrame(QWidget* parent):
         stack(new QStackedWidget(this)),
         toolbar(new QWidget(this)) {
     setWindowTitle(GAME_NAME.data());
-    setFixedSize(WINDOW_SIZE, WINDOW_SIZE);
+    setFixedSize(960, 960);
 
     QVBoxLayout* main_layout = new QVBoxLayout(this);
     main_layout->setContentsMargins(0, 0, 0, 0);

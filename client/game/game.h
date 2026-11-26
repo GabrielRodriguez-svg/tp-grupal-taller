@@ -58,6 +58,7 @@ private:
     void draw();
     void select_slot_from_key(SDL_Keycode key);
     void sync_day_end();
+    void toggle_fullscreen();
 
 public:
     Game(const CharacterRenderer& character_renderer, const Appearance& appearance,

@@ -23,21 +23,21 @@ constexpr int FONT_SIZE = 24;
 constexpr int PANEL_SLICE = 70;
 constexpr int PANEL_BORDER = 40;
 constexpr int PANEL_W = 460;
-constexpr int PANEL_H = 665;
-constexpr int PANEL_X = (WINDOW_SIZE - PANEL_W) / 2;
-constexpr int PANEL_Y = (WINDOW_SIZE - PANEL_H) / 2;
+constexpr int PANEL_H = 560;
+constexpr int PANEL_X = (WINDOW_WIDTH - PANEL_W) / 2;
+constexpr int PANEL_Y = (WINDOW_HEIGHT - PANEL_H) / 2;
 constexpr int TITLE_FONT_SIZE = 36;
 constexpr int TITLE_FRAME_SLICE = 48;
 constexpr int TITLE_FRAME_BORDER = 12;
-constexpr int TITLE_Y = PANEL_Y + 45;
+constexpr int TITLE_Y = PANEL_Y + 30;
 constexpr int TITLE_PADDING_X = 40;
 constexpr int TITLE_PADDING_Y = 14;
 constexpr int CONTENT_W = 300;
 constexpr int CONTENT_X = PANEL_X + (PANEL_W - CONTENT_W) / 2;
 
 // sliders
-constexpr int MUSIC_SLIDER_Y = PANEL_Y + 165;
-constexpr int EFFECTS_SLIDER_Y = PANEL_Y + 240;
+constexpr int MUSIC_SLIDER_Y = PANEL_Y + 140;
+constexpr int EFFECTS_SLIDER_Y = PANEL_Y + 205;
 constexpr int SLIDER_H = 28;
 constexpr uint8_t OVERLAY_ALPHA = 150;
 
@@ -45,17 +45,17 @@ constexpr uint8_t OVERLAY_ALPHA = 150;
 constexpr int BUTTON_FONT_SIZE = 24;
 constexpr int BUTTON_IMAGE_W = 544;
 constexpr int BUTTON_IMAGE_H = 200;
-constexpr int BUTTONS_Y = PANEL_Y + 460;
-constexpr int BUTTON_W = CONTENT_W;
-constexpr int BUTTON_H = 80;
+constexpr int BUTTONS_Y = PANEL_Y + 405;
+constexpr int BUTTON_W = 260;
+constexpr int BUTTON_H = 56;
 constexpr int BUTTON_X = PANEL_X + (PANEL_W - BUTTON_W) / 2;
 constexpr int BUTTON_SPACING = 0;
 
 // multijugador
-constexpr int MULTIPLAYER_ROW_Y = PANEL_Y + 285;
+constexpr int MULTIPLAYER_ROW_Y = PANEL_Y + 255;
 constexpr int MULTIPLAYER_ROW_H = 40;
-constexpr int CODE_CAPTION_Y = PANEL_Y + 340;
-constexpr int CODE_FRAME_Y = PANEL_Y + 375;
+constexpr int CODE_CAPTION_Y = PANEL_Y + 305;
+constexpr int CODE_FRAME_Y = PANEL_Y + 330;
 
 
 struct ButtonSpec {
@@ -87,7 +87,7 @@ SettingsMenu::SettingsMenu(SDL2pp::Renderer& renderer, AudioPlayer& audio):
         toggle_on_image(renderer, TOGGLE_ON_PATH),
         toggle_off_image(renderer, TOGGLE_OFF_PATH),
         multiplayer(renderer, toggle_on_image, toggle_off_image,
-                    body_text.render("Multijugador", WHITE), WINDOW_SIZE / 2, MULTIPLAYER_ROW_Y,
+                    body_text.render("Multijugador", WHITE), WINDOW_WIDTH / 2, MULTIPLAYER_ROW_Y,
                     MULTIPLAYER_ROW_H),
         code_caption(body_text.render("Código", WHITE)),
         code_value(),
@@ -161,7 +161,7 @@ void SettingsMenu::draw() {
 
     if (code_value && multiplayer.is_on()) {
         renderer.Copy(code_caption, SDL2pp::NullOpt,
-                      SDL2pp::Rect((WINDOW_SIZE - code_caption.GetWidth()) / 2, CODE_CAPTION_Y,
+                      SDL2pp::Rect((WINDOW_WIDTH - code_caption.GetWidth()) / 2, CODE_CAPTION_Y,
                                    code_caption.GetWidth(), code_caption.GetHeight()));
         draw_framed(*code_value, CODE_FRAME_Y);
     }
@@ -233,7 +233,7 @@ void SettingsMenu::drag_to(int x) {
 void SettingsMenu::draw_framed(SDL2pp::Texture& text, int y) {
     const int frame_w = text.GetWidth() + 2 * TITLE_PADDING_X;
     const int frame_h = text.GetHeight() + 2 * TITLE_PADDING_Y;
-    const int frame_x = (WINDOW_SIZE - frame_w) / 2;
+    const int frame_x = (WINDOW_WIDTH - frame_w) / 2;
     title_frame.draw(SDL2pp::Rect(frame_x, y, frame_w, frame_h));
     renderer.Copy(text, SDL2pp::NullOpt,
                   SDL2pp::Rect(frame_x + TITLE_PADDING_X, y + TITLE_PADDING_Y, text.GetWidth(),
