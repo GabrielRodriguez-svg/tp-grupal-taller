@@ -17,11 +17,9 @@ class CharacterPreview: public QFrame {
 private:
     const CharacterRenderer& renderer;
     QPixmap background;
-    QPixmap backdrop;
     QPixmap character;
 
     QRect inner_rect() const;
-    void rebuild_backdrop();
 
 public:
     explicit CharacterPreview(const CharacterRenderer& renderer, QWidget* parent = nullptr);
@@ -30,7 +28,6 @@ public:
 
 protected:
     void paintEvent(QPaintEvent* event) override;
-    void resizeEvent(QResizeEvent* event) override;
 };
 
 #endif  // CLIENT_CHARACTER_PREVIEW_H_

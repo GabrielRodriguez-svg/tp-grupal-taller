@@ -19,8 +19,8 @@ constexpr int NAME_INPUT_WIDTH = 264;
 constexpr int NAME_INPUT_HEIGHT = 44;
 constexpr int SECTION_SPACING = 8;
 constexpr int SELECTORS_SPACING = 2;
-constexpr int PREVIEW_WIDTH = 220;
-constexpr int PREVIEW_HEIGHT = 200;
+constexpr int PREVIEW_WIDTH = 128;
+constexpr int PREVIEW_HEIGHT = 192;
 constexpr int OK_BUTTON_WIDTH = 140;
 constexpr int OK_BUTTON_HEIGHT = 46;
 

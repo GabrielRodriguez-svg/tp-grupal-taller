@@ -6,6 +6,7 @@
         <file alias="PixelifySans-SemiBold.ttf">fonts/PixelifySans-SemiBold.ttf</file>
         <file alias="PixelifySans-Bold.ttf">fonts/PixelifySans-Bold.ttf</file>
         <file alias="background.png">ui/background.png</file>
+        <file alias="character_background.png">ui/character_background.png</file>
         <file alias="logo.png">ui/logo.png</file>
         <file alias="panel.png">ui/panel.png</file>
         <file alias="input.png">ui/input.png</file>

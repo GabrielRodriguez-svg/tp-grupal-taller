@@ -33,7 +33,6 @@ Game::Game(const CharacterRenderer& character_renderer, const Appearance& appear
         camera(WINDOW_WIDTH, WINDOW_HEIGHT),
         running(true) {
     renderer.SetLogicalSize(WINDOW_WIDTH, WINDOW_HEIGHT);
-    menu.set_code("ABC123");
 }
 
 void Game::run() {

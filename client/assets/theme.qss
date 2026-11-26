@@ -28,12 +28,6 @@ QFrame#lobbyPanel QLabel#pageTitle {
 }
 QFrame#lobbyPanel QLabel#pageTitle { font-size: 20px; padding: 0px 24px; }
 
-/* Cuadro de vista previa del personaje */
-QFrame#previewFrame {
-    border-image: url(:/panel.png) 70 70 70 70 stretch stretch;
-    border-width: 24px;
-}
-
 /* Inputs de texto */
 QLineEdit {
     border-image: url(:/input.png) 30 30 30 30 stretch stretch;
