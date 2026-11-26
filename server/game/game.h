@@ -26,10 +26,10 @@
 #include "inventory/inventory.h"
 #include "map/game_map.h"
 #include "map/runtime/runtime_map.h"
-#include "day/day_cycle.h"
 
 #include "code_generator.h"
 #include "configuration.h"
+#include "day/day_cycle.h"
 #include "game_result.h"
 #include "world.h"
 
@@ -60,6 +60,7 @@ private:
     std::atomic<uint64_t> total_ticks{0};
     std::atomic<int> minute_of_day{0};
     std::atomic<int> day_counting{1};
+    bool day_ended = false;
 
     Players players;
     const std::string name;
@@ -79,6 +80,15 @@ private:
     void send_zone_state(const ZoneLocation& location, ClientQueue client_queue);
 
     void send_first_join(const Player& player, ClientQueue client_queue);
+
+    void update_unconscious_players();
+
+    void check_day_end();
+
+    template <typename DTO>
+    void broadcast(const DTO& dto);
+
+    void start_next_day();
 
 public:
     Game(const std::string& name, const GameMap& game_map, RuntimeMap&& run_map,
@@ -117,6 +127,9 @@ public:
     void tick();
 
     void run() override;
+
+    // los comandos lo usan cuando un jugador da el ok para el fin del día
+    void player_ok(const std::string& player_name);
 
     ~Game() override;
 };

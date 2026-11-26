@@ -127,6 +127,7 @@ AddPlayerResult Game::add_player(const std::string& name, ClientQueue client_que
             send_first_join(new_player, client_queue);
 
             players.emplace(name, std::make_pair(client_queue, std::move(new_player)));
+            day_cycle.track_player(name);
             return AddPlayerResult::OK;
         }
     }
@@ -149,6 +150,10 @@ ReconnectPlayerResult Game::reconnect_player(const std::string& name, ClientQueu
 
             // lo reconectamos
             player.connect();
+            day_cycle.track_player(name);
+            if (player.get_vitals().is_unconscious()) {
+                day_cycle.set_unconscious(name);
+            }
             queue = client_queue;
 
             // se manda al entrar al juego, antes de las snapshots
@@ -170,6 +175,7 @@ void Game::disconnect_player(const std::string& name) {
 
         player.disconnect();
         queue.reset();
+        day_cycle.untrack_player(name);
     }
 }
 
@@ -192,6 +198,8 @@ void Game::tick() {
 
     process_commands();
     advance_clock();
+    update_unconscious_players();
+    check_day_end();
     send_snapshots();
 }
 
@@ -219,6 +227,85 @@ void Game::run() {
         std::this_thread::sleep_until(next);
     }
     receiver->close();
+}
+
+void Game::update_unconscious_players() {
+    for (auto& [player_name, client]: players) {
+        if (client.second.connected() && client.second.get_vitals().is_unconscious()) {
+            day_cycle.set_unconscious(player_name);
+        }
+    }
+}
+
+void Game::check_day_end() {
+    if (day_ended) {
+        return;
+    }
+    if (day_cycle.day_over(minute_of_day)) {
+        day_ended = true;
+        if (day_cycle.day_over(minute_of_day)) {
+            day_ended = true;
+            auto reason = (minute_of_day >= DAY_LENGTH_MINUTES) ? DayEndedReason::CLOCK_ENDED
+                                                                : DayEndedReason::PLAYERS_UNCONSCIOUS;
+            broadcast(DayEndedDTO(reason));
+        }
+    }
+}
+
+template <typename DTO>
+void Game::broadcast(const DTO& dto) {
+    for (auto& [player_name, client]: players) {
+        auto& [queue, player] = client;
+        if (!player.connected() || !queue) {
+            continue;
+        }
+        try {
+            queue->push(ServerMessage(dto));
+        } catch (const ClosedQueue&) {
+        }
+    }
+}
+
+void Game::start_next_day() {
+    for (auto& [player_name, client]: players) {
+        auto& player = client.second;
+        if (!player.connected()) {
+            continue;
+        }
+        // antes de start_new_day, que es el que borra quien durmio en cama
+        player.get_vitals().wake_up(day_cycle.slept_in_bed(player_name));
+        // falta reposicionar al jugador en la cama si durmio o en la granja si se desmayo
+    }
+
+    world.advance_day();
+    day_cycle.start_new_day();
+
+    minute_of_day = 0;
+    ++day_counting;
+    day_ended = false;
+
+    broadcast(DayStartedDTO(static_cast<uint16_t>(day_counting.load())));
+}
+
+void Game::player_ok(const std::string& player_name) {
+    std::lock_guard<std::mutex> lock(mutex);
+
+    if (!day_ended) {
+        return;  // el dia no termino entonces el ok no cuenta
+    }
+
+    const auto& pair = players.find(player_name);
+    if (pair == players.end() || !pair->second.second.connected()) {
+        return;
+    }
+
+    day_cycle.give_ok(player_name);
+    broadcast(DayOkProgressDTO(static_cast<uint8_t>(day_cycle.ok_count()),
+                               static_cast<uint8_t>(day_cycle.tracked_count())));
+
+    if (day_cycle.all_ok()) {
+        start_next_day();
+    }
 }
 
 Game::~Game() {
