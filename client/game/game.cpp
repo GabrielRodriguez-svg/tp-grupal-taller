@@ -18,6 +18,7 @@ Game::Game(const CharacterRenderer& character_renderer, const Appearance& appear
         hud(renderer),
         loader(renderer),
         character(renderer, character_renderer.render_sheet(appearance)),
+        remote_players(renderer, character_renderer),
         menu(renderer, audio),
         movement(),
         frame_limiter(),
@@ -152,6 +153,7 @@ void Game::draw() {
 
     if (const auto& zone = state.zone()) {
         zone->draw(renderer, loader, camera);
+        remote_players.draw(state, camera, CHARACTER_SCALE);
         character.draw(renderer, state.player_x() - camera.x(), state.player_y() - camera.y(),
                        CHARACTER_SCALE);
         hud.draw(state.status());

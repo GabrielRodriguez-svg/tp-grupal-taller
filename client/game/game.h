@@ -10,6 +10,7 @@
 #include "game/frame_limiter.h"
 #include "game/game_state.h"
 #include "game/movement_input.h"
+#include "game/remote_players.h"
 #include "game/settings_menu.h"
 #include "game/tile_loader.h"
 #include "game/ui/hud.h"
@@ -27,6 +28,7 @@ private:
     Hud hud;
     TileLoader loader;
     AnimatedCharacter character;
+    RemotePlayers remote_players;
     SettingsMenu menu;
     MovementInput movement;
     FrameLimiter frame_limiter;
@@ -39,11 +41,8 @@ private:
     void handle_game_event(const SDL_Event& event);
     void handle_menu_action(SettingsMenu::Action action);
     void open_menu();
-    // TODO(server): mandar MOVE al servidor (connection.send_request) cuando exista el protocolo
-    // de juego. Solo se llama cuando la dirección cambia, que es lo que pide el protocolo.
     void on_direction_changed();
     void receive_messages();
-    // TODO(server): provisorio, mueve el sprite localmente para probar el input.
     void update();
     void draw();
     void select_slot_from_key(SDL_Keycode key);
