@@ -595,22 +595,22 @@ QComboBox QAbstractItemView::item:selected {
        </property>
        <item>
         <property name="text">
-         <string>Capa  Terreno</string>
+         <string>Capa: Terreno</string>
         </property>
        </item>
        <item>
         <property name="text">
-         <string>Capa  Decoración de Terreno</string>
+         <string>Capa: Decoración de Terreno</string>
         </property>
        </item>
        <item>
         <property name="text">
-         <string>Capa  Estructuras</string>
+         <string>Capa: Estructuras</string>
         </property>
        </item>
        <item>
         <property name="text">
-         <string>Capa  Extra</string>
+         <string>Capa: Extra</string>
         </property>
        </item>
        <item>
