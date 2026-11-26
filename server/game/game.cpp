@@ -176,6 +176,14 @@ void Game::disconnect_player(const std::string& name) {
         player.disconnect();
         queue.reset();
         day_cycle.untrack_player(name);
+
+        if (day_ended && day_cycle.tracked_count() > 0) {
+            broadcast(DayOkProgressDTO(static_cast<uint8_t>(day_cycle.ok_count()),
+                                    static_cast<uint8_t>(day_cycle.tracked_count())));
+            if (day_cycle.all_ok()) {
+                start_next_day();
+            }
+        }
     }
 }
 
