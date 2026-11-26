@@ -14,6 +14,7 @@
 #include "game/remote_players.h"
 #include "game/settings_menu.h"
 #include "game/tile_loader.h"
+#include "game/tileset_catalog.h"
 #include "game/ui/hud.h"
 #include "lobby/model/appearance.h"
 #include "lobby/widgets/character_renderer.h"
@@ -28,6 +29,7 @@ private:
     SDL2pp::Renderer renderer;
     Hud hud;
     TileLoader loader;
+    TilesetCatalog catalog;
     AnimatedCharacter character;
     RemotePlayers remote_players;
     SettingsMenu menu;
@@ -37,6 +39,7 @@ private:
     Connection& connection;
     GameState state;
     Camera camera;
+
     bool running;
 
     void handle_events();

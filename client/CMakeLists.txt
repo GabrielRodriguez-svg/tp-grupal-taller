@@ -16,4 +16,6 @@ target_link_libraries(taller_client taller_common)
 
 target_include_directories(taller_client PRIVATE ${CMAKE_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/client)
 
-target_compile_definitions(taller_client PRIVATE ASSETS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets")
+target_compile_definitions(taller_client PRIVATE
+    ASSETS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets"
+    REPO_ROOT="${CMAKE_SOURCE_DIR}")

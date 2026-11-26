@@ -17,6 +17,7 @@ Game::Game(const CharacterRenderer& character_renderer, const Appearance& appear
         renderer(window, -1, SDL_RENDERER_ACCELERATED),
         hud(renderer),
         loader(renderer),
+        catalog(renderer, REPO_ROOT "/common/tilesets.json", REPO_ROOT),
         character(renderer, character_renderer.render_sheet(appearance)),
         remote_players(renderer, character_renderer),
         menu(renderer, audio),
