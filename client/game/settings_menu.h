@@ -2,6 +2,7 @@
 #define CLIENT_GAME_SETTINGS_MENU_H_
 
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -46,6 +47,9 @@ private:
     SDL2pp::Texture toggle_on_image;
     SDL2pp::Texture toggle_off_image;
     Toggle multiplayer;
+    SDL2pp::Texture code_caption;
+    std::optional<SDL2pp::Texture> code_value;
+    std::string shown_code;
     std::vector<Option> options;
     bool opened;
     CursorPtr hand_cursor;
@@ -55,7 +59,7 @@ private:
     void release();
     void drag_to(int x);
     static SDL2pp::Texture make_hover_image(SDL2pp::Renderer& renderer, const std::string& path);
-    void sync_code_button();
+    void draw_framed(SDL2pp::Texture& text, int y);
 
 public:
     SettingsMenu(SDL2pp::Renderer& renderer, AudioPlayer& audio);
@@ -65,6 +69,7 @@ public:
     bool is_open() const;
     Action handle_event(const SDL_Event& event);
     void draw();
+    void set_code(const std::string& new_code);
 
     SettingsMenu(const SettingsMenu&) = delete;
     SettingsMenu& operator=(const SettingsMenu&) = delete;

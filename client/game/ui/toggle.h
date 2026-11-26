@@ -17,10 +17,11 @@ private:
     bool on;
 
     static int image_width(const SDL2pp::Texture& image, int height);
+    static int group_width(const SDL2pp::Texture& image, const SDL2pp::Texture& label, int height);
 
 public:
     Toggle(SDL2pp::Renderer& renderer, SDL2pp::Texture& on_image, SDL2pp::Texture& off_image,
-           SDL2pp::Texture&& label, const SDL2pp::Rect& bounds);
+           SDL2pp::Texture&& label, int center_x, int y, int height);
 
     bool contains(int x, int y) const;
     void flip();

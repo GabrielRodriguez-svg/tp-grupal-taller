@@ -98,7 +98,6 @@ void Game::handle_menu_action(SettingsMenu::Action action) {
             break;
         case SettingsMenu::Action::REQUEST_MULTIPLAYER_CODE:
             connection.send_request(ClientOp::MultiplayerCodeDTO{});
-            // TODO(server): mostrar el code cuando llegue MULTIPLAYER_CODE.
             break;
         case SettingsMenu::Action::NONE:
             break;
@@ -121,6 +120,10 @@ void Game::on_direction_changed() {
 void Game::receive_messages() {
     while (std::optional<ServerMessage> message = connection.recv_message()) {
         state.apply(*message);
+    }
+    menu.set_code("ABC123");  // provisorio
+    if (const auto& code = state.multiplayer_code()) {
+        menu.set_code(*code);
     }
 }
 

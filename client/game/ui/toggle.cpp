@@ -7,13 +7,13 @@ constexpr int LABEL_GAP = 8;
 }  // namespace
 
 Toggle::Toggle(SDL2pp::Renderer& renderer, SDL2pp::Texture& on_image, SDL2pp::Texture& off_image,
-               SDL2pp::Texture&& label, const SDL2pp::Rect& bounds):
+               SDL2pp::Texture&& label, int center_x, int y, int height):
         renderer(renderer),
         on_image(on_image),
         off_image(off_image),
         label(std::move(label)),
-        bounds(bounds.x, bounds.y,
-               image_width(on_image, bounds.h) + LABEL_GAP + this->label.GetWidth(), bounds.h),
+        bounds(center_x - group_width(on_image, this->label, height) / 2, y,
+               group_width(on_image, this->label, height), height),
         on(false) {}
 
 bool Toggle::contains(int x, int y) const {
@@ -39,4 +39,8 @@ void Toggle::draw() {
 
 int Toggle::image_width(const SDL2pp::Texture& image, int height) {
     return image.GetWidth() * height / image.GetHeight();
+}
+
+int Toggle::group_width(const SDL2pp::Texture& image, const SDL2pp::Texture& label, int height) {
+    return image_width(image, height) + LABEL_GAP + label.GetWidth();
 }
