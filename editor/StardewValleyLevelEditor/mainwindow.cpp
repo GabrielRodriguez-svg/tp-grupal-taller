@@ -1004,7 +1004,9 @@ void MainWindow::showAssetCategory(const QString& categoryName) {
 
 void MainWindow::on_btnCategoryTerrain_clicked() { showAssetCategory("Terrain"); }
 
-void MainWindow::on_btnCategoryTerrainDecoration_clicked() { showAssetCategory("TerrainDecoration"); }
+void MainWindow::on_btnCategoryTerrainDecoration_clicked() {
+    showAssetCategory("TerrainDecoration");
+}
 
 void MainWindow::on_btnCategoryDungeon_clicked() { showAssetCategory("Dungeon"); }
 

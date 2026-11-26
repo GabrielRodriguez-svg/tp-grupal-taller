@@ -145,9 +145,8 @@ bool AssetCatalog::loadDefault(CategoryMap& catalog, QString& errorMessage) {
         const QPixmap spritesheetImage(imagePath);
         if (spritesheetImage.isNull() || spritesheetImage.width() != columns * tileSize ||
             spritesheetImage.height() != rows * tileSize) {
-            errorMessage =
-                    QString("The image or dimensions for tileset \"%1\" are invalid (%2).")
-                            .arg(id, imagePath);
+            errorMessage = QString("The image or dimensions for tileset \"%1\" are invalid (%2).")
+                                   .arg(id, imagePath);
             return false;
         }
 
