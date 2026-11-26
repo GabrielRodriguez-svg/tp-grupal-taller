@@ -11,10 +11,6 @@ namespace {
 constexpr const char* FONT_PATH = ASSETS_DIR "/fonts/PixelifySans-Bold.ttf";
 constexpr const char* HOTBAR_PATH = ASSETS_DIR "/ui/hotbar.png";
 constexpr const char* BARS_PATH = ASSETS_DIR "/ui/bars.png";
-constexpr std::array<const char*, 6> ICON_PATHS = {
-        ASSETS_DIR "/items/axe.png",    ASSETS_DIR "/items/pickaxe.png",
-        ASSETS_DIR "/items/shovel.png", ASSETS_DIR "/items/sword.png",
-        ASSETS_DIR "/items/basket.png", ASSETS_DIR "/items/watering_can.png"};
 
 // colors
 constexpr SDL_Color SLOT_NUMBER_COLOR = {86, 22, 12, 255};
@@ -62,14 +58,9 @@ Hud::Hud(SDL2pp::Renderer& renderer):
         renderer(renderer),
         hotbar_sprite(renderer, HOTBAR_PATH),
         bars_sprite(renderer, BARS_PATH),
-        icons(),
+        catalog(renderer),
         slot_numbers(),
         clock(renderer) {
-    icons.reserve(ICON_PATHS.size());
-    for (const char* path: ICON_PATHS) {
-        icons.emplace_back(renderer, path);
-    }
-
     TextRenderer number_text(renderer, FONT_PATH, SLOT_NUMBER_FONT_SIZE);
     slot_numbers.reserve(Inventory::HOTBAR_SLOTS);
     for (int i = 0; i < Inventory::HOTBAR_SLOTS; ++i) {
@@ -127,14 +118,14 @@ void Hud::draw_hotbar(const Inventory& inventory) {
                                            slot_rect.h - 2));
         }
 
-        const Inventory::Slot slot = inventory.slot(i);
-        if (slot.icon != Inventory::Icon::NONE) {
-            SDL2pp::Texture& icon = icons[static_cast<size_t>(slot.icon) - 1];
-            const int longest_side = std::max(icon.GetWidth(), icon.GetHeight());
+        const SlotInfo slot = inventory.slot(i);
+        SDL2pp::Texture* icon = catalog.texture(slot.info);
+        if (icon != nullptr) {
+            const int longest_side = std::max(icon->GetWidth(), icon->GetHeight());
             const int target_side = std::min(longest_side * ICON_SCALE, ICON_MAX_SIZE);
-            const int w = icon.GetWidth() * target_side / longest_side;
-            const int h = icon.GetHeight() * target_side / longest_side;
-            renderer.Copy(icon, SDL2pp::NullOpt,
+            const int w = icon->GetWidth() * target_side / longest_side;
+            const int h = icon->GetHeight() * target_side / longest_side;
+            renderer.Copy(*icon, SDL2pp::NullOpt,
                           SDL2pp::Rect(slot_rect.x + (SLOT_SIZE - w) / 2 + ICON_OFFSET,
                                        slot_rect.y + (SLOT_SIZE - h) / 2 + ICON_OFFSET, w, h));
         }

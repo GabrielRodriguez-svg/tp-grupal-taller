@@ -6,6 +6,7 @@
 #include <SDL2pp/SDL2pp.hh>
 
 #include "game/inventory.h"
+#include "game/item_catalog.h"
 #include "game/player_status.h"
 #include "game/ui/clock_panel.h"
 #include "game/ui/text_renderer.h"
@@ -18,7 +19,7 @@ private:
     SDL2pp::Renderer& renderer;
     SDL2pp::Texture hotbar_sprite;
     SDL2pp::Texture bars_sprite;
-    std::vector<SDL2pp::Texture> icons;
+    ItemCatalog catalog;
     std::vector<SDL2pp::Texture> slot_numbers;
     ClockPanel clock;
 

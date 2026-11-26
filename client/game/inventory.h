@@ -10,20 +10,11 @@
 */
 class Inventory {
 public:
-    enum class Icon { NONE, AXE, PICKAXE, SHOVEL, SWORD, BASKET, WATERING_CAN, COUNT };
-
-    struct Slot {
-        Icon icon = Icon::NONE;
-        int amount = 0;
-    };
-
     static constexpr int HOTBAR_SLOTS = 9;
 
 private:
-    std::vector<Slot> all_slots;
+    std::vector<SlotInfo> all_slots;
     int selected;
-
-    static Slot to_slot(const SlotInfo& slot);
 
 public:
     Inventory();
@@ -31,7 +22,7 @@ public:
     void update(const InventoryDTO& inventory);
     void select(int slot);
     int selected_slot() const;
-    Slot slot(int index) const;
+    SlotInfo slot(int index) const;
 };
 
 #endif  // CLIENT_GAME_INVENTORY_H_
