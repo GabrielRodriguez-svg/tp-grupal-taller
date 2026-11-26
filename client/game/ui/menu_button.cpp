@@ -49,7 +49,3 @@ void MenuButton::draw() {
         label.SetColorMod(255, 255, 255);
     }
 }
-
-void MenuButton::set_enabled(bool is_enabled) { enabled = is_enabled; }
-
-bool MenuButton::is_enabled() const { return enabled; }

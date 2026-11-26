@@ -24,8 +24,6 @@ public:
     bool contains(int x, int y) const;
     void set_hovered(bool is_hovered);
     void draw();
-    void set_enabled(bool is_enabled);
-    bool is_enabled() const;
 };
 
 #endif  // CLIENT_GAME_UI_MENU_BUTTON_H_

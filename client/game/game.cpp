@@ -121,7 +121,6 @@ void Game::receive_messages() {
     while (std::optional<ServerMessage> message = connection.recv_message()) {
         state.apply(*message);
     }
-    menu.set_code("ABC123");  // provisorio
     if (const auto& code = state.multiplayer_code()) {
         menu.set_code(*code);
     }
