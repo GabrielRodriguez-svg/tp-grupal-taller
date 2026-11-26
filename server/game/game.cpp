@@ -4,14 +4,16 @@
 #include <variant>
 
 #include "common/protocol/game/client_to_server/leave_game.h"
+#include "common/protocol/game/game_operations.h"
 #include "common/protocol/game/server_to_client/chat_message.h"
 #include "entity/player/vitals.h"
 #include "entity/position.h"
 
-Game::Game(const std::string& name, const GameMap& game_map, RuntimeMap&& run_map,
-           CodeGenerator& code_generator, Configuration& configuration):
+Game::Game(const std::string& name, const std::string& creator_name, const GameMap& game_map,
+           RuntimeMap&& run_map, CodeGenerator& code_generator, Configuration& configuration):
         receiver(std::make_shared<Queue<ClientMessage>>()),
         name(name),
+        creator_name(creator_name),
         code_generator(code_generator),
         configuration(configuration),
         world(game_map, std::move(run_map)) {}
@@ -19,10 +21,12 @@ Game::Game(const std::string& name, const GameMap& game_map, RuntimeMap&& run_ma
 
 /*
 
-    Private
+    PRIVATE
 
 */
 
+
+/* HELPERS */
 
 Inventory Game::make_default_inventory() {
     auto&& inventory = Inventory();
@@ -35,19 +39,6 @@ ZoneLocation Game::default_location() { return ZoneLocation{.zone = ZoneType::FA
 uint32_t Game::get_random_wallet_amount() {
     std::uniform_int_distribution<uint32_t> dist(0, 100);
     return dist(gen);
-}
-
-void Game::advance_clock() {
-
-    uint64_t ticks = ++total_ticks;  // ++ suma 1 al valor guardado y lo asigna a la variable ticks
-
-    if (ticks % TICKS_PER_GAME_MINUTE == 0) {
-
-        // el reloj se queda en el ultimo minuto, todavía no reinicia ni actualiza el día
-        if (minute_of_day < DAY_LENGTH_MINUTES) {
-            minute_of_day += 1;
-        }
-    }
 }
 
 void Game::broadcast(const ServerMessage& message,
@@ -78,6 +69,25 @@ void Game::broadcast(const ServerMessage& message,
         disconnect(player_name);
     }
 }
+
+/* COMMANDS TO PROCESS  */
+
+void Game::move(const std::string& name, const Direction& direction) {}
+
+void Game::use_item(const std::string& name, const uint8_t slot_idx, const uint16_t x_tile_pos,
+                    const uint16_t y_tile_pos) {}
+
+void Game::interact_tile(const std::string& name, const uint16_t x_tile_pos,
+                         const uint16_t y_tile_pos) {}
+
+void Game::interact_entity(const std::string& name, const EntityID entity_id) {}
+
+void Game::swap_slots(const std::string& name, const uint8_t slot_idx_1, const uint8_t slot_idx_2) {
+}
+
+void Game::chest_transfer(const std::string& name, const uint16_t x_tile_pos,
+                          const uint16_t y_tile_pos, const bool is_from_chest,
+                          const uint8_t slot_idx, const uint8_t amount) {}
 
 void Game::send_chat(const std::string& player_name, const std::string& text,
                      const KindMessage& kind, const std::optional<std::string>& recipient) {
@@ -111,6 +121,54 @@ void Game::send_chat(const std::string& player_name, const std::string& text,
     }
 }
 
+void Game::give_gift() {}
+
+void Game::answer_gift() {}
+
+void Game::day_ok(const std::string& name) {}
+
+void Game::donate_item(const std::string& name, const uint8_t slot_idx, const uint8_t amount) {}
+
+void Game::donate_coins(const std::string& name, const uint32_t amount) {}
+
+void Game::world_map(const std::string& name, const bool subscribe) {
+    const auto& it = players.find(name);
+    if (it != players.end()) {
+        // en base a si está suscripto o no, el snapshot sabe a qué jugador mandarle la posición
+        // de todos los jugadores en el world map, si no está suscripto, ya deja de mandarsele.
+        try {
+            if (subscribe) {
+                it->second.second.subscribe();
+            } else {
+                it->second.second.unsubscribe();
+            }
+        } catch (const ClosedQueue&) {
+            disconnect(name);
+        }
+    }
+}
+
+void Game::multiplayer_code(const std::string& name) {
+    if (!code.has_value()) {
+        code = code_generator.generate();
+    }
+
+    const auto& it = players.find(name);
+    if (it != players.end()) {
+        try {
+            if (name != creator_name) {
+                it->second.first->push(ServerMessage(
+                        ActionResultDTO(ClientOp::GameOperations::REQUEST_MULTIPLAYER_CODE,
+                                        ActionResult::NOT_ALLOWED_HERE)));
+            } else {
+                it->second.first->push(ServerMessage(ServerOp::MultiplayerCodeDTO(code.value())));
+            }
+        } catch (const ClosedQueue&) {
+            disconnect(name);
+        }
+    }
+}
+
 void Game::disconnect(const std::string& name) {
     const auto& it = players.find(name);
 
@@ -139,24 +197,7 @@ void Game::disconnect(const std::string& name) {
     }
 }
 
-void Game::process_commands() {
-    ClientMessage msg;
-
-    while (receiver->try_pop(msg)) {
-        const auto& player_name = msg.player;
-
-        // procesar el mensaje de éste jugador
-        const auto& it = players.find(player_name);
-        if (it != players.end()) {
-            // auto& queue = it->second.first;
-            auto& player = it->second.second;
-
-            if (!player.connected()) {
-                continue;  // si no está conectado, no procesamos el mensaje
-            }
-        }
-    }
-}
+/* SENDERS */
 
 void Game::send_snapshots() {
 
@@ -167,9 +208,11 @@ void Game::send_snapshots() {
         }
 
         try {
-            // to -> do; enviar snapshot a cada cliente
+            // to -> do; enviar snapshot a cada cliente y además si el cliente ésta suscripto
+            // mandar el world_map; si no lo está entonces no se le manda.
             // auto& queue = client.first;
             // auto& player = client.second;
+
 
             // to do; send snapshot
         } catch (const ClosedQueue&) {
@@ -207,10 +250,47 @@ void Game::send_first_join(const Player& player, ClientQueue queue) {
     send_zone_state(actual_location, queue);
 }
 
+/* GENERAL ACTIONS TO GAME */
+
+void Game::process_commands() {
+    ClientMessage msg;
+
+    while (receiver->try_pop(msg)) {
+        const auto& player_name = msg.player;
+
+        // procesar el mensaje de éste jugador
+        const auto& it = players.find(player_name);
+        if (it != players.end()) {
+            // auto& queue = it->second.first;
+            auto& player = it->second.second;
+
+            if (!player.connected()) {
+                continue;  // si no está conectado, no procesamos el mensaje
+            }
+
+            /* Procesamod el mensaje de éste jugador */
+            ClientMessageHandler handler(*this, player_name);
+            std::visit(handler, msg.message);
+        }
+    }
+}
+
+void Game::advance_clock() {
+
+    uint64_t ticks = ++total_ticks;  // ++ suma 1 al valor guardado y lo asigna a la variable ticks
+
+    if (ticks % TICKS_PER_GAME_MINUTE == 0) {
+
+        // el reloj se queda en el ultimo minuto, todavía no reinicia ni actualiza el día
+        if (minute_of_day < DAY_LENGTH_MINUTES) {
+            minute_of_day += 1;
+        }
+    }
+}
 
 /*
 
-    Public
+    PUBLIC
 
 */
 
@@ -256,7 +336,7 @@ AddPlayerResult Game::add_player(const std::string& name, ClientQueue client_que
             send_first_join(new_player, client_queue);
             players.emplace(name, std::make_pair(client_queue, std::move(new_player)));
 
-            // guardamos el entity en el mapa
+            // guardamos el entity en el map
             const auto& it = players.find(name);
             all_entities.emplace(entity_id, &it->second.second);
 

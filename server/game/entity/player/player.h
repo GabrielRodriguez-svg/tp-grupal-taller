@@ -29,6 +29,7 @@ private:
     Inventory inventory;
 
     bool is_connected = false;  // por default cada jugador está desconectado
+    bool subscribed = false;    // por default cada jugador no está suscripto al world map
 
 
 public:
@@ -43,6 +44,12 @@ public:
     void disconnect();
 
     bool connected() const;
+
+    void subscribe();
+
+    void unsubscribe();
+
+    bool subscribed_to_world_map() const;
 
     void change_zone(const TriggerTarget& target);
 

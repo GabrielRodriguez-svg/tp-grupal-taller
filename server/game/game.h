@@ -70,12 +70,12 @@ private:
     std::mt19937 gen{std::random_device{}()};
 
 
-    EntityIDGenerator id_generator;
+    EntityIDGenerator id_generator;  // generador de ids por partida
     Players players;
     Entities all_entities;
 
-    const std::string name;
-
+    std::string name;          // game name
+    std::string creator_name;  // name of the player that created the game
     std::optional<std::string> code;
 
     Inventory make_default_inventory();
@@ -86,17 +86,45 @@ private:
 
     void broadcast(const ServerMessage& message, const std::function<bool(const Player&)>& filter);
 
+    /* COMMANDS TO PROCESS  */
+
+    // procesa el movimiento de un jugador
+    void move(const std::string& name, const Direction& direction);
+
+    void use_item(const std::string& name, const uint8_t slot_idx, const uint16_t x_tile_pos,
+                  const uint16_t y_tile_pos);
+
+    void interact_tile(const std::string& name, const uint16_t x_tile_pos,
+                       const uint16_t y_tile_pos);
+
+    void interact_entity(const std::string& name, const EntityID entity_id);
+
+    void swap_slots(const std::string& name, const uint8_t slot_idx_1, const uint8_t slot_idx_2);
+
+    void chest_transfer(const std::string& name, const uint16_t x_tile_pos,
+                        const uint16_t y_tile_pos, const bool is_from_chest, const uint8_t slot_idx,
+                        const uint8_t amount);
 
     void send_chat(const std::string& player_name, const std::string& text, const KindMessage& kind,
                    const std::optional<std::string>& recipient = std::nullopt);
 
+    void give_gift();
+
+    void answer_gift();
+
+    void day_ok(const std::string& name);
+
+    void donate_item(const std::string& name, const uint8_t slot_idx, const uint8_t amount);
+
+    void donate_coins(const std::string& name, const uint32_t amount);
+
+    void world_map(const std::string& name, const bool subscribe);
+
+    void multiplayer_code(const std::string& name);
+
     void disconnect(const std::string& name);
 
-    void process_commands();
-
-    void advance_clock();
-
-    void send_snapshots();
+    /* SENDERS */
 
     void send_welcome(const Player& player, ClientQueue client_queue);
 
@@ -104,11 +132,21 @@ private:
 
     void send_zone_state(const ZoneLocation& location, ClientQueue client_queue);
 
+    // manda el mensaje de bienvenida al jugador que se acaba de unir
+    // en el mismo le manda todo lo necesario para el comienzo de renderizado
     void send_first_join(const Player& player, ClientQueue client_queue);
 
+    void send_snapshots();
+
+    /* GENERAL ACTIONS TO GAME */
+
+    void process_commands();
+
+    void advance_clock();
+
 public:
-    Game(const std::string& name, const GameMap& game_map, RuntimeMap&& run_map,
-         CodeGenerator& code_generator, Configuration& configuration);
+    Game(const std::string& name, const std::string& creator_name, const GameMap& game_map,
+         RuntimeMap&& run_map, CodeGenerator& code_generator, Configuration& configuration);
 
     const std::string& get_name() const;
 

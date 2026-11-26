@@ -31,6 +31,13 @@ void Player::disconnect() { is_connected = false; }
 
 bool Player::connected() const { return is_connected; }
 
+
+void Player::subscribe() { subscribed = true; }
+
+void Player::unsubscribe() { subscribed = false; }
+
+bool Player::subscribed_to_world_map() const { return subscribed; }
+
 void Player::change_zone(const TriggerTarget& target) {
     location = ZoneLocation{.zone = target.get_zone(), .subzone = target.get_subzone()};
     position = Position(static_cast<float>(target.get_x()), static_cast<float>(target.get_y()));
