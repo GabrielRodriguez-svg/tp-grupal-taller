@@ -4,8 +4,8 @@
 #include <SDL2pp/SDL2pp.hh>
 
 /*
-    Interruptor con etiqueta para los menús: dibuja el texto a la izquierda y un sprite de
-    activado/desactivado a la derecha. Solo guarda su estado, quien lo usa decide qué provoca.
+    Interruptor con etiqueta para los menús: dibuja un sprite de activado/desactivado y, pegado a
+    su derecha, el texto.
 */
 class Toggle {
 private:
@@ -15,6 +15,8 @@ private:
     SDL2pp::Texture label;
     SDL2pp::Rect bounds;
     bool on;
+
+    static int image_width(const SDL2pp::Texture& image, int height);
 
 public:
     Toggle(SDL2pp::Renderer& renderer, SDL2pp::Texture& on_image, SDL2pp::Texture& off_image,

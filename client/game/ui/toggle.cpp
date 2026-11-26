@@ -2,13 +2,18 @@
 
 #include <utility>
 
+namespace {
+constexpr int LABEL_GAP = 8;
+}  // namespace
+
 Toggle::Toggle(SDL2pp::Renderer& renderer, SDL2pp::Texture& on_image, SDL2pp::Texture& off_image,
                SDL2pp::Texture&& label, const SDL2pp::Rect& bounds):
         renderer(renderer),
         on_image(on_image),
         off_image(off_image),
         label(std::move(label)),
-        bounds(bounds),
+        bounds(bounds.x, bounds.y,
+               image_width(on_image, bounds.h) + LABEL_GAP + this->label.GetWidth(), bounds.h),
         on(false) {}
 
 bool Toggle::contains(int x, int y) const {
@@ -20,12 +25,18 @@ void Toggle::flip() { on = !on; }
 bool Toggle::is_on() const { return on; }
 
 void Toggle::draw() {
-    renderer.Copy(label, SDL2pp::NullOpt,
-                  SDL2pp::Rect(bounds.x, bounds.y + (bounds.h - label.GetHeight()) / 2,
-                               label.GetWidth(), label.GetHeight()));
-
     SDL2pp::Texture& image = on ? on_image : off_image;
-    const int image_w = image.GetWidth() * bounds.h / image.GetHeight();
-    renderer.Copy(image, SDL2pp::NullOpt,
-                  SDL2pp::Rect(bounds.x + bounds.w - image_w, bounds.y, image_w, bounds.h));
+    const int image_w = image_width(image, bounds.h);
+    renderer.Copy(image, SDL2pp::NullOpt, SDL2pp::Rect(bounds.x, bounds.y, image_w, bounds.h));
+
+    renderer.Copy(label, SDL2pp::NullOpt,
+                  SDL2pp::Rect(bounds.x + image_w + LABEL_GAP,
+                               bounds.y + (bounds.h - label.GetHeight()) / 2, label.GetWidth(),
+                               label.GetHeight()));
+}
+
+// private methods
+
+int Toggle::image_width(const SDL2pp::Texture& image, int height) {
+    return image.GetWidth() * height / image.GetHeight();
 }

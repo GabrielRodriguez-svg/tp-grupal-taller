@@ -16,13 +16,14 @@ constexpr const char* TOGGLE_OFF_PATH = ASSETS_DIR "/ui/disabled_button.png";
 
 // colors
 constexpr SDL_Color DARK_BROWN = {107, 36, 16, 255};
+constexpr SDL_Color WHITE = {255, 255, 255, 255};
 
 // sizes and titles
 constexpr int FONT_SIZE = 24;
 constexpr int PANEL_SLICE = 70;
 constexpr int PANEL_BORDER = 40;
 constexpr int PANEL_W = 460;
-constexpr int PANEL_H = 630;
+constexpr int PANEL_H = 640;
 constexpr int PANEL_X = (WINDOW_SIZE - PANEL_W) / 2;
 constexpr int PANEL_Y = (WINDOW_SIZE - PANEL_H) / 2;
 constexpr int TITLE_FONT_SIZE = 36;
@@ -44,7 +45,7 @@ constexpr uint8_t OVERLAY_ALPHA = 150;
 constexpr int BUTTON_FONT_SIZE = 24;
 constexpr int BUTTON_IMAGE_W = 544;
 constexpr int BUTTON_IMAGE_H = 200;
-constexpr int BUTTONS_Y = PANEL_Y + 345;
+constexpr int BUTTONS_Y = PANEL_Y + 355;
 constexpr int BUTTON_W = CONTENT_W;
 constexpr int BUTTON_H = 80;
 constexpr int BUTTON_X = PANEL_X + (PANEL_W - BUTTON_W) / 2;
@@ -52,7 +53,7 @@ constexpr int BUTTON_SPACING = 0;
 constexpr int HOVER_WHITE = 50;
 
 // multijugador
-constexpr int MULTIPLAYER_ROW_Y = PANEL_Y + 290;
+constexpr int MULTIPLAYER_ROW_Y = PANEL_Y + 285;
 constexpr int MULTIPLAYER_ROW_H = 40;
 
 struct ButtonSpec {
@@ -85,8 +86,8 @@ SettingsMenu::SettingsMenu(SDL2pp::Renderer& renderer, AudioPlayer& audio):
         toggle_on_image(renderer, TOGGLE_ON_PATH),
         toggle_off_image(renderer, TOGGLE_OFF_PATH),
         multiplayer(renderer, toggle_on_image, toggle_off_image,
-                    body_text.render("Multijugador", DARK_BROWN),
-                    SDL2pp::Rect(CONTENT_X, MULTIPLAYER_ROW_Y, CONTENT_W, MULTIPLAYER_ROW_H)),
+                    body_text.render("Multijugador", WHITE),
+                    SDL2pp::Rect(CONTENT_X, MULTIPLAYER_ROW_Y, 0, MULTIPLAYER_ROW_H)),
         options(),
         opened(false),
         hand_cursor(SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_HAND), SDL_FreeCursor) {
