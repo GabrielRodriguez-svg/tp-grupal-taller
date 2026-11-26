@@ -7,6 +7,7 @@
 #include <unordered_map>
 
 #include "common/protocol/game/server_to_client/server_msg.h"
+#include "common/protocol/inventory/tool_type.h"
 #include "game/player_status.h"
 #include "game/zone_renderer.h"
 
@@ -42,11 +43,13 @@ private:
     void handle(const SelfStatsDTO& stats);
     void handle(const DayStartedDTO& started);
     void handle(const ServerOp::MultiplayerCodeDTO& code_message);
+    void handle(const InventoryDTO& inventory);
     void set_clock(uint16_t day, uint16_t minutes);
     void set_stats(uint16_t health, uint16_t max_health, uint16_t energy, uint16_t max_energy,
                    uint32_t coins);
     const AllEntityInfo* own_entity() const;
     bool is_free(int center_x, int center_y) const;
+    static PlayerStatus::Slot to_hotbar_slot(const SlotInfo& slot);
 
 public:
     explicit GameState(int feet_offset);

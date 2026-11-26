@@ -7,7 +7,7 @@
     Datos del jugador que muestra el HUD (monedas, energia, hora e inventario).
 */
 struct PlayerStatus {
-    enum class Icon { NONE, AXE, PICKAXE, SHOVEL, SWORD, BASKET, COUNT };
+    enum class Icon { NONE, AXE, PICKAXE, SHOVEL, SWORD, BASKET, WATERING_CAN, COUNT };
 
     struct Slot {
         Icon icon = Icon::NONE;

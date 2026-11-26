@@ -1,5 +1,6 @@
 #include "game/ui/hud.h"
 
+#include <algorithm>
 #include <array>
 #include <iomanip>
 #include <sstream>
@@ -10,10 +11,10 @@ namespace {
 // paths
 constexpr const char* FONT_PATH = ASSETS_DIR "/fonts/PixelifySans-Bold.ttf";
 constexpr const char* PANEL_PATH = ASSETS_DIR "/ui/panel.png";
-constexpr std::array<const char*, 5> ICON_PATHS = {
-        ASSETS_DIR "/items/axe.png", ASSETS_DIR "/items/pickaxe.png",
+constexpr std::array<const char*, 6> ICON_PATHS = {
+        ASSETS_DIR "/items/axe.png",    ASSETS_DIR "/items/pickaxe.png",
         ASSETS_DIR "/items/shovel.png", ASSETS_DIR "/items/sword.png",
-        ASSETS_DIR "/items/basket.png"};
+        ASSETS_DIR "/items/basket.png", ASSETS_DIR "/items/watering_can.png"};
 constexpr const char* MENU_ICON_PATH = ASSETS_DIR "/ui/menu_icon.png";
 
 // clock
@@ -49,6 +50,7 @@ constexpr int ENERGY_X = MARGIN;
 constexpr int ENERGY_Y = WINDOW_SIZE - ENERGY_H - MARGIN;
 
 // barra de objetos
+constexpr int ICON_MAX_SIZE = 36;
 constexpr int SLOT_SIZE = 56;
 constexpr int SLOT_GAP = 4;
 constexpr int HOTBAR_PADDING = 12;
@@ -178,8 +180,10 @@ void Hud::draw_hotbar(const PlayerStatus& status) {
         const PlayerStatus::Slot& slot = status.hotbar[static_cast<size_t>(i)];
         if (slot.icon != PlayerStatus::Icon::NONE) {
             SDL2pp::Texture& icon = icons[static_cast<size_t>(slot.icon) - 1];
-            const int w = icon.GetWidth() * ICON_SCALE;
-            const int h = icon.GetHeight() * ICON_SCALE;
+            const int longest_side = std::max(icon.GetWidth(), icon.GetHeight());
+            const int target_side = std::min(longest_side * ICON_SCALE, ICON_MAX_SIZE);
+            const int w = icon.GetWidth() * target_side / longest_side;
+            const int h = icon.GetHeight() * target_side / longest_side;
             renderer.Copy(icon, SDL2pp::NullOpt,
                           SDL2pp::Rect(slot_rect.x + (SLOT_SIZE - w) / 2 + ICON_OFFSET,
                                        slot_rect.y + (SLOT_SIZE - h) / 2 + ICON_OFFSET, w, h));
