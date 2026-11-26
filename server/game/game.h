@@ -70,6 +70,8 @@ private:
 
     void advance_clock();
 
+    void mark_disconnected(const std::string& name);
+
     void send_snapshots();
 
     void send_zone_info(const ZoneLocation& location, ClientQueue client_queue);

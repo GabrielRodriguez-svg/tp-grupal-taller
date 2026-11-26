@@ -30,7 +30,7 @@ void Sender::close_client_queue() {
     if (client_queue) {
         try {
             client_queue->close();
-        } catch (const ClosedQueue& cq) {}
+        } catch (const std::runtime_error&) {}
 
         // liberamos la queue
         client_queue.reset();

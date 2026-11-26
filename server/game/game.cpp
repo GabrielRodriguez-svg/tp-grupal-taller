@@ -1,5 +1,7 @@
 #include "game.h"
 
+#include <variant>
+
 Game::Game(const std::string& name, const GameMap& game_map, RuntimeMap&& run_map,
            CodeGenerator& code_generator, Configuration& configuration):
         receiver(std::make_shared<Queue<ClientMessage>>()),
@@ -35,12 +37,23 @@ void Game::advance_clock() {
     }
 }
 
+void Game::mark_disconnected(const std::string& name) {
+    const auto pair = players.find(name);
+    if (pair != players.end()) {
+        pair->second.second.disconnect();
+        pair->second.first.reset();
+    }
+}
+
 void Game::process_commands() {
 
     ClientMessage msg;
 
     while (receiver->try_pop(msg)) {
-        // read the message and process it
+        if (std::holds_alternative<LeaveGameDTO>(msg.message)) {
+            mark_disconnected(msg.player);
+        }
+        // TODO: el resto de los comandos
     }
 }
 
@@ -158,16 +171,7 @@ ReconnectPlayerResult Game::reconnect_player(const std::string& name, ClientQueu
 
 void Game::disconnect_player(const std::string& name) {
     std::lock_guard<std::mutex> lock(mutex);
-
-    const auto& pair = players.find(name);
-
-    if (pair != players.end()) {
-        auto& player = pair->second.second;
-        auto& queue = pair->second.first;
-
-        player.disconnect();
-        queue.reset();
-    }
+    mark_disconnected(name);
 }
 
 uint8_t Game::get_joined_players() const {
@@ -177,8 +181,8 @@ uint8_t Game::get_joined_players() const {
 
 bool Game::no_players_connected() {
     std::lock_guard<std::mutex> lock(mutex);
-    return std::any_of(players.begin(), players.end(),
-                       [](const auto& pair) { return pair.second.second.connected(); });
+    return std::none_of(players.begin(), players.end(),
+                        [](const auto& pair) { return pair.second.second.connected(); });
 }
 
 GameQueue Game::get_game_queue() const { return receiver; }
@@ -198,21 +202,14 @@ void Game::run() {
     std::chrono::steady_clock::time_point next = std::chrono::steady_clock::now();
 
     while (should_keep_running()) {
-        bool empty = false;
-        {
-            empty = no_players_connected();
-            if (empty) {
-                stop();
-            }
-        }
-
-        if (empty) {
+        if (no_players_connected()) {
+            std::this_thread::sleep_for(TICK_PERIOD);
+            next = std::chrono::steady_clock::now();
             continue;
         }
 
         tick();
         next += TICK_PERIOD;
-
         std::this_thread::sleep_until(next);
     }
     receiver->close();

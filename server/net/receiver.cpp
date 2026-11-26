@@ -16,6 +16,9 @@ bool Receiver::is_joined() const { return joined; }
 
 void Receiver::disconnect() {
     if (is_joined()) {
+        try {
+            game_queue->push(ClientMessage(player_name.value(), LeaveGameDTO()));
+        } catch (const ClosedQueue&) {}
         leave_game();
     }
 }
