@@ -4,6 +4,7 @@
 #include <QObject>
 #include <QString>
 #include <optional>
+#include <string>
 
 #include "common/constants.h"
 #include "common/map/map_info.h"
@@ -37,6 +38,7 @@ private:
         GameID game_id = 0;
     };
 
+    std::string player_name;
     AudioPlayer& audio;
     const CharacterRenderer& renderer;
     ServerLink server_link;

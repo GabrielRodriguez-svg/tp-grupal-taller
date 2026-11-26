@@ -5,13 +5,15 @@
 #include "window_size.h"
 
 namespace {
+constexpr const char* NAME_FONT_PATH = ASSETS_DIR "/fonts/PixelifySans-Bold.ttf";
+constexpr int NAME_FONT_SIZE = 18;
 constexpr int CHARACTER_SCALE = 2;
 constexpr int MOVE_SPEED = 3;
 constexpr int FEET_MARGIN = 12;
 }  // namespace
 
 Game::Game(const CharacterRenderer& character_renderer, const Appearance& appearance,
-           AudioPlayer& audio, Connection& server_connection):
+           const std::string& player_name, AudioPlayer& audio, Connection& server_connection):
         window("Stardew Valley", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, WINDOW_SIZE,
                WINDOW_SIZE, SDL_WINDOW_SHOWN),
         renderer(window, -1, SDL_RENDERER_ACCELERATED),
@@ -19,7 +21,9 @@ Game::Game(const CharacterRenderer& character_renderer, const Appearance& appear
         loader(renderer),
         catalog(renderer, REPO_ROOT "/common/tilesets.json", REPO_ROOT),
         character(renderer, character_renderer.render_sheet(appearance)),
-        remote_players(renderer, character_renderer),
+        name_text(renderer, NAME_FONT_PATH, NAME_FONT_SIZE),
+        remote_players(renderer, character_renderer, name_text),
+        own_name(renderer, name_text, player_name),
         menu(renderer, audio),
         day_end(renderer, audio),
         movement(),
@@ -27,10 +31,7 @@ Game::Game(const CharacterRenderer& character_renderer, const Appearance& appear
         connection(server_connection),
         state(CharacterRenderer::HEIGHT * CHARACTER_SCALE / 2 - FEET_MARGIN),
         camera(WINDOW_SIZE, WINDOW_SIZE),
-        running(true) {
-    state.apply(ServerMessage{DayEndedDTO(DayEndedReason::CLOCK_ENDED)});
-    state.apply(ServerMessage{DayOkProgressDTO(1, 3)});
-}
+        running(true) {}
 
 void Game::run() {
     while (running) {
@@ -167,8 +168,12 @@ void Game::draw() {
     if (const auto& zone = state.zone()) {
         zone->draw(renderer, loader, camera);
         remote_players.draw(state, camera, CHARACTER_SCALE);
-        character.draw(renderer, state.player_x() - camera.x(), state.player_y() - camera.y(),
-                       CHARACTER_SCALE);
+
+        const int own_x = state.player_x() - camera.x();
+        const int own_y = state.player_y() - camera.y();
+        character.draw(renderer, own_x, own_y, CHARACTER_SCALE);
+        own_name.draw(own_x, AnimatedCharacter::top_of(own_y, CHARACTER_SCALE));
+
         hud.draw(state.status());
     }
 

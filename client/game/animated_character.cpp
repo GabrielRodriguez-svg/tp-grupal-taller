@@ -20,16 +20,6 @@ AnimatedCharacter::AnimatedCharacter(SDL2pp::Renderer& renderer, const QPixmap& 
         walking(false),
         walking_since() {}
 
-SDL2pp::Texture AnimatedCharacter::to_texture(SDL2pp::Renderer& renderer, const QPixmap& pixmap) {
-    const QImage image = pixmap.toImage().convertToFormat(QImage::Format_RGBA8888);
-
-    SDL2pp::Texture texture(renderer, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STATIC,
-                            image.width(), image.height());
-    texture.Update(SDL2pp::NullOpt, image.constBits(), static_cast<int>(image.bytesPerLine()));
-    texture.SetBlendMode(SDL_BLENDMODE_BLEND);
-    return texture;
-}
-
 void AnimatedCharacter::set_direction(Direction direction) {
     switch (direction) {
         case Direction::NONE:
@@ -59,14 +49,6 @@ void AnimatedCharacter::set_direction(Direction direction) {
     }
 }
 
-int AnimatedCharacter::current_step() const {
-    if (!walking) {
-        return 0;
-    }
-    const auto ticks = (Clock::now() - walking_since) / STEP_DURATION;
-    return WALK_CYCLE[static_cast<std::size_t>(ticks) % WALK_CYCLE.size()];
-}
-
 void AnimatedCharacter::draw(SDL2pp::Renderer& renderer, int x, int y, int scale) {
     const int width = CharacterRenderer::WIDTH;
     const int height = CharacterRenderer::HEIGHT;
@@ -75,4 +57,28 @@ void AnimatedCharacter::draw(SDL2pp::Renderer& renderer, int x, int y, int scale
                   SDL2pp::Rect(x - width * scale / 2, y - height * scale / 2, width * scale,
                                height * scale),
                   0.0, SDL2pp::NullOpt, flipped ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
+}
+
+int AnimatedCharacter::top_of(int y, int scale) {
+    return y - CharacterRenderer::HEIGHT * scale / 2;
+}
+
+// private methods
+
+SDL2pp::Texture AnimatedCharacter::to_texture(SDL2pp::Renderer& renderer, const QPixmap& pixmap) {
+    const QImage image = pixmap.toImage().convertToFormat(QImage::Format_RGBA8888);
+
+    SDL2pp::Texture texture(renderer, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STATIC,
+                            image.width(), image.height());
+    texture.Update(SDL2pp::NullOpt, image.constBits(), static_cast<int>(image.bytesPerLine()));
+    texture.SetBlendMode(SDL_BLENDMODE_BLEND);
+    return texture;
+}
+
+int AnimatedCharacter::current_step() const {
+    if (!walking) {
+        return 0;
+    }
+    const auto ticks = (Clock::now() - walking_since) / STEP_DURATION;
+    return WALK_CYCLE[static_cast<std::size_t>(ticks) % WALK_CYCLE.size()];
 }

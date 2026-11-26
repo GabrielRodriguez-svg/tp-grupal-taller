@@ -29,8 +29,8 @@ public:
     AnimatedCharacter(SDL2pp::Renderer& renderer, const QPixmap& sheet_pixmap);
 
     void set_direction(Direction direction);
-
     void draw(SDL2pp::Renderer& renderer, int x, int y, int scale);
+    static int top_of(int y, int scale);
 };
 
 #endif  // CLIENT_GAME_ANIMATED_CHARACTER_H_

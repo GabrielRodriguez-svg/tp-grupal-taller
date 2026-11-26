@@ -5,8 +5,11 @@
 #include "lobby/model/appearance.h"
 
 RemotePlayers::RemotePlayers(SDL2pp::Renderer& renderer,
-                             const CharacterRenderer& character_renderer):
-        renderer(renderer), character_renderer(character_renderer), sprites() {}
+                             const CharacterRenderer& character_renderer, TextRenderer& name_text):
+        renderer(renderer),
+        character_renderer(character_renderer),
+        name_text(name_text),
+        players() {}
 
 void RemotePlayers::draw(const GameState& state, const Camera& camera, int scale) {
     drop_departed(state);
@@ -16,19 +19,24 @@ void RemotePlayers::draw(const GameState& state, const Camera& camera, int scale
             continue;
         }
 
-        auto sprite = sprites.find(id);
-        if (sprite == sprites.end()) {
+        auto player = players.find(id);
+        if (player == players.end()) {
             const Appearance appearance = to_appearance(entity.player_info->appear_dto);
-            sprite = sprites.emplace(id,
-                                     AnimatedCharacter(renderer,
-                                                       character_renderer.render_sheet(appearance)))
+            player = players.emplace(id,
+                                     Remote{AnimatedCharacter(
+                                                    renderer,
+                                                    character_renderer.render_sheet(appearance)),
+                                            NameTag(renderer, name_text, entity.player_info->name)})
                              .first;
         }
 
+        const int x = GameState::to_pixels(entity.x_position) - camera.x();
+        const int y = GameState::to_pixels(entity.y_position) - camera.y();
+
         const bool walking = entity.state == EntityState::WALKING;
-        sprite->second.set_direction(walking ? entity.direction : Direction::NONE);
-        sprite->second.draw(renderer, GameState::to_pixels(entity.x_position) - camera.x(),
-                            GameState::to_pixels(entity.y_position) - camera.y(), scale);
+        player->second.sprite.set_direction(walking ? entity.direction : Direction::NONE);
+        player->second.sprite.draw(renderer, x, y, scale);
+        player->second.name.draw(x, AnimatedCharacter::top_of(y, scale));
     }
 }
 
@@ -36,7 +44,7 @@ void RemotePlayers::draw(const GameState& state, const Camera& camera, int scale
 
 void RemotePlayers::drop_departed(const GameState& state) {
     const auto& entities = state.all_entities();
-    for (auto it = sprites.begin(); it != sprites.end();) {
-        it = entities.count(it->first) ? std::next(it) : sprites.erase(it);
+    for (auto it = players.begin(); it != players.end();) {
+        it = entities.count(it->first) ? std::next(it) : players.erase(it);
     }
 }

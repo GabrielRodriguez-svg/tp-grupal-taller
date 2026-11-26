@@ -23,6 +23,7 @@
 #include "lobby/widgets/image_button.h"
 
 Lobby::Lobby(AudioPlayer& audio_player, const CharacterRenderer& character_renderer):
+        player_name(),
         audio(audio_player),
         renderer(character_renderer),
         server_link(),
@@ -121,7 +122,7 @@ void Lobby::enter_game(LobbyStatus status, GameID game_id, const Appearance& app
     audio.stop_music();
     frame.hide();
     try {
-        Game game(renderer, appearance, audio, *connection);
+        Game game(renderer, appearance, player_name, audio, *connection);
         game.run();
     } catch (const std::exception& e) {
         QMessageBox::critical(&frame, "Error", QString::fromStdString(e.what()));
@@ -224,6 +225,8 @@ void Lobby::on_character_confirmed(const QString& name, const Appearance& appear
     if (!entry_intent) {
         return;
     }
+
+    player_name = name.toStdString();
 
     Connection* conn = server_link.get();
     const auto result = std::make_shared<EnterResult>();

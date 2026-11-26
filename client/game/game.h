@@ -1,6 +1,8 @@
 #ifndef CLIENT_GAME_GAME_H_
 #define CLIENT_GAME_GAME_H_
 
+#include <string>
+
 #include <SDL2/SDL.h>
 #include <SDL2pp/SDL2pp.hh>
 
@@ -16,6 +18,8 @@
 #include "game/tile_loader.h"
 #include "game/tileset_catalog.h"
 #include "game/ui/hud.h"
+#include "game/ui/name_tag.h"
+#include "game/ui/text_renderer.h"
 #include "lobby/model/appearance.h"
 #include "lobby/widgets/character_renderer.h"
 #include "net/connection.h"
@@ -31,7 +35,9 @@ private:
     TileLoader loader;
     TilesetCatalog catalog;
     AnimatedCharacter character;
+    TextRenderer name_text;
     RemotePlayers remote_players;
+    NameTag own_name;
     SettingsMenu menu;
     DayEndOverlay day_end;
     MovementInput movement;
@@ -55,7 +61,7 @@ private:
 
 public:
     Game(const CharacterRenderer& character_renderer, const Appearance& appearance,
-         AudioPlayer& audio, Connection& server_connection);
+         const std::string& player_name, AudioPlayer& audio, Connection& server_connection);
 
     void run();
 
