@@ -20,7 +20,7 @@ constexpr const char* SETTINGS_PATH = ":/settings_button.png";
 constexpr const char* VOLUME_ON_PATH = ":/volume_on_button.png";
 constexpr const char* VOLUME_OFF_PATH = ":/volume_off_button.png";
 constexpr int TOOLBAR_BUTTON_SIZE = 40;
-constexpr int TOOLBAR_MARGIN = 20;
+constexpr int TOOLBAR_MARGIN = 8;
 constexpr int TOOLBAR_SPACING = 10;
 }  // namespace
 
@@ -31,7 +31,7 @@ LobbyFrame::LobbyFrame(QWidget* parent):
         stack(new QStackedWidget(this)),
         toolbar(new QWidget(this)) {
     setWindowTitle(GAME_NAME.data());
-    setFixedSize(960, 960);
+    setFixedSize(WINDOW_WIDTH, WINDOW_HEIGHT);
 
     QVBoxLayout* main_layout = new QVBoxLayout(this);
     main_layout->setContentsMargins(0, 0, 0, 0);

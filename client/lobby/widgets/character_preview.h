@@ -8,6 +8,9 @@
 
 class CharacterRenderer;
 
+/*
+    Vista previa del personaje en el lobby: dibuja el sprite sobre un fondo dentro de un marco.
+*/
 class CharacterPreview: public QFrame {
     Q_OBJECT
 

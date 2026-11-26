@@ -16,13 +16,13 @@ constexpr int OPTIONS = CharacterRenderer::OPTIONS_COUNT;
 
 constexpr int NAME_MAX_LENGTH = 16;
 constexpr int NAME_INPUT_WIDTH = 264;
-constexpr int NAME_INPUT_HEIGHT = 52;
-constexpr int SECTION_SPACING = 16;
-constexpr int SELECTORS_SPACING = 6;
+constexpr int NAME_INPUT_HEIGHT = 44;
+constexpr int SECTION_SPACING = 8;
+constexpr int SELECTORS_SPACING = 2;
 constexpr int PREVIEW_WIDTH = 220;
-constexpr int PREVIEW_HEIGHT = 300;
-constexpr int OK_BUTTON_WIDTH = 164;
-constexpr int OK_BUTTON_HEIGHT = 56;
+constexpr int PREVIEW_HEIGHT = 200;
+constexpr int OK_BUTTON_WIDTH = 140;
+constexpr int OK_BUTTON_HEIGHT = 46;
 
 const QColor DEFAULT_HAIR_COLOR(122, 74, 33);
 const QColor DEFAULT_PANTS_COLOR(70, 90, 150);
@@ -62,23 +62,22 @@ CharacterPage::CharacterPage(const CharacterRenderer& renderer, QWidget* parent)
 
     preview->setFixedSize(PREVIEW_WIDTH, PREVIEW_HEIGHT);
 
-    auto* preview_column = new QVBoxLayout();
-    preview_column->addStretch();
-    preview_column->addWidget(preview, 0, Qt::AlignHCenter);
-    preview_column->addStretch();
-
-    auto* columns = new QHBoxLayout();
-    columns->addLayout(selectors_column, 1);
-    columns->addLayout(preview_column, 1);
-    inner->addLayout(columns, 1);
-
     auto* ok_button = new ImageButton(":/forward_button.png", "CONTINUAR", this);
     ok_button->setFixedSize(OK_BUTTON_WIDTH, OK_BUTTON_HEIGHT);
 
-    auto* footer = new QHBoxLayout();
-    footer->addStretch();
-    footer->addWidget(ok_button);
-    inner->addLayout(footer);
+    preview->setFixedSize(PREVIEW_WIDTH, PREVIEW_HEIGHT);
+
+    auto* preview_column = new QVBoxLayout();
+    preview_column->addStretch();
+    preview_column->addWidget(preview, 0, Qt::AlignHCenter);
+    preview_column->addSpacing(SECTION_SPACING);
+    preview_column->addWidget(ok_button, 0, Qt::AlignHCenter);
+    preview_column->addStretch();
+
+    auto* columns = new QHBoxLayout();
+    columns->addLayout(selectors_column, 3);
+    columns->addLayout(preview_column, 2);
+    inner->addLayout(columns, 1);
 
     connect(ok_button, &QAbstractButton::clicked, this, &CharacterPage::confirm);
     connect(name_input, &QLineEdit::returnPressed, this, &CharacterPage::confirm);

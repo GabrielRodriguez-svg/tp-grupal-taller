@@ -8,7 +8,7 @@
 namespace {
 constexpr int SELECTOR_TITLE_WIDTH = 170;
 constexpr int SELECTOR_VALUE_WIDTH = 90;
-constexpr int SELECTOR_ARROW_SIZE = 36;
+constexpr int SELECTOR_ARROW_SIZE = 28;
 constexpr int SELECTOR_SPACING = 6;
 }  // namespace
 

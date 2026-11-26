@@ -54,9 +54,10 @@ constexpr int BUTTON_SPACING = 0;
 // multijugador
 constexpr int MULTIPLAYER_ROW_Y = PANEL_Y + 255;
 constexpr int MULTIPLAYER_ROW_H = 40;
-constexpr int CODE_CAPTION_Y = PANEL_Y + 305;
-constexpr int CODE_FRAME_Y = PANEL_Y + 330;
-
+constexpr int CODE_CAPTION_Y = PANEL_Y + 297;
+constexpr int CODE_FRAME_Y = PANEL_Y + 336;
+constexpr int CODE_PADDING_X = 24;
+constexpr int CODE_PADDING_Y = 6;
 
 struct ButtonSpec {
     const char* text;
@@ -153,7 +154,7 @@ SettingsMenu::Action SettingsMenu::handle_event(const SDL_Event& event) {
 void SettingsMenu::draw() {
     renderer.SetDrawBlendMode(SDL_BLENDMODE_BLEND);
     panel.draw(SDL2pp::Rect(PANEL_X, PANEL_Y, PANEL_W, PANEL_H));
-    draw_framed(title, TITLE_Y);
+    draw_framed(title, TITLE_Y, TITLE_PADDING_X, TITLE_PADDING_Y);
 
     music.draw();
     effects.draw();
@@ -163,7 +164,7 @@ void SettingsMenu::draw() {
         renderer.Copy(code_caption, SDL2pp::NullOpt,
                       SDL2pp::Rect((WINDOW_WIDTH - code_caption.GetWidth()) / 2, CODE_CAPTION_Y,
                                    code_caption.GetWidth(), code_caption.GetHeight()));
-        draw_framed(*code_value, CODE_FRAME_Y);
+        draw_framed(*code_value, CODE_FRAME_Y, CODE_PADDING_X, CODE_PADDING_Y);
     }
 
     for (Option& option: options) {
@@ -230,12 +231,12 @@ void SettingsMenu::drag_to(int x) {
     }
 }
 
-void SettingsMenu::draw_framed(SDL2pp::Texture& text, int y) {
-    const int frame_w = text.GetWidth() + 2 * TITLE_PADDING_X;
-    const int frame_h = text.GetHeight() + 2 * TITLE_PADDING_Y;
+void SettingsMenu::draw_framed(SDL2pp::Texture& text, int y, int padding_x, int padding_y) {
+    const int frame_w = text.GetWidth() + 2 * padding_x;
+    const int frame_h = text.GetHeight() + 2 * padding_y;
     const int frame_x = (WINDOW_WIDTH - frame_w) / 2;
     title_frame.draw(SDL2pp::Rect(frame_x, y, frame_w, frame_h));
-    renderer.Copy(text, SDL2pp::NullOpt,
-                  SDL2pp::Rect(frame_x + TITLE_PADDING_X, y + TITLE_PADDING_Y, text.GetWidth(),
-                               text.GetHeight()));
+    renderer.Copy(
+            text, SDL2pp::NullOpt,
+            SDL2pp::Rect(frame_x + padding_x, y + padding_y, text.GetWidth(), text.GetHeight()));
 }

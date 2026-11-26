@@ -9,8 +9,8 @@
 namespace {
 constexpr int COLOR_TITLE_WIDTH = 170;
 constexpr int SLIDER_WIDTH = 174;
-constexpr int SLIDER_HEIGHT = 16;
-constexpr int SLIDERS_SPACING = 2;
+constexpr int SLIDER_HEIGHT = 14;
+constexpr int SLIDERS_SPACING = 1;
 constexpr int ROW_SPACING = 6;
 constexpr int HUE_MAX = 359;
 constexpr int CHANNEL_MAX = 255;

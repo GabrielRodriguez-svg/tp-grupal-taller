@@ -2,7 +2,7 @@
 QFrame#lobbyPanel {
     border-image: url(:/panel.png) 70 70 70 70 stretch stretch;
     border-width: 40px;
-    padding: 10px;
+    padding: 4px;
 }
 
 /* Etiquetas dentro del panel: "en el aire" por defecto */
@@ -26,8 +26,7 @@ QFrame#lobbyPanel QLabel#pageTitle {
     color: #6B2410;
     font-weight: 700;
 }
-QFrame#lobbyPanel QLabel#framedLabel { padding: 0px 8px; }
-QFrame#lobbyPanel QLabel#pageTitle { padding: 2px 28px; }
+QFrame#lobbyPanel QLabel#pageTitle { font-size: 20px; padding: 0px 24px; }
 
 /* Cuadro de vista previa del personaje */
 QFrame#previewFrame {
@@ -80,7 +79,7 @@ QListWidget#gameList::item:hover:!selected { background-color: transparent; }
 /* Selector de colores */
 QSlider::handle:horizontal {
     width: 10px;
-    margin: -5px 0;
+    margin: -4px 0;
     background: #E9AA44;
     border: 2px solid #56160C;
     border-radius: 3px;

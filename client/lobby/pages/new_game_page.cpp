@@ -13,7 +13,7 @@ constexpr int NAME_INPUT_WIDTH = 264;
 constexpr int NAME_INPUT_HEIGHT = 52;
 constexpr int SECTION_SPACING = 16;
 constexpr int MAP_LIST_WIDTH = 420;
-constexpr int MAP_LIST_HEIGHT = 240;
+constexpr int MAP_LIST_HEIGHT = 135;
 constexpr int CONTINUE_BUTTON_WIDTH = 164;
 constexpr int CONTINUE_BUTTON_HEIGHT = 56;
 }  // namespace

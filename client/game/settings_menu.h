@@ -58,7 +58,7 @@ private:
     Action press(int x, int y);
     void release();
     void drag_to(int x);
-    void draw_framed(SDL2pp::Texture& text, int y);
+    void draw_framed(SDL2pp::Texture& text, int y, int padding_x, int padding_y);
 
 public:
     SettingsMenu(SDL2pp::Renderer& renderer, AudioPlayer& audio);

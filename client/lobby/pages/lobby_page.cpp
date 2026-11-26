@@ -10,23 +10,24 @@
 #include "lobby/widgets/image_button.h"
 
 namespace {
-constexpr int BACK_BUTTON_WIDTH = 92;
-constexpr int BACK_BUTTON_HEIGHT = 48;
+constexpr int BACK_BUTTON_WIDTH = 80;
+constexpr int BACK_BUTTON_HEIGHT = 42;
 constexpr const char* BACK_BUTTON_PATH = ":/back_button.png";
-constexpr int FOOTER_BUTTON_WIDTH = 164;
-constexpr int FOOTER_BUTTON_HEIGHT = 56;
-constexpr int MARGIN = 30;
-constexpr int PANEL_WIDTH = 860;
-constexpr int PANEL_HEIGHT = 680;
-constexpr int LOGO_WIDTH = 380;
-constexpr int LOGO_TOP_SPACING = 40;
+constexpr int FOOTER_BUTTON_WIDTH = 140;
+constexpr int FOOTER_BUTTON_HEIGHT = 46;
+constexpr int MARGIN = 10;
+constexpr int TOP_MARGIN = 56;
+constexpr int PANEL_WIDTH = 720;
+constexpr int PANEL_HEIGHT = 534;
+constexpr int LOGO_WIDTH = 200;
+constexpr int LOGO_TOP_SPACING = 10;
 constexpr int FIELD_LABEL_SPACING = 4;
 constexpr const char* LOGO_PATH = ":/logo.png";
 }  // namespace
 
 LobbyPage::LobbyPage(QWidget* parent): QWidget(parent) {
     QVBoxLayout* content = new QVBoxLayout(this);
-    content->setContentsMargins(MARGIN, MARGIN, MARGIN, MARGIN);
+    content->setContentsMargins(MARGIN, TOP_MARGIN, MARGIN, MARGIN);
 }
 
 QVBoxLayout* LobbyPage::build_panel(bool with_logo) {
