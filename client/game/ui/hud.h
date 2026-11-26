@@ -10,35 +10,24 @@
 
 #include "game/player_status.h"
 #include "game/ui/border_image.h"
+#include "game/ui/clock_panel.h"
 #include "game/ui/text_renderer.h"
 
 /*
-    Interfaz que se dibuja sobre la partida: hora, monedas, energia y barra de objetos.
+    Interfaz que se dibuja sobre la partida: energía, barra de objetos, icono del menú y clock.
 */
 class Hud {
 private:
     using CursorPtr = std::unique_ptr<SDL_Cursor, decltype(&SDL_FreeCursor)>;
 
-    struct Label {
-        std::string value;
-        std::optional<SDL2pp::Texture> texture;
-    };
-
     SDL2pp::Renderer& renderer;
-    TextRenderer text;
     BorderImage panel;
     std::vector<SDL2pp::Texture> icons;
     std::vector<SDL2pp::Texture> slot_numbers;
     SDL2pp::Texture menu_icon;
-    Label clock;
-    Label coins;
+    ClockPanel clock;
     CursorPtr hand_cursor;
 
-    static std::string format_clock(int day, int minutes);
-
-    void set_text(Label& label, const std::string& value);
-    void draw_centered(Label& label, int center_x, int y);
-    void draw_info(const PlayerStatus& status);
     void draw_energy(const PlayerStatus& status);
     void draw_hotbar(const PlayerStatus& status);
     void draw_menu_icon();

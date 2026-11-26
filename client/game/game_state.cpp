@@ -13,7 +13,11 @@ GameState::GameState(int feet_offset):
         player_pos_y(0),
         feet_offset_y(feet_offset),
         player_status(),
-        code() {}
+        code() {
+    player_status.day = 3;
+    player_status.minutes = 1000;
+    player_status.coins = 1234;
+}
 
 int GameState::to_pixels(float tiles) {
     return static_cast<int>(std::lround(tiles * ZoneRenderer::TILE_SIZE));

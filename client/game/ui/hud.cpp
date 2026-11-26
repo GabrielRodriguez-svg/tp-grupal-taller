@@ -2,8 +2,6 @@
 
 #include <algorithm>
 #include <array>
-#include <iomanip>
-#include <sstream>
 
 #include "window_size.h"
 
@@ -17,10 +15,6 @@ constexpr std::array<const char*, 6> ICON_PATHS = {
         ASSETS_DIR "/items/basket.png", ASSETS_DIR "/items/watering_can.png"};
 constexpr const char* MENU_ICON_PATH = ASSETS_DIR "/ui/menu_icon.png";
 
-// clock
-constexpr int DAY_START_HOUR = 6;
-constexpr int HOURS_PER_DAY = 24;
-
 // colors
 constexpr SDL_Color CREAM = {255, 235, 205, 255};
 constexpr SDL_Color SLOT_BACKGROUND = {86, 22, 12, 170};
@@ -30,17 +24,8 @@ constexpr SDL_Color ENERGY_FILL = {110, 200, 70, 255};
 
 // general
 constexpr int MARGIN = 16;
-constexpr int FONT_SIZE = 20;
 constexpr int PANEL_SLICE = 70;
 constexpr int PANEL_BORDER = 14;
-
-// hora y monedas
-constexpr int INFO_W = 220;
-constexpr int INFO_H = 86;
-constexpr int INFO_X = WINDOW_WIDTH - INFO_W - MARGIN;
-constexpr int INFO_Y = MARGIN;
-constexpr int INFO_FIRST_LINE_Y = INFO_Y + 18;
-constexpr int INFO_LINE_HEIGHT = 28;
 
 // energia
 constexpr int ENERGY_W = 28;
@@ -64,7 +49,6 @@ constexpr int SLOT_NUMBER_FONT_SIZE = 14;
 constexpr int SLOT_NUMBER_PADDING_X = 4;
 constexpr int SLOT_NUMBER_PADDING_Y = 2;
 constexpr int SLOT_NUMBER_BASE = 10;
-constexpr int MINUTES_PER_HOUR = 60;
 
 // menu icon
 constexpr int MENU_ICON_SIZE = 40;
@@ -75,13 +59,11 @@ constexpr int MENU_ICON_HOVER_GROWTH = 6;
 
 Hud::Hud(SDL2pp::Renderer& renderer):
         renderer(renderer),
-        text(renderer, FONT_PATH, FONT_SIZE),
         panel(renderer, PANEL_PATH, PANEL_SLICE, PANEL_BORDER),
         icons(),
         slot_numbers(),
         menu_icon(renderer, MENU_ICON_PATH),
-        clock(),
-        coins(),
+        clock(renderer),
         hand_cursor(SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_HAND), SDL_FreeCursor) {
     icons.reserve(ICON_PATHS.size());
     for (const char* path: ICON_PATHS) {
@@ -99,7 +81,7 @@ Hud::Hud(SDL2pp::Renderer& renderer):
 void Hud::draw(const PlayerStatus& status) {
     renderer.SetDrawBlendMode(SDL_BLENDMODE_BLEND);
     draw_menu_icon();
-    draw_info(status);
+    clock.draw(status);
     draw_energy(status);
     draw_hotbar(status);
 }
@@ -110,38 +92,6 @@ bool Hud::menu_icon_contains(int x, int y) const {
 }
 
 // private methods
-
-std::string Hud::format_clock(int day, int minutes) {
-    const int total = DAY_START_HOUR * MINUTES_PER_HOUR + minutes;
-    std::ostringstream stream;
-    stream << "Día " << day << "  " << std::setfill('0') << std::setw(2)
-           << (total / MINUTES_PER_HOUR) % HOURS_PER_DAY << ":" << std::setw(2)
-           << total % MINUTES_PER_HOUR;
-    return stream.str();
-}
-
-void Hud::set_text(Label& label, const std::string& value) {
-    if (label.texture && label.value == value) {
-        return;
-    }
-    label.value = value;
-    label.texture.emplace(text.render(value, CREAM));
-}
-
-void Hud::draw_centered(Label& label, int center_x, int y) {
-    const int w = label.texture->GetWidth();
-    const int h = label.texture->GetHeight();
-    renderer.Copy(*label.texture, SDL2pp::NullOpt, SDL2pp::Rect(center_x - w / 2, y, w, h));
-}
-
-void Hud::draw_info(const PlayerStatus& status) {
-    set_text(clock, format_clock(status.day, status.minutes));
-    set_text(coins, std::to_string(status.coins) + " G");
-
-    panel.draw(SDL2pp::Rect(INFO_X, INFO_Y, INFO_W, INFO_H));
-    draw_centered(clock, INFO_X + INFO_W / 2, INFO_FIRST_LINE_Y);
-    draw_centered(coins, INFO_X + INFO_W / 2, INFO_FIRST_LINE_Y + INFO_LINE_HEIGHT);
-}
 
 void Hud::draw_energy(const PlayerStatus& status) {
     renderer.SetDrawColor(BAR_FRAME.r, BAR_FRAME.g, BAR_FRAME.b, 255);
