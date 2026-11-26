@@ -1,7 +1,10 @@
 #include "game.h"
 
 #include <random>
+#include <variant>
 
+#include "common/protocol/game/client_to_server/leave_game.h"
+#include "common/protocol/game/server_to_client/chat_message.h"
 #include "entity/player/vitals.h"
 #include "entity/position.h"
 
@@ -47,10 +50,68 @@ void Game::advance_clock() {
     }
 }
 
+void Game::broadcast(const ServerMessage& message,
+                     const std::function<bool(const Player&)>& filter) {
+    std::vector<std::string> failed_sends{};  // para guardar los nombres de los jugadores a los que
+                                              // no se les pudo avisar que se desconectó
 
-void Game::disconnect_player(const std::string& name) {
-    std::lock_guard<std::mutex> lock(mutex);
+    for (const auto& [player_name, client]: players) {
+        auto& player = client.second;
 
+        if (!player.connected()) {
+            continue;  // si no está conectado, no le mandamos snapshot no verificamos
+        }
+
+        if (!filter(player)) {
+            continue;  // si el filtro devuelve false, no le mandamos snapshot
+        }
+
+        try {
+            client.first->push(message);
+        } catch (const ClosedQueue&) {
+            failed_sends.push_back(player_name);  // si no se pudo avisar a un jugador, lo guardamos
+                                                  // para desconectarlo
+        }
+    }
+
+    for (const auto& player_name: failed_sends) {
+        disconnect(player_name);
+    }
+}
+
+void Game::send_chat(const std::string& player_name, const std::string& text,
+                     const KindMessage& kind, const std::optional<std::string>& recipient) {
+    auto chat_message = ServerMessage(ChatMessageDTO(kind, player_name, text));
+
+    if (recipient.has_value()) {
+        // si hay destinatario, le mandamos el mensaje solo a él
+        const auto& it = players.find(recipient.value());
+        if (it != players.end()) {
+            try {
+                it->second.first->push(chat_message);
+            } catch (const ClosedQueue&) {
+                disconnect(recipient.value());
+            }
+        }
+    } else if (kind == KindMessage::CHEAT) {
+        // si es de tipo cheat, debemos procesarlo y devolver el resultado
+        // to do; procesar el cheat y devolver el resultado
+
+    } else if (kind == KindMessage::NPC_COMMAND) {
+        // procesamos lo que el npc nos pide y le devolvemos el resultado
+        // to do; procesar el comando del npc y devolver el resultado
+
+    } else if (kind == KindMessage::SYSTEM) {
+        // éste caso nunca debería llegar al server, ya que system solo manda el server
+        // en éste caso por más que llegue no hacemos nada.
+        // do nothing
+    } else {
+        // si no hay destinatario, le mandamos el mensaje a todos los jugadores
+        broadcast(chat_message, [](const Player&) { return true; });
+    }
+}
+
+void Game::disconnect(const std::string& name) {
     const auto& it = players.find(name);
 
     if (it != players.end()) {
@@ -64,14 +125,21 @@ void Game::disconnect_player(const std::string& name) {
         player.disconnect();
         queue.reset();
 
-        // tiene que estár conectado, lo desconectamos
-        auto it_ent = all_entities.find(player.get_id());
-        all_entities.erase(it_ent);
+        broadcast(
+                ServerMessage(EntityRemovedDTO(player.get_id(), EntityRemovedReason::DISCONNECTED)),
+                [&player](const Player& other_player) {
+                    return other_player.get_actual_location() == player.get_actual_location();
+                });
+
+        all_entities.erase(player.get_id());
+
+        broadcast(ServerMessage(ChatMessageDTO(KindMessage::SYSTEM, "SERVER",
+                                               name + " se ha desconectado.")),
+                  [](const Player&) { return true; });
     }
 }
 
 void Game::process_commands() {
-
     ClientMessage msg;
 
     while (receiver->try_pop(msg)) {
@@ -80,7 +148,7 @@ void Game::process_commands() {
         // procesar el mensaje de éste jugador
         const auto& it = players.find(player_name);
         if (it != players.end()) {
-            auto& queue = it->second.first;
+            // auto& queue = it->second.first;
             auto& player = it->second.second;
 
             if (!player.connected()) {
@@ -92,7 +160,12 @@ void Game::process_commands() {
 
 void Game::send_snapshots() {
 
-    for (const auto& [player_name, client]: players) {
+    for (auto& [player_name, client]: players) {
+
+        if (!client.second.connected()) {
+            continue;  // si no está conectado, no le mandamos snapshot no verificamos
+        }
+
         try {
             // to -> do; enviar snapshot a cada cliente
             // auto& queue = client.first;
@@ -103,7 +176,7 @@ void Game::send_snapshots() {
             // si se ejecuta push en la cola de un cliente cerrado que todavia no fue removido, este
             // lanza closed queue y lo mas probable es que el cliente haya salido del juego/server
             // (y no que haya salido al lobby).
-            disconnect_player(player_name);  // lo desconectamos
+            disconnect(player_name);  // lo desconectamos
         }
     }
 }

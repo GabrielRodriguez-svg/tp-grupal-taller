@@ -5,6 +5,7 @@
 #include <atomic>
 #include <chrono>
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -13,6 +14,7 @@
 #include <string>
 #include <thread>
 #include <utility>
+#include <vector>
 
 #include "../../common/constants.h"
 #include "../../common/protocol/game/game_operations.h"
@@ -29,6 +31,7 @@
 #include "map/game_map.h"
 #include "map/runtime/runtime_map.h"
 #include "map/zone_location.h"
+#include "server/game/client_message_handler.h"
 
 #include "code_generator.h"
 #include "configuration.h"
@@ -58,6 +61,7 @@ private:
     CodeGenerator& code_generator;
     Configuration& configuration;
     World world;
+    friend class ClientMessageHandler;
 
 
     std::atomic<uint64_t> total_ticks{0};
@@ -80,7 +84,13 @@ private:
 
     uint32_t get_random_wallet_amount();
 
-    void disconnect_player(const std::string& name);
+    void broadcast(const ServerMessage& message, const std::function<bool(const Player&)>& filter);
+
+
+    void send_chat(const std::string& player_name, const std::string& text, const KindMessage& kind,
+                   const std::optional<std::string>& recipient = std::nullopt);
+
+    void disconnect(const std::string& name);
 
     void process_commands();
 
