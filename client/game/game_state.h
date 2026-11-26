@@ -7,7 +7,7 @@
 #include <unordered_map>
 
 #include "common/protocol/game/server_to_client/server_msg.h"
-#include "common/protocol/inventory/tool_type.h"
+#include "game/inventory.h"
 #include "game/player_status.h"
 #include "game/zone_renderer.h"
 
@@ -28,6 +28,7 @@ private:
     int player_pos_y;
     int feet_offset_y;
     PlayerStatus player_status;
+    Inventory player_inventory;
     std::optional<std::string> code;
     std::optional<DayEndedReason> day_end_reason;
     DayOkProgressDTO day_progress{0, 0};
@@ -53,7 +54,6 @@ private:
                    uint32_t coins);
     const AllEntityInfo* own_entity() const;
     bool is_free(int center_x, int center_y) const;
-    static PlayerStatus::Slot to_hotbar_slot(const SlotInfo& slot);
 
 public:
     explicit GameState(int feet_offset);
@@ -68,6 +68,7 @@ public:
     int player_x() const;
     int player_y() const;
     const PlayerStatus& status() const;
+    const Inventory& inventory() const;
     const std::optional<std::string>& multiplayer_code() const;
     void select_slot(int slot);
     const std::optional<DayEndedReason>& day_ended() const;

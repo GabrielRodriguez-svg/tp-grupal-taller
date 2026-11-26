@@ -79,15 +79,6 @@ void Game::handle_game_event(const SDL_Event& event) {
                 select_slot_from_key(event.key.keysym.sym);
             }
             break;
-        case SDL_MOUSEBUTTONDOWN:
-            if (event.button.button == SDL_BUTTON_LEFT &&
-                hud.menu_icon_contains(event.button.x, event.button.y)) {
-                open_menu();
-            }
-            break;
-        case SDL_MOUSEMOTION:
-            hud.update_cursor(event.motion.x, event.motion.y);
-            break;
         case SDL_KEYUP:
             if (movement.key_up(event.key.keysym.sym)) {
                 on_direction_changed();
@@ -179,7 +170,7 @@ void Game::draw() {
         character.draw(renderer, own_x, own_y, CHARACTER_SCALE);
         own_name.draw(own_x, AnimatedCharacter::top_of(own_y, CHARACTER_SCALE));
 
-        hud.draw(state.status());
+        hud.draw(state.status(), state.inventory());
     }
 
     if (menu.is_open()) {
@@ -197,7 +188,7 @@ void Game::select_slot_from_key(SDL_Keycode key) {
     if (key >= SDLK_1 && key <= SDLK_9) {
         state.select_slot(key - SDLK_1);
     } else if (key == SDLK_0) {
-        state.select_slot(PlayerStatus::SLOT_COUNT - 1);
+        state.select_slot(Inventory::HOTBAR_SLOTS - 1);
     }
 }
 

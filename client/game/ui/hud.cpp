@@ -2,133 +2,133 @@
 
 #include <algorithm>
 #include <array>
+#include <string>
 
 #include "window_size.h"
 
 namespace {
 // paths
 constexpr const char* FONT_PATH = ASSETS_DIR "/fonts/PixelifySans-Bold.ttf";
-constexpr const char* PANEL_PATH = ASSETS_DIR "/ui/panel.png";
+constexpr const char* HOTBAR_PATH = ASSETS_DIR "/ui/hotbar.png";
+constexpr const char* BARS_PATH = ASSETS_DIR "/ui/bars.png";
 constexpr std::array<const char*, 6> ICON_PATHS = {
         ASSETS_DIR "/items/axe.png",    ASSETS_DIR "/items/pickaxe.png",
         ASSETS_DIR "/items/shovel.png", ASSETS_DIR "/items/sword.png",
         ASSETS_DIR "/items/basket.png", ASSETS_DIR "/items/watering_can.png"};
-constexpr const char* MENU_ICON_PATH = ASSETS_DIR "/ui/menu_icon.png";
 
 // colors
-constexpr SDL_Color CREAM = {255, 235, 205, 255};
-constexpr SDL_Color SLOT_BACKGROUND = {86, 22, 12, 170};
-constexpr SDL_Color SLOT_SELECTED = {233, 170, 68, 255};
-constexpr SDL_Color BAR_FRAME = {86, 22, 12, 255};
-constexpr SDL_Color ENERGY_FILL = {110, 200, 70, 255};
+constexpr SDL_Color SLOT_NUMBER_COLOR = {86, 22, 12, 255};
+constexpr SDL_Color SLOT_SELECTED = {200, 30, 30, 255};
 
 // general
 constexpr int MARGIN = 16;
-constexpr int PANEL_SLICE = 70;
-constexpr int PANEL_BORDER = 14;
 
-// energia
-constexpr int ENERGY_W = 28;
-constexpr int ENERGY_H = 160;
-constexpr int ENERGY_BORDER = 4;
-constexpr int ENERGY_X = MARGIN;
-constexpr int ENERGY_Y = WINDOW_HEIGHT - ENERGY_H - MARGIN;
+// barras
+constexpr int BAR_W = 36;
+constexpr int BARS_GAP = 6;
+constexpr int INNER_X = 9;
+constexpr int INNER_W = 18;
+constexpr int HEALTH_COLUMN = 0;
+constexpr int HEALTH_SRC_Y = 50;
+constexpr int HEALTH_H = 165;
+constexpr int HEALTH_INNER_Y = 42;
+constexpr int HEALTH_INNER_H = 117;
+constexpr int ENERGY_COLUMN = 2;
+constexpr int ENERGY_SRC_Y = 0;
+constexpr int ENERGY_H = 215;
+constexpr int ENERGY_INNER_Y = 42;
+constexpr int ENERGY_INNER_H = 167;
+constexpr int ENERGY_X = WINDOW_WIDTH - MARGIN - BAR_W;
+constexpr int HEALTH_X = ENERGY_X - BARS_GAP - BAR_W;
 
 // barra de objetos
-constexpr int ICON_MAX_SIZE = 36;
-constexpr int SLOT_SIZE = 56;
-constexpr int SLOT_GAP = 4;
-constexpr int HOTBAR_PADDING = 12;
-constexpr int HOTBAR_W =
-        PlayerStatus::SLOT_COUNT * SLOT_SIZE + (PlayerStatus::SLOT_COUNT - 1) * SLOT_GAP;
+constexpr int HOTBAR_W = 456;
+constexpr int HOTBAR_H = 72;
 constexpr int HOTBAR_X = (WINDOW_WIDTH - HOTBAR_W) / 2;
-constexpr int HOTBAR_Y = WINDOW_HEIGHT - SLOT_SIZE - MARGIN - HOTBAR_PADDING;
+constexpr int HOTBAR_Y = WINDOW_HEIGHT - HOTBAR_H - MARGIN;
+constexpr int SLOTS_OFFSET_X = 12;
+constexpr int SLOTS_OFFSET_Y = 12;
+constexpr int SLOT_SIZE = 48;
+constexpr int ICON_MAX_SIZE = 36;
 constexpr int ICON_SCALE = 2;
-constexpr int ICON_OFFSET = 3;
+constexpr int ICON_OFFSET = 0;
 constexpr int SLOT_NUMBER_FONT_SIZE = 14;
-constexpr int SLOT_NUMBER_PADDING_X = 4;
-constexpr int SLOT_NUMBER_PADDING_Y = 2;
+constexpr int SLOT_NUMBER_PADDING_X = 5;
+constexpr int SLOT_NUMBER_PADDING_Y = 3;
 constexpr int SLOT_NUMBER_BASE = 10;
-
-// menu icon
-constexpr int MENU_ICON_SIZE = 40;
-constexpr int MENU_ICON_X = MARGIN;
-constexpr int MENU_ICON_Y = MARGIN;
-constexpr int MENU_ICON_HOVER_GROWTH = 6;
 }  // namespace
 
 Hud::Hud(SDL2pp::Renderer& renderer):
         renderer(renderer),
-        panel(renderer, PANEL_PATH, PANEL_SLICE, PANEL_BORDER),
+        hotbar_sprite(renderer, HOTBAR_PATH),
+        bars_sprite(renderer, BARS_PATH),
         icons(),
         slot_numbers(),
-        menu_icon(renderer, MENU_ICON_PATH),
-        clock(renderer),
-        hand_cursor(SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_HAND), SDL_FreeCursor) {
+        clock(renderer) {
     icons.reserve(ICON_PATHS.size());
     for (const char* path: ICON_PATHS) {
         icons.emplace_back(renderer, path);
     }
 
     TextRenderer number_text(renderer, FONT_PATH, SLOT_NUMBER_FONT_SIZE);
-    slot_numbers.reserve(PlayerStatus::SLOT_COUNT);
-    for (int i = 0; i < PlayerStatus::SLOT_COUNT; ++i) {
+    slot_numbers.reserve(Inventory::HOTBAR_SLOTS);
+    for (int i = 0; i < Inventory::HOTBAR_SLOTS; ++i) {
         slot_numbers.emplace_back(
-                number_text.render(std::to_string((i + 1) % SLOT_NUMBER_BASE), CREAM));
+                number_text.render(std::to_string((i + 1) % SLOT_NUMBER_BASE), SLOT_NUMBER_COLOR));
     }
 }
 
-void Hud::draw(const PlayerStatus& status) {
+void Hud::draw(const PlayerStatus& status, const Inventory& inventory) {
     renderer.SetDrawBlendMode(SDL_BLENDMODE_BLEND);
-    draw_menu_icon();
     clock.draw(status);
-    draw_energy(status);
-    draw_hotbar(status);
-}
-
-bool Hud::menu_icon_contains(int x, int y) const {
-    return x >= MENU_ICON_X && x < MENU_ICON_X + MENU_ICON_SIZE && y >= MENU_ICON_Y &&
-           y < MENU_ICON_Y + MENU_ICON_SIZE;
+    draw_bars(status);
+    draw_hotbar(inventory);
 }
 
 // private methods
 
-void Hud::draw_energy(const PlayerStatus& status) {
-    renderer.SetDrawColor(BAR_FRAME.r, BAR_FRAME.g, BAR_FRAME.b, 255);
-    renderer.FillRect(SDL2pp::Rect(ENERGY_X, ENERGY_Y, ENERGY_W, ENERGY_H));
+void Hud::draw_bar(int column, int src_y, int height, int inner_y, int inner_h, int value,
+                   int max_value, int x) {
+    const int y = WINDOW_HEIGHT - MARGIN - height;
+    renderer.Copy(bars_sprite, SDL2pp::Rect(column * BAR_W, src_y, BAR_W, height),
+                  SDL2pp::Point(x, y));
 
-    if (status.max_energy <= 0) {
+    if (max_value <= 0) {
         return;
     }
-    const int inner_h = ENERGY_H - 2 * ENERGY_BORDER;
-    const int filled = inner_h * status.energy / status.max_energy;
-    renderer.SetDrawColor(ENERGY_FILL.r, ENERGY_FILL.g, ENERGY_FILL.b, 255);
-    renderer.FillRect(SDL2pp::Rect(ENERGY_X + ENERGY_BORDER,
-                                   ENERGY_Y + ENERGY_BORDER + (inner_h - filled),
-                                   ENERGY_W - 2 * ENERGY_BORDER, filled));
+    const int filled = inner_h * std::clamp(value, 0, max_value) / max_value;
+    if (filled == 0) {
+        return;
+    }
+    const int top = inner_y + inner_h - filled;
+    renderer.Copy(bars_sprite,
+                  SDL2pp::Rect((column + 1) * BAR_W + INNER_X, src_y + top, INNER_W, filled),
+                  SDL2pp::Point(x + INNER_X, y + top));
 }
 
-void Hud::draw_hotbar(const PlayerStatus& status) {
-    panel.draw(SDL2pp::Rect(HOTBAR_X - HOTBAR_PADDING, HOTBAR_Y - HOTBAR_PADDING + MARGIN / 2,
-                            HOTBAR_W + 2 * HOTBAR_PADDING, SLOT_SIZE + 2 * HOTBAR_PADDING));
+void Hud::draw_bars(const PlayerStatus& status) {
+    draw_bar(HEALTH_COLUMN, HEALTH_SRC_Y, HEALTH_H, HEALTH_INNER_Y, HEALTH_INNER_H, status.health,
+             status.max_health, HEALTH_X);
+    draw_bar(ENERGY_COLUMN, ENERGY_SRC_Y, ENERGY_H, ENERGY_INNER_Y, ENERGY_INNER_H, status.energy,
+             status.max_energy, ENERGY_X);
+}
 
-    for (int i = 0; i < PlayerStatus::SLOT_COUNT; ++i) {
-        const SDL2pp::Rect slot_rect(HOTBAR_X + i * (SLOT_SIZE + SLOT_GAP), HOTBAR_Y + MARGIN / 2,
-                                     SLOT_SIZE, SLOT_SIZE);
+void Hud::draw_hotbar(const Inventory& inventory) {
+    renderer.Copy(hotbar_sprite, SDL2pp::NullOpt, SDL2pp::Point(HOTBAR_X, HOTBAR_Y));
 
-        renderer.SetDrawColor(SLOT_BACKGROUND.r, SLOT_BACKGROUND.g, SLOT_BACKGROUND.b,
-                              SLOT_BACKGROUND.a);
-        renderer.FillRect(slot_rect);
+    for (int i = 0; i < Inventory::HOTBAR_SLOTS; ++i) {
+        const SDL2pp::Rect slot_rect(HOTBAR_X + SLOTS_OFFSET_X + i * SLOT_SIZE,
+                                     HOTBAR_Y + SLOTS_OFFSET_Y, SLOT_SIZE, SLOT_SIZE);
 
-        if (i == status.selected_slot) {
+        if (i == inventory.selected_slot()) {
             renderer.SetDrawColor(SLOT_SELECTED.r, SLOT_SELECTED.g, SLOT_SELECTED.b, 255);
             renderer.DrawRect(slot_rect);
             renderer.DrawRect(SDL2pp::Rect(slot_rect.x + 1, slot_rect.y + 1, slot_rect.w - 2,
                                            slot_rect.h - 2));
         }
 
-        const PlayerStatus::Slot& slot = status.hotbar[static_cast<size_t>(i)];
-        if (slot.icon != PlayerStatus::Icon::NONE) {
+        const Inventory::Slot slot = inventory.slot(i);
+        if (slot.icon != Inventory::Icon::NONE) {
             SDL2pp::Texture& icon = icons[static_cast<size_t>(slot.icon) - 1];
             const int longest_side = std::max(icon.GetWidth(), icon.GetHeight());
             const int target_side = std::min(longest_side * ICON_SCALE, ICON_MAX_SIZE);
@@ -145,13 +145,4 @@ void Hud::draw_hotbar(const PlayerStatus& status) {
                                    slot_rect.y + SLOT_NUMBER_PADDING_Y, number.GetWidth(),
                                    number.GetHeight()));
     }
-}
-
-void Hud::draw_menu_icon() {
-    renderer.Copy(menu_icon, SDL2pp::NullOpt,
-                  SDL2pp::Rect(MENU_ICON_X, MENU_ICON_Y, MENU_ICON_SIZE, MENU_ICON_SIZE));
-}
-
-void Hud::update_cursor(int x, int y) {
-    SDL_SetCursor(menu_icon_contains(x, y) ? hand_cursor.get() : SDL_GetDefaultCursor());
 }

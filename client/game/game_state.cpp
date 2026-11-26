@@ -13,11 +13,8 @@ GameState::GameState(int feet_offset):
         player_pos_y(0),
         feet_offset_y(feet_offset),
         player_status(),
-        code() {
-    player_status.day = 3;
-    player_status.minutes = 1000;
-    player_status.coins = 1234;
-}
+        player_inventory(),
+        code() {}
 
 int GameState::to_pixels(float tiles) {
     return static_cast<int>(std::lround(tiles * ZoneRenderer::TILE_SIZE));
@@ -60,14 +57,11 @@ int GameState::player_y() const {
 
 const PlayerStatus& GameState::status() const { return player_status; }
 
+const Inventory& GameState::inventory() const { return player_inventory; }
+
 const std::optional<std::string>& GameState::multiplayer_code() const { return code; }
 
-void GameState::select_slot(int slot) {
-    if (slot < 0 || slot >= PlayerStatus::SLOT_COUNT) {
-        return;
-    }
-    player_status.selected_slot = slot;
-}
+void GameState::select_slot(int slot) { player_inventory.select(slot); }
 
 const std::optional<DayEndedReason>& GameState::day_ended() const { return day_end_reason; }
 
@@ -125,13 +119,7 @@ void GameState::handle(const ServerOp::MultiplayerCodeDTO& code_message) {
     code = code_message.code;
 }
 
-void GameState::handle(const InventoryDTO& inventory) {
-    const std::vector<SlotInfo>& all_slots = inventory.all_inventory;
-    for (std::size_t i = 0; i < player_status.hotbar.size(); ++i) {
-        player_status.hotbar[i] =
-                i < all_slots.size() ? to_hotbar_slot(all_slots[i]) : PlayerStatus::Slot{};
-    }
-}
+void GameState::handle(const InventoryDTO& inventory) { player_inventory.update(inventory); }
 
 void GameState::handle(const DayEndedDTO& ended) {
     day_end_reason = ended.reason;
@@ -171,22 +159,4 @@ bool GameState::is_free(int center_x, int center_y) const {
 
     return !current_zone->is_blocked(left, top) && !current_zone->is_blocked(right, top) &&
            !current_zone->is_blocked(left, bottom) && !current_zone->is_blocked(right, bottom);
-}
-
-PlayerStatus::Slot GameState::to_hotbar_slot(const SlotInfo& slot) {
-    if (slot.info.item_type != static_cast<uint8_t>(ItemType::TOOL)) {
-        return PlayerStatus::Slot{};
-    }
-
-    switch (static_cast<ToolType>(slot.info.subtype)) {
-        case ToolType::PICKAXE:
-            return PlayerStatus::Slot{PlayerStatus::Icon::PICKAXE, slot.amount};
-        case ToolType::SHOVEL:
-            return PlayerStatus::Slot{PlayerStatus::Icon::SHOVEL, slot.amount};
-        case ToolType::SWORD:
-            return PlayerStatus::Slot{PlayerStatus::Icon::SWORD, slot.amount};
-        case ToolType::WATERING_CAN:
-            return PlayerStatus::Slot{PlayerStatus::Icon::WATERING_CAN, slot.amount};
-    }
-    return PlayerStatus::Slot{};
 }
