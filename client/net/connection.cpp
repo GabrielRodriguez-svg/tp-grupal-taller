@@ -66,10 +66,10 @@ void Connection::shutdown() {
     if (!started) {
         return;
     }
-    protocol.close();
     request_queue.close();
-    receiver.join();
     sender.join();
+    protocol.close();
+    receiver.join();
     started = false;
 }
 

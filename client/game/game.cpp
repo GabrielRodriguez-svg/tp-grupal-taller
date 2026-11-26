@@ -5,7 +5,7 @@
 #include "window_size.h"
 
 namespace {
-constexpr int CHARACTER_SCALE = 2.5;
+constexpr int CHARACTER_SCALE = 2;
 constexpr int MOVE_SPEED = 3;
 constexpr int FEET_MARGIN = 12;
 }  // namespace
@@ -35,6 +35,7 @@ void Game::run() {
         draw();
         frame_limiter.wait();
     }
+    connection.send_request(LeaveGameDTO{});
 }
 
 // private methods
