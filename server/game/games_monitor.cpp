@@ -74,8 +74,8 @@ GameResult GamesMonitor::create_and_join(ClientQueue client_queue, CreateRequire
     if (status == LobbyStatus::SUCCESS) {
 
         auto [map, run] = catalog.get_map(req.map_id);
-        auto game = std::make_unique<Game>(req.game_name, map, std::move(run), code_generator,
-                                           configuration);
+        auto game = std::make_unique<Game>(req.game_name, req.character_name, map, std::move(run),
+                                           code_generator, configuration);
         game->add_player(req.character_name, client_queue, std::move(req.appearance));
 
         auto game_res = GameResult{
