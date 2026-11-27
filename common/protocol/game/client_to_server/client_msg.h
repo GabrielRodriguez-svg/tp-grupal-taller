@@ -22,9 +22,9 @@
 
 
 using ClientVariant =
-        std::variant<std::monostate, MoveDTO, UseItemDTO, InteractTileDTO, InteractEntityDTO,
-                     SwapSlotsDTO, ChestTransferDTO, SendChatDTO, GiveGiftDTO, AnswerGiftDTO,
-                     DayOkDTO, DonateItemDTO, DonateCoinsDTO, ClientOp::WorldMapDTO,
+        std::variant<MoveDTO, UseItemDTO, InteractTileDTO, InteractEntityDTO, SwapSlotsDTO,
+                     ChestTransferDTO, SendChatDTO, GiveGiftDTO, AnswerGiftDTO, DayOkDTO,
+                     DonateItemDTO, DonateCoinsDTO, ClientOp::WorldMapDTO,
                      ClientOp::MultiplayerCodeDTO, LeaveGameDTO>;
 
 struct ClientMessage {

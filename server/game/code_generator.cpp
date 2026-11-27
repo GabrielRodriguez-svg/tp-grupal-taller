@@ -11,9 +11,17 @@ std::string CodeGenerator::generate() {
     std::string code;
     code.resize(code_length);
 
-    for (int i = 0; i < code_length; i++) {
-        code[i] += ALPHABET[dist(gen)];
+    while (true) {
+        for (int i = 0; i < code_length; i++) {
+            code[i] = ALPHABET[dist(gen)];
+        }
+
+        if (used_codes.find(code) == used_codes.end()) {
+            break;
+        }
     }
+
+    used_codes.insert(code);
 
     return code;
 }

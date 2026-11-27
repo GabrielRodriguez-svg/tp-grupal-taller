@@ -2,8 +2,6 @@
 
 #include <cstdint>
 
-#include "common/protocol/game/game_operations.h"
-
 ServerProtocol::ServerProtocol(Socket&& skt): SVYProtocol(std::move(skt)) {}
 
 
