@@ -74,6 +74,11 @@ public:
     uint8_t flags() const override;
 
     ~Player() override;
+
+    Player(const Player&) = delete;
+    Player& operator=(const Player&) = delete;
+    Player(Player&&) = default;
+    Player& operator=(Player&&) = default;
 };
 
 #endif  // __PLAYER_H__

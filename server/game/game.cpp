@@ -394,8 +394,8 @@ uint8_t Game::get_joined_players() const {
 
 bool Game::no_players_connected() {
     std::lock_guard<std::mutex> lock(mutex);
-    return std::any_of(players.begin(), players.end(),
-                       [](const auto& pair) { return pair.second.second.connected(); });
+    return std::none_of(players.begin(), players.end(),
+                        [](const auto& pair) { return pair.second.second.connected(); });
 }
 
 GameQueue Game::get_game_queue() const { return receiver; }
@@ -415,15 +415,11 @@ void Game::run() {
     std::chrono::steady_clock::time_point next = std::chrono::steady_clock::now();
 
     while (should_keep_running()) {
-        bool empty = false;
-        {
-            empty = no_players_connected();
-            if (empty) {
-                stop();
-            }
-        }
-
-        if (empty) {
+        if (no_players_connected()) {
+            // sin jugadores conectados el juego no avanza, pero tampoco se cierra: así
+            // un jugador que se desconectó puede reanudar la partida más tarde
+            std::this_thread::sleep_for(TICK_PERIOD);
+            next = std::chrono::steady_clock::now();
             continue;
         }
 

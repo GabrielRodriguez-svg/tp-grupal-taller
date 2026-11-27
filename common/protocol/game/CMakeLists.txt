@@ -49,5 +49,4 @@ target_sources(taller_common
     direction.h
     game_info.h
     game_operations.h
-    animal_type.h
 )
