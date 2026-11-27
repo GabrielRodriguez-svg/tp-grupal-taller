@@ -2,6 +2,7 @@
 
 #include <cstdint>
 
+#include "common/constants.h"
 #include "server/game/entity/rectangle.h"
 
 #include "appearance.h"
@@ -49,7 +50,12 @@ Wallet& Player::get_wallet() { return wallet; }
 
 const Wallet& Player::get_wallet() const { return wallet; }
 
-Rectangle Player::local_hitbox() const { return Rectangle{}; }
+Rectangle Player::local_hitbox() const {
+    return Rectangle{.width = PLAYER_WIDTH,
+                     .height = PLAYER_HEIGHT,
+                     .x = position.get_x() + PLAYER_OFFSET_X,
+                     .y = position.get_y() + PLAYER_OFFSET_Y};
+}
 
 EntityKind Player::get_kind() const { return EntityKind::PLAYER; }
 

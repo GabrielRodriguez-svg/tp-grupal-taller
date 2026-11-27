@@ -1,6 +1,7 @@
 target_sources(taller_server_lib
     PRIVATE
     # .cpp files
+    entity.cpp
     player/appearance.cpp
     player/player.cpp
     player/vitals.cpp
@@ -13,6 +14,7 @@ target_sources(taller_server_lib
 
     PUBLIC
     # .h files
+    entity.h
     player/appearance.h
     player/player.h
     player/vitals.h

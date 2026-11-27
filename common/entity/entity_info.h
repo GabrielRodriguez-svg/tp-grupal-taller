@@ -6,7 +6,6 @@
 #include <string>
 #include <utility>
 
-#include "common/entity/entity_flags.h"
 #include "common/entity/entity_kind.h"
 #include "common/entity/entity_state.h"
 #include "common/protocol/game/direction.h"
@@ -29,7 +28,16 @@ struct BaseEntityInfo {
     float y_position;
     Direction direction;
     EntityState state;
-    EntityFlags flags;
+    uint8_t flags;
+
+    BaseEntityInfo(const EntityID& entity, const float x_position, const float y_position,
+                   const Direction& direction, const EntityState& state, const uint8_t flags):
+            entity(entity),
+            x_position(x_position),
+            y_position(y_position),
+            direction(direction),
+            state(state),
+            flags(flags) {}
 };
 
 struct AllEntityInfo {
@@ -40,9 +48,50 @@ struct AllEntityInfo {
     float y_position;
     Direction direction;
     EntityState state;
-    EntityFlags flags;
+    uint8_t flags;
     std::optional<PlayerInfo> player_info;
     std::optional<SlotInfo> slot_info;
+
+    /* Constructor para entidades general */
+    AllEntityInfo(const EntityID& entity, const EntityKind& kind, const uint8_t sub_type,
+                  const float x_position, const float y_position, const Direction& direction,
+                  const EntityState& state, const uint8_t flags):
+            entity(entity),
+            kind(kind),
+            sub_type(sub_type),
+            x_position(x_position),
+            y_position(y_position),
+            direction(direction),
+            state(state),
+            flags(flags) {}
+
+    /* Constructor para entidades de tipo Jugador */
+    AllEntityInfo(const EntityID& entity, const EntityKind& kind, const uint8_t sub_type,
+                  const float x_position, const float y_position, const Direction& direction,
+                  const EntityState& state, const uint8_t flags, PlayerInfo&& player_info):
+            entity(entity),
+            kind(kind),
+            sub_type(sub_type),
+            x_position(x_position),
+            y_position(y_position),
+            direction(direction),
+            state(state),
+            flags(flags),
+            player_info(std::move(player_info)) {}
+
+    /* Constructor para entidades de tipo item dropeado */
+    AllEntityInfo(const EntityID& entity, const EntityKind& kind, const uint8_t sub_type,
+                  const float x_position, const float y_position, const Direction& direction,
+                  const EntityState& state, const uint8_t flags, SlotInfo&& slot_info):
+            entity(entity),
+            kind(kind),
+            sub_type(sub_type),
+            x_position(x_position),
+            y_position(y_position),
+            direction(direction),
+            state(state),
+            flags(flags),
+            slot_info(std::move(slot_info)) {}
 };
 
 

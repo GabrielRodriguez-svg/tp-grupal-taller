@@ -31,3 +31,7 @@ void Entity::set_new_state(EntityState new_state) { state = new_state; }
 void Entity::set_position(Position&& new_position) { position = std::move(new_position); }
 
 void Entity::set_direction(Direction new_direction) { direction = new_direction; }
+
+Rectangle Entity::local_hitbox() const { return Rectangle{}; }
+
+Entity::~Entity() = default;

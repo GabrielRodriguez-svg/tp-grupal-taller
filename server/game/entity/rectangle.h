@@ -2,10 +2,10 @@
 #define __RECTANGLE_H__
 
 struct Rectangle {
-    float x;
-    float y;
     float width;
     float height;
+    float x;
+    float y;
 };
 
 #endif  // __RECTANGLE_H__

@@ -5,6 +5,7 @@
 #include <string>
 #include <utility>
 
+#include "../../../../common/constants.h"
 #include "../../../../common/entity/entity_flags.h"
 #include "../../../../common/loader/trigger_target.h"
 #include "../../../../common/map/zone_type.h"
@@ -74,6 +75,11 @@ public:
     uint8_t flags() const override;
 
     ~Player() override;
+
+    Player(const Player&) = delete;
+    Player& operator=(const Player&) = delete;
+    Player(Player&&) = default;
+    Player& operator=(Player&&) = default;
 };
 
 #endif  // __PLAYER_H__
