@@ -14,6 +14,7 @@
 #include "../../common/protocol.h"
 #include "../../common/protocol/game/game_info.h"
 #include "../../common/protocol/game/game_operations.h"
+#include "../../common/protocol/game/server_to_client/welcome.h"
 #include "../../common/protocol/game/server_to_client/zone_info.h"
 #include "../../common/protocol/game/server_to_client/zone_state.h"
 #include "../../common/protocol/lobby/appearance_dto.h"
@@ -30,6 +31,7 @@
 #include "common/protocol/game/client_to_server/give_gift.h"
 #include "common/protocol/game/client_to_server/interact_entity.h"
 #include "common/protocol/game/client_to_server/interact_tile.h"
+#include "common/protocol/game/client_to_server/leave_game.h"
 #include "common/protocol/game/client_to_server/move.h"
 #include "common/protocol/game/client_to_server/multiplayer_code.h"
 #include "common/protocol/game/client_to_server/send_chat.h"
@@ -152,6 +154,7 @@ public:
 
     ClientOp::MultiplayerCodeDTO recv_multiplayer_code_request();
 
+    LeaveGameDTO recv_leave_game_request();
 
     /* SERVER -> CLIENT */
 

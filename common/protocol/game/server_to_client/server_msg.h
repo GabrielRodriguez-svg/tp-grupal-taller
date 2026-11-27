@@ -25,26 +25,22 @@
 #include "common/protocol/game/server_to_client/welcome.h"
 #include "common/protocol/game/server_to_client/world_map.h"
 
+#include "welcome.h"
 #include "zone_info.h"
 #include "zone_state.h"
 
 
-struct ServerMessage {
-    std::variant<WelcomeDTO, ZoneInfoDTO, ZoneStateDTO, TilesChangedDTO, ServerOp::WorldMapDTO,
-                 EntityAddedDTO, EntityRemovedDTO, SnapshotDTO, SelfStatsDTO, InventoryDTO,
-                 ChestContentDTO, ClockDTO, DayEndedDTO, DayOkProgressDTO, DayStartedDTO,
-                 ChatMessageDTO, GiftOfferDTO, GiftResultDTO, PlayersOnMapDTO, CenterStateDTO,
-                 ServerOp::MultiplayerCodeDTO, ActionResultDTO>
-            message;
+using ServerVariant =
+        std::variant<WelcomeDTO, ZoneInfoDTO, ZoneStateDTO, TilesChangedDTO, ServerOp::WorldMapDTO,
+                     EntityAddedDTO, EntityRemovedDTO, SnapshotDTO, SelfStatsDTO, InventoryDTO,
+                     ChestContentDTO, ClockDTO, DayEndedDTO, DayOkProgressDTO, DayStartedDTO,
+                     ChatMessageDTO, GiftOfferDTO, GiftResultDTO, PlayersOnMapDTO, CenterStateDTO,
+                     ServerOp::MultiplayerCodeDTO, ActionResultDTO>;
 
-    explicit ServerMessage(
-            std::variant<WelcomeDTO, ZoneInfoDTO, ZoneStateDTO, TilesChangedDTO,
-                         ServerOp::WorldMapDTO, EntityAddedDTO, EntityRemovedDTO, SnapshotDTO,
-                         SelfStatsDTO, InventoryDTO, ChestContentDTO, ClockDTO, DayEndedDTO,
-                         DayOkProgressDTO, DayStartedDTO, ChatMessageDTO, GiftOfferDTO,
-                         GiftResultDTO, PlayersOnMapDTO, CenterStateDTO,
-                         ServerOp::MultiplayerCodeDTO, ActionResultDTO>&& message):
-            message(std::move(message)) {}
+struct ServerMessage {
+    ServerVariant message;
+
+    explicit ServerMessage(ServerVariant&& message): message(std::move(message)) {}
 };
 
 #endif  // __SERVER_MSG_H__

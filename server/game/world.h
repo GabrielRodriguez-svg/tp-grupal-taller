@@ -9,7 +9,6 @@
 #include <variant>
 #include <vector>
 
-#include "../../common/protocol/game/animal_type.h"
 #include "inventory/item/crop/crop.h"
 #include "inventory/item/decoration/decoration.h"
 #include "inventory/item/product/product.h"

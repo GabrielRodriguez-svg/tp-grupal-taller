@@ -16,6 +16,9 @@ bool Receiver::is_joined() const { return joined; }
 
 void Receiver::disconnect() {
     if (is_joined()) {
+        try {
+            game_queue->push(ClientMessage(player_name.value(), LeaveGameDTO()));
+        } catch (const ClosedQueue&) {}
         leave_game();
     }
 }
@@ -156,11 +159,13 @@ void Receiver::game_operation(const ClientOp::GameOperations& oper) {
             break;
         }
         case (ClientOp::GameOperations::GIVE_GIFT): {
-            // to do
+            auto dto = protocol.recv_give_gift_request();
+            game_queue->push(ClientMessage(player_name.value(), dto));
             break;
         }
         case (ClientOp::GameOperations::ANSWER_GIFT): {
-            // to do
+            auto dto = protocol.recv_answer_gift_request();
+            game_queue->push(ClientMessage(player_name.value(), dto));
             break;
         }
         case (ClientOp::GameOperations::DAY_OK): {
@@ -189,7 +194,11 @@ void Receiver::game_operation(const ClientOp::GameOperations& oper) {
             break;
         }
         case (ClientOp::GameOperations::LEAVE_GAME): {
-            leave_game();
+            auto dto = protocol.recv_leave_game_request();
+            game_queue->push(
+                    ClientMessage(player_name.value(), dto));  // le avisamos al game que salimos
+            leave_game();  // salimos del juego en el receiver y reiniciamos la queue de mensajes
+                           // del juego
             break;
         }
         default: {
