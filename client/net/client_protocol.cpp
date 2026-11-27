@@ -131,6 +131,12 @@ ServerMessage ClientProtocol::recv_message() {
             return ServerMessage(recv_center_state());
         case ServerOp::GameOperations::MULTIPLAYER_CODE:
             return ServerMessage(recv_multiplayer_code());
+        case ServerOp::GameOperations::WORLD_MAP:
+            return ServerMessage(recv_world_map());
+        case ServerOp::GameOperations::PLAYERS_ON_MAP:
+            return ServerMessage(recv_players_on_map());
+        // case ServerOp::GameOperations::GAME_COMPLETED:
+        //     return ServerMessage(GameCompletedDTO());
         default:
             throw std::runtime_error("Opcode del servidor no soportado por el cliente");
     }
@@ -263,21 +269,10 @@ ZoneInfoDTO ClientProtocol::recv_zone_info() {
     const SubzoneID subzone = recv_uint8_t();
     const uint16_t width = recv_uint16_t();
     const uint16_t height = recv_uint16_t();
-    const uint8_t layer_count = recv_uint8_t();
-    const size_t tiles_per_layer = static_cast<size_t>(width) * height;
-
-    std::vector<LayerInfo> layers;
-    layers.reserve(layer_count);
-    for (uint8_t i = 0; i < layer_count; ++i) {
-        LayerInfo layer{static_cast<LayerType>(recv_uint8_t()), {}};
-        layer.tiles.reserve(tiles_per_layer);
-        for (size_t t = 0; t < tiles_per_layer; ++t) {
-            layer.tiles.push_back(TileMapInfo{static_cast<TileType>(recv_uint8_t())});
-        }
-        layers.push_back(std::move(layer));
-    }
-    return ZoneInfoDTO(zone, subzone, width, height, std::move(layers));
+    return ZoneInfoDTO(zone, subzone, width, height,
+                       recv_layers(static_cast<size_t>(width) * height));
 }
+
 
 std::vector<TileRuntimeInfo> ClientProtocol::recv_tiles() {
     const uint16_t count = recv_uint16_t();
@@ -362,6 +357,62 @@ GiftResultDTO ClientProtocol::recv_gift_result() {
     const uint16_t gift_id = recv_uint16_t();
     const auto result = static_cast<GiftResult>(recv_uint8_t());
     return GiftResultDTO(gift_id, result);
+}
+
+std::vector<LayerInfo> ClientProtocol::recv_layers(size_t tiles_per_layer) {
+    const uint8_t layer_count = recv_uint8_t();
+
+    std::vector<LayerInfo> layers;
+    layers.reserve(layer_count);
+    for (uint8_t i = 0; i < layer_count; ++i) {
+        LayerInfo layer{static_cast<LayerType>(recv_uint8_t()), {}};
+        layer.tiles.reserve(tiles_per_layer);
+        for (size_t t = 0; t < tiles_per_layer; ++t) {
+            layer.tiles.push_back(TileMapInfo{static_cast<TileType>(recv_uint8_t())});
+        }
+        layers.push_back(std::move(layer));
+    }
+    return layers;
+}
+
+ServerOp::WorldMapDTO ClientProtocol::recv_world_map() {
+    const uint8_t zone_count = recv_uint8_t();
+
+    std::vector<ServerOp::ZoneMap> zones;
+    zones.reserve(zone_count);
+    for (uint8_t i = 0; i < zone_count; ++i) {
+        const auto type = static_cast<ZoneType>(recv_uint8_t());
+        const uint16_t width = recv_uint16_t();
+        const uint16_t height = recv_uint16_t();
+        const uint8_t subzone_count = recv_uint8_t();
+
+        std::vector<ServerOp::SubzoneMap> subzones;
+        subzones.reserve(subzone_count);
+        for (uint8_t s = 0; s < subzone_count; ++s) {
+            const SubzoneID id = recv_uint8_t();
+            subzones.emplace_back(id, recv_layers(static_cast<size_t>(width) * height));
+        }
+        zones.emplace_back(type, width, height, std::move(subzones));
+    }
+    return ServerOp::WorldMapDTO(std::move(zones));
+}
+
+PlayersOnMapDTO ClientProtocol::recv_players_on_map() {
+    const uint8_t count = recv_uint8_t();
+
+    std::vector<PlayerOnMap> players;
+    players.reserve(count);
+    for (uint8_t i = 0; i < count; ++i) {
+        const EntityID entity = recv_uint16_t();
+        std::string name;
+        recv_string(name);
+        const auto zone = static_cast<ZoneType>(recv_uint8_t());
+        const SubzoneID subzone = recv_uint8_t();
+        const float x_position = recv_position();
+        const float y_position = recv_position();
+        players.emplace_back(entity, name, zone, subzone, x_position, y_position);
+    }
+    return PlayersOnMapDTO(std::move(players));
 }
 
 void ClientProtocol::write_request(const MoveDTO& move) {

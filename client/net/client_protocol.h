@@ -56,6 +56,9 @@ private:
     CenterStateDTO recv_center_state();
     ChatMessageDTO recv_chat_message();
     GiftResultDTO recv_gift_result();
+    std::vector<LayerInfo> recv_layers(size_t tiles_per_layer);
+    ServerOp::WorldMapDTO recv_world_map();
+    PlayersOnMapDTO recv_players_on_map();
     void write_request(const MoveDTO& move);
     void write_request(const UseItemDTO& use);
     void write_request(const InteractTileDTO& interact);
