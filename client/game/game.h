@@ -9,6 +9,7 @@
 #include "audio/audio_player.h"
 #include "game/animated_character.h"
 #include "game/camera.h"
+#include "game/chat_box.h"
 #include "game/day_end_overlay.h"
 #include "game/frame_limiter.h"
 #include "game/game_state.h"
@@ -38,6 +39,7 @@ private:
     TextRenderer name_text;
     RemotePlayers remote_players;
     NameTag own_name;
+    ChatBox chat;
     SettingsMenu menu;
     DayEndOverlay day_end;
     MovementInput movement;
@@ -51,6 +53,8 @@ private:
     void handle_events();
     void handle_game_event(const SDL_Event& event);
     void handle_menu_action(SettingsMenu::Action action);
+    void handle_chat_event(const SDL_Event& event);
+    void open_chat();
     void open_menu();
     void on_direction_changed();
     void receive_messages();

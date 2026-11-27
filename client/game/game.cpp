@@ -1,6 +1,6 @@
 #include "game/game.h"
 
-#include <algorithm>
+#include <variant>
 
 #include "window_size.h"
 
@@ -24,6 +24,7 @@ Game::Game(const CharacterRenderer& character_renderer, const Appearance& appear
         name_text(renderer, NAME_FONT_PATH, NAME_FONT_SIZE),
         remote_players(renderer, character_renderer, name_text),
         own_name(renderer, name_text, player_name),
+        chat(renderer),
         menu(renderer, audio),
         day_end(renderer, audio),
         movement(),
@@ -62,6 +63,8 @@ void Game::handle_events() {
             }
         } else if (menu.is_open()) {
             handle_menu_action(menu.handle_event(event));
+        } else if (chat.is_typing()) {
+            handle_chat_event(event);
         } else {
             handle_game_event(event);
         }
@@ -73,6 +76,8 @@ void Game::handle_game_event(const SDL_Event& event) {
         case SDL_KEYDOWN:
             if (event.key.keysym.sym == SDLK_ESCAPE) {
                 open_menu();
+            } else if (event.key.keysym.sym == SDLK_RETURN && event.key.repeat == 0) {
+                open_chat();
             } else if (event.key.repeat == 0 && movement.key_down(event.key.keysym.sym)) {
                 on_direction_changed();
             } else if (event.key.repeat == 0) {
@@ -110,6 +115,19 @@ void Game::handle_menu_action(SettingsMenu::Action action) {
     }
 }
 
+void Game::handle_chat_event(const SDL_Event& event) {
+    if (const auto message = chat.handle_event(event)) {
+        connection.send_request(*message);
+    }
+}
+
+void Game::open_chat() {
+    chat.open();
+    if (movement.release_all()) {
+        on_direction_changed();
+    }
+}
+
 void Game::open_menu() {
     if (movement.release_all()) {
         on_direction_changed();
@@ -125,6 +143,9 @@ void Game::on_direction_changed() {
 
 void Game::receive_messages() {
     while (std::optional<ServerMessage> message = connection.recv_message()) {
+        if (const auto* chat_message = std::get_if<ChatMessageDTO>(&message->message)) {
+            chat.add(*chat_message);
+        }
         state.apply(*message);
     }
     if (const auto& code = state.multiplayer_code()) {
@@ -171,6 +192,7 @@ void Game::draw() {
         own_name.draw(own_x, AnimatedCharacter::top_of(own_y, CHARACTER_SCALE));
 
         hud.draw(state.status(), state.inventory());
+        chat.draw();
     }
 
     if (menu.is_open()) {
