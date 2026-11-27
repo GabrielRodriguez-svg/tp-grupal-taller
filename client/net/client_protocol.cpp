@@ -205,24 +205,28 @@ AppearanceDTO ClientProtocol::recv_appearance() {
 }
 
 EntityAddedDTO ClientProtocol::recv_entity_added() {
-    AllEntityInfo info{};
-    info.entity = recv_uint16_t();
-    info.kind = static_cast<EntityKind>(recv_uint8_t());
-    info.sub_type = recv_uint8_t();
-    info.x_position = recv_position();
-    info.y_position = recv_position();
-    info.direction = static_cast<Direction>(recv_uint8_t());
-    info.state = static_cast<EntityState>(recv_uint8_t());
-    info.flags = static_cast<EntityFlags>(recv_uint8_t());
+    const EntityID entity = recv_uint16_t();
+    const auto kind = static_cast<EntityKind>(recv_uint8_t());
+    const uint8_t sub_type = recv_uint8_t();
+    const float x_position = recv_position();
+    const float y_position = recv_position();
+    const auto direction = static_cast<Direction>(recv_uint8_t());
+    const auto state = static_cast<EntityState>(recv_uint8_t());
+    const uint8_t flags = recv_uint8_t();
 
-    if (info.kind == EntityKind::PLAYER) {
+    if (kind == EntityKind::PLAYER) {
         std::string name;
         recv_string(name);
-        info.player_info.emplace(name, recv_appearance());
-    } else if (info.kind == EntityKind::DROPPED_ITEM) {
-        info.slot_info = recv_slot();
+        return EntityAddedDTO(AllEntityInfo(entity, kind, sub_type, x_position, y_position,
+                                            direction, state, flags,
+                                            PlayerInfo(name, recv_appearance())));
     }
-    return EntityAddedDTO(std::move(info));
+    if (kind == EntityKind::DROPPED_ITEM) {
+        return EntityAddedDTO(AllEntityInfo(entity, kind, sub_type, x_position, y_position,
+                                            direction, state, flags, recv_slot()));
+    }
+    return EntityAddedDTO(
+            AllEntityInfo(entity, kind, sub_type, x_position, y_position, direction, state, flags));
 }
 
 SnapshotDTO ClientProtocol::recv_snapshot() {
@@ -230,14 +234,13 @@ SnapshotDTO ClientProtocol::recv_snapshot() {
     std::vector<BaseEntityInfo> entities;
     entities.reserve(count);
     for (uint16_t i = 0; i < count; ++i) {
-        BaseEntityInfo entity{};
-        entity.entity = recv_uint16_t();
-        entity.x_position = recv_position();
-        entity.y_position = recv_position();
-        entity.direction = static_cast<Direction>(recv_uint8_t());
-        entity.state = static_cast<EntityState>(recv_uint8_t());
-        entity.flags = static_cast<EntityFlags>(recv_uint8_t());
-        entities.push_back(entity);
+        const EntityID entity = recv_uint16_t();
+        const float x_position = recv_position();
+        const float y_position = recv_position();
+        const auto direction = static_cast<Direction>(recv_uint8_t());
+        const auto state = static_cast<EntityState>(recv_uint8_t());
+        const uint8_t flags = recv_uint8_t();
+        entities.emplace_back(entity, x_position, y_position, direction, state, flags);
     }
     return SnapshotDTO(std::move(entities));
 }
