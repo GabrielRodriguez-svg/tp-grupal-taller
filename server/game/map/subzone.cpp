@@ -31,7 +31,11 @@ std::vector<LayerInfo> SubZone::get_all_layers_with_tiles() const {
     return all_layers;
 }
 
-
 const TriggerTarget& SubZone::get_target(const TilePosition& position) const {
     return triggers.at(position);
+}
+
+
+bool SubZone::has_trigger(const TilePosition& position) const {
+    return triggers.find(position) != triggers.end();
 }

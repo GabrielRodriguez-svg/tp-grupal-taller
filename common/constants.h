@@ -112,13 +112,15 @@ constexpr int GROWTH_STAGES = 6;  // las etapas de crecimiento de las plantas qu
 constexpr uint8_t COW_DAYS_TO_PRODUCT = 2;
 constexpr uint8_t CHICKEN_DAYS_TO_PRODUCT = 1;
 
-constexpr uint32_t SPIKES_TRAP_ACTIVE_TIME = 1 * TICKS_PER_SECOND; /* medido en segundos por tick */
-constexpr uint32_t SPIKES_TRAP_INACTIVE_TIME = 3 * TICKS_PER_SECOND; /* medido en segundos */
-
-constexpr uint32_t FLAMETHROWER_ACTIVE_TIME = 2 * TICKS_PER_SECOND;   /* medido en segundos */
-constexpr uint32_t FLAMETHROWER_INACTIVE_TIME = 4 * TICKS_PER_SECOND; /* medido en segundos */
-
 /* HITBOX DEL SERVER */
+
+
+/* DEFAULT HITBOX */
+
+constexpr float DEFAULT_HITBOX_OFFSET_X = 0.0f;
+constexpr float DEFAULT_HITBOX_OFFSET_Y = 0.0f;
+constexpr float DEFAULT_HITBOX_WIDTH = 1.0f;
+constexpr float DEFAULT_HITBOX_HEIGHT = 1.0f;
 
 /* PLAYER HITBOX */
 constexpr float PLAYER_OFFSET_X = 0.3f;
@@ -128,5 +130,33 @@ constexpr float PLAYER_HEIGHT = 0.3f;
 
 /* ENEMIES HITBOX */
 
+
+/* TIME STATES */
+
+
+/* PLAYER */
+
+constexpr uint32_t PLAYER_ATTACK_WINDUP = TICKS_PER_SECOND * 15 / 100;
+constexpr uint32_t PLAYER_ATTACK_ACTIVE = TICKS_PER_SECOND * 10 / 100;
+constexpr uint32_t PLAYER_ATTACK_RECOVERY = TICKS_PER_SECOND * 25 / 100;
+
+constexpr uint32_t PLAYER_ATTACK_DURATION =
+        PLAYER_ATTACK_WINDUP + PLAYER_ATTACK_ACTIVE + PLAYER_ATTACK_RECOVERY;
+
+constexpr uint32_t PLAYER_HURT_DURATION = TICKS_PER_SECOND * 30 / 100;
+
+constexpr uint32_t PLAYER_USING_TOOL_DURATION = TICKS_PER_SECOND * 10 / 100;
+
+constexpr uint32_t PLAYER_DEAD_DURATION = TICKS_PER_SECOND;  // 1 segundo
+
+
+/* ENEMIES */
+
+
+constexpr uint32_t SPIKES_TRAP_ACTIVE_TIME = 1 * TICKS_PER_SECOND; /* medido en segundos por tick */
+constexpr uint32_t SPIKES_TRAP_INACTIVE_TIME = 3 * TICKS_PER_SECOND; /* medido en segundos */
+
+constexpr uint32_t FLAMETHROWER_ACTIVE_TIME = 2 * TICKS_PER_SECOND;   /* medido en segundos */
+constexpr uint32_t FLAMETHROWER_INACTIVE_TIME = 4 * TICKS_PER_SECOND; /* medido en segundos */
 
 #endif  // __CONSTANTS_H__

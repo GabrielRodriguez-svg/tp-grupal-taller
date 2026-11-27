@@ -24,3 +24,13 @@ std::vector<LayerInfo> GameMap::get_layers_info(const ZoneType& zone,
     auto& zone_ = manager.get_zone(zone);
     return zone_.get_all_tiles(subzone);
 }
+
+const TriggerTarget& GameMap::get_trigger_target(const ZoneType& zone, const SubzoneID& subzone,
+                                                 const TilePosition& position) const {
+    return manager.get_zone(zone).get_subzone(subzone).get_target(position);
+}
+
+bool GameMap::has_trigger(const ZoneType& zone, const SubzoneID& subzone,
+                          const TilePosition& position) const {
+    return manager.get_zone(zone).get_subzone(subzone).has_trigger(position);
+}

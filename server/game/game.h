@@ -31,7 +31,10 @@
 #include "map/game_map.h"
 #include "map/runtime/runtime_map.h"
 #include "map/zone_location.h"
+#include "server/events/entity_event.h"
+#include "server/events/zone_event.h"
 #include "server/game/client_message_handler.h"
+#include "server/game/entity/collision_checker.h"
 
 #include "code_generator.h"
 #include "configuration.h"
@@ -62,7 +65,10 @@ private:
     Configuration& configuration;
     World world;
     friend class ClientMessageHandler;
+    CollisionChecker collision_checker;
 
+
+    std::vector<std::variant<ZoneEvent, EntityEvent>> events;
 
     std::atomic<uint64_t> total_ticks{0};
     std::atomic<int> minute_of_day{0};
@@ -83,6 +89,12 @@ private:
     ZoneLocation default_location();
 
     uint32_t get_random_wallet_amount();
+
+    PlayerInfo get_player_info(const std::string& name, const Player& player);
+
+    void process_switched_zone(const std::string& name, Player& player);
+
+    void process_map_subscribed(const std::string& name, Client& client);
 
     void broadcast(const ServerMessage& message, const std::function<bool(const Player&)>& filter);
 
@@ -147,6 +159,12 @@ private:
     void send_snapshots();
 
     /* GENERAL ACTIONS TO GAME */
+
+    void update_entities();
+
+    void update_players();
+
+    void notify_players();
 
     void process_commands();
 

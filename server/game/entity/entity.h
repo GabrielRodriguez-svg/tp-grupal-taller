@@ -9,6 +9,7 @@
 #include "../../../common/protocol/game/direction.h"
 #include "../map/tile_position.h"
 #include "../map/zone_location.h"
+#include "server/game/entity/collision_checker.h"
 #include "server/game/entity/rectangle.h"
 
 #include "position.h"
@@ -45,10 +46,12 @@ public:
 
     void set_direction(Direction direction);
 
-    virtual Rectangle local_hitbox() const;
+    virtual Rectangle local_hitbox() const = 0;
+
+    virtual Rectangle hitbox_at(const Position& position) const = 0;
 
     // vacío, no hace nada. Si update se necesita, entonces se reescribe en la clase heredada
-    virtual void update(uint32_t dt) {}
+    virtual void update(const CollisionChecker& collision_checker) {}
 
     virtual EntityKind get_kind() const = 0;
 

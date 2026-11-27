@@ -9,6 +9,9 @@
 #include <variant>
 #include <vector>
 
+#include "common/constants.h"
+#include "common/loader/trigger_target.h"
+#include "common/map/zone_type.h"
 #include "inventory/item/crop/crop.h"
 #include "inventory/item/decoration/decoration.h"
 #include "inventory/item/product/product.h"
@@ -20,6 +23,7 @@
 #include "map/tile_position.h"
 #include "map/zone.h"
 #include "plant/plant.h"
+#include "server/game/entity/rectangle.h"
 
 #include "action_result_game.h"
 #include "map_catalog.h"
@@ -158,6 +162,30 @@ public:
 
 
     const Dimension& get_zone_dimensions(const ZoneType& zone) const;
+
+
+    /* MÉTODOS PARA COLLISION CHECKER*/
+
+    // dado un tile, devuelve un booleano si en la zona, subzona especificada la posicion
+    // del tile es bloqueante
+    bool is_tile_blocking(const ZoneType& zone, const SubzoneID& subzone, const uint16_t x_tile_pos,
+                          const uint16_t y_tile_pos) const;
+
+
+    // devuelve las hitbox de la zona; subzona especificada que esén cerca del area.
+    // la constante para definir cerca es: 2 tiles de cercanía en las 4 direcciones
+    // lo ideal es que el collision checker obtenga éstas hitboxes y verifique que no colisiones con
+    // ninguna
+    std::vector<Rectangle> get_obstacle_hitboxes(const ZoneType& zone, const SubzoneID& subzone,
+                                                 const Rectangle& area) const;
+
+    // pre-condición: que se haya verificado antes que la position del tile tenga un trigger
+    const TriggerTarget& get_trigger_target(const ZoneType& zone, const SubzoneID& subzone,
+                                            const uint16_t x_tile_pos,
+                                            const uint16_t y_tile_pos) const;
+
+    bool has_trigger(const ZoneType& zone, const SubzoneID& subzone, const uint16_t x_tile_pos,
+                     const uint16_t y_tile_pos) const;
 };
 
 

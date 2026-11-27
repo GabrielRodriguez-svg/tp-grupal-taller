@@ -5,13 +5,18 @@
 
 #include "common/entity/entity_info.h"
 #include "common/entity/entity_kind.h"
+#include "common/entity/entity_removed_reason.h"
 #include "common/protocol/game/client_to_server/leave_game.h"
 #include "common/protocol/game/game_operations.h"
 #include "common/protocol/game/server_to_client/chat_message.h"
 #include "common/protocol/game/server_to_client/entity_added.h"
+#include "common/protocol/game/server_to_client/entity_removed.h"
 #include "common/protocol/game/server_to_client/server_msg.h"
+#include "common/protocol/lobby/appearance_dto.h"
 #include "entity/player/vitals.h"
 #include "entity/position.h"
+#include "server/events/zone_event.h"
+#include "server/game/entity/collision_checker.h"
 
 Game::Game(const std::string& name, const std::string& creator_name, const GameMap& game_map,
            RuntimeMap&& run_map, CodeGenerator& code_generator, Configuration& configuration):
@@ -20,7 +25,9 @@ Game::Game(const std::string& name, const std::string& creator_name, const GameM
         creator_name(creator_name),
         code_generator(code_generator),
         configuration(configuration),
-        world(game_map, std::move(run_map)) {}
+        world(game_map, std::move(run_map)),
+        collision_checker(world),
+        events() {}
 
 
 /*
@@ -45,6 +52,57 @@ uint32_t Game::get_random_wallet_amount() {
     return dist(gen);
 }
 
+PlayerInfo Game::get_player_info(const std::string& name, const Player& player) {
+    auto appear = player.get_appearance();
+    auto appear_dto = AppearanceDTO(appear.get_hair(), appear.get_hair_color(),
+                                    appear.get_accessory(), appear.get_hat(), appear.get_pants(),
+                                    appear.get_pants_color(), appear.get_shirt());
+
+    return PlayerInfo(name, std::move(appear_dto));
+}
+
+
+void Game::process_switched_zone(const std::string& player_name, Player& player) {
+    auto& location = player.get_actual_location();
+    auto tile_position = player.get_tile_position();
+
+
+    auto& target = world.get_trigger_target(location.zone, location.subzone, tile_position.get_x(),
+                                            tile_position.get_y());
+
+    // informamos que ese jugador se fué de esa zona a todos los demás jugadores de su misma
+    // zona
+    // broadcast(ServerMessage(
+    //                     EntityRemovedDTO(player.get_id(), EntityRemovedReason::LEFT_ZONE)),
+    //             [&player](const Player& other_player) {
+    //                 return other_player.get_actual_location() == player.get_actual_location();
+    //             });
+
+    events.push_back(ZoneEvent{.type = ZoneEvent::Type::PLAYER_LEFT,
+                               .player_name = name,
+                               .player = &player,
+                               .location = location});
+
+    player.change_zone(target);
+
+    events.push_back(ZoneEvent{.type = ZoneEvent::Type::PLAYER_JOINED,
+                               .player_name = name,
+                               .player = &player,
+                               .location = location});
+
+    // informamos a todos los jugadores de la nueva zona que se agregó una nueva entidad
+    // (éste caso, un jugador)
+    // auto info = AllEntityInfo(player.get_id(), player.get_kind(), player.get_subtype(),
+    //                             player.get_position().get_x(), player.get_position().get_y(),
+    //                             player.get_direction(), player.get_state(), player.flags(),
+    //                             get_player_info(player_name, player));
+
+    // broadcast(ServerMessage(EntityAddedDTO(std::move(info))),
+    //             [&player](const Player& other_player) {
+    //                 return other_player.get_actual_location() == player.get_actual_location();
+    //             });
+}
+
 void Game::broadcast(const ServerMessage& message,
                      const std::function<bool(const Player&)>& filter) {
     std::vector<std::string> failed_sends{};  // para guardar los nombres de los jugadores a los que
@@ -54,11 +112,11 @@ void Game::broadcast(const ServerMessage& message,
         auto& player = client.second;
 
         if (!player.connected()) {
-            continue;  // si no está conectado, no le mandamos snapshot no verificamos
+            continue;  // si no está conectado, no le mandamos mensaje
         }
 
         if (!filter(player)) {
-            continue;  // si el filtro devuelve false, no le mandamos snapshot
+            continue;  // si el filtro devuelve false, no le andamos el mensaje
         }
 
         try {
@@ -76,7 +134,13 @@ void Game::broadcast(const ServerMessage& message,
 
 /* COMMANDS TO PROCESS  */
 
-void Game::move(const std::string& name, const Direction& direction) {}
+void Game::move(const std::string& name, const Direction& direction) {
+    const auto& it = players.find(name);
+    if (it != players.end()) {
+        auto& player = it->second.second;
+        player.set_direction(direction);
+    }
+}
 
 void Game::use_item(const std::string& name, const uint8_t slot_idx, const uint16_t x_tile_pos,
                     const uint16_t y_tile_pos) {}
@@ -318,6 +382,20 @@ void Game::send_snapshots() {
 
 /* GENERAL ACTIONS TO GAME */
 
+void Game::update_entities() {
+    for (const auto& [_, entity]: all_entities) {
+        entity->update(collision_checker);
+    }
+}
+
+void Game::update_players() {
+    for (auto& [player_name, client]: players) {
+        auto& player = client.second;
+
+        player.update(collision_checker);
+    }
+}
+
 void Game::process_commands() {
     ClientMessage msg;
 
@@ -337,6 +415,29 @@ void Game::process_commands() {
             /* Procesamod el mensaje de éste jugador */
             ClientMessageHandler handler(*this, player_name);
             std::visit(handler, msg.message);
+        }
+    }
+}
+
+
+void Game::notify_players() {
+    for (auto& [player_name, client]: players) {
+        auto& player = client.second;
+
+        auto& location = player.get_actual_location();
+        auto tile_position = player.get_tile_position();
+
+        // si justo en esa posición del tile de ese jugador, hay un trigger, lo transportamos
+        // y le avisamos a todos los jugadores de la zona en la que se fue y en la zona donde va
+        // que la entidad se fue de uno y la entidad se unió del otro
+        if (world.has_trigger(location.zone, location.subzone, tile_position.get_x(),
+                              tile_position.get_y())) {
+            process_switched_zone(player_name, player);
+        }
+
+        // si está suscripto
+        if (player.subscribed_to_world_map()) {
+            send_players_on_map(client);
         }
     }
 }
@@ -472,6 +573,7 @@ void Game::tick() {
     std::lock_guard<std::mutex> lock(mutex);
 
     process_commands();
+    update_players();
     advance_clock();
     send_snapshots();
 }

@@ -3,6 +3,9 @@
 #include <cstdint>
 
 #include "common/constants.h"
+#include "common/entity/entity_state.h"
+#include "common/protocol/game/direction.h"
+#include "server/game/entity/player/movement.h"
 #include "server/game/entity/rectangle.h"
 
 #include "appearance.h"
@@ -18,12 +21,77 @@ Player::Player(ZoneLocation&& location, EntityID id, Position&& position, Direct
         name(name),
         wallet(wallet_amount),
         inventory(std::move(inventory)),
-        vitals(std::move(vitals)) {}
+        vitals(std::move(vitals)),
+        movement() {}
 
 
-Position Player::next_position(const Direction& direction, uint32_t dt) const {
-    // to do
-    return position;
+void Player::hurt() {
+    actual_state_duration = 0;
+    set_new_state(EntityState::HURT);
+}
+
+void Player::handle_attack_state() {
+    if (state == EntityState::ATTACKING) {
+        actual_state_duration += 1;
+        if (actual_state_duration >= PLAYER_ATTACK_DURATION) {
+            actual_state_duration = 0;
+            set_new_state(EntityState::IDLE);
+        }
+    }
+}
+
+void Player::handle_hurt_state() {
+    if (state == EntityState::HURT) {
+        actual_state_duration += 1;
+        if (actual_state_duration >= PLAYER_HURT_DURATION) {
+            actual_state_duration = 0;
+            set_new_state(EntityState::IDLE);
+        }
+    }
+}
+
+void Player::handle_dead_state() {
+    if (state == EntityState::DEAD) {
+        actual_state_duration += 1;
+        if (actual_state_duration >= PLAYER_DEAD_DURATION) {
+            actual_state_duration = 0;
+            set_new_state(EntityState::IDLE);
+        }
+    }
+}
+
+void Player::handle_using_tool_state() {
+    if (state == EntityState::USING_TOOL) {
+        actual_state_duration += 1;
+        if (actual_state_duration >= PLAYER_USING_TOOL_DURATION) {
+            actual_state_duration = 0;
+            set_new_state(EntityState::IDLE);
+        }
+    }
+}
+
+
+void Player::update_timed_states() {
+    handle_attack_state();
+    handle_hurt_state();
+    handle_using_tool_state();
+}
+
+void Player::update_movement_state(const CollisionChecker& collision_checker) {
+    if (direction == Direction::NONE) {
+        return;
+    }
+
+    auto speed = BASE_SPEED * vitals.speed_multiplier();
+    auto next = movement.calculate_next_position(position, direction, speed * delta_time);
+
+    position = collision_checker.can_move_to(*this, next) ?
+                       next :
+                       collision_checker.get_closest_valid_position(*this, next);
+
+    if (state != EntityState::ATTACKING && state != EntityState::HURT) {
+        set_new_state(EntityState::WALKING);
+    }
 }
 
 void Player::connect() { is_connected = true; }
@@ -39,22 +107,88 @@ void Player::unsubscribe() { subscribed = false; }
 
 bool Player::subscribed_to_world_map() const { return subscribed; }
 
+void Player::start_attack() {
+    if (state != EntityState::IDLE && state != EntityState::WALKING) {
+        return;
+    }
+    actual_state_duration = 0;
+    set_new_state(EntityState::ATTACKING);
+}
+
+bool Player::is_unconscious() { return vitals.is_unconscious(); }
+
+void Player::spend_energy(uint16_t amount) { vitals.spend_energy(amount); }
+
+void Player::take_damage(uint16_t amount) {
+    vitals.take_damage(amount);
+
+    if (!vitals.is_unconscious()) {
+        hurt();
+    }
+}
+
 void Player::change_zone(const TriggerTarget& target) {
     location = ZoneLocation{.zone = target.get_zone(), .subzone = target.get_subzone()};
     position = Position(static_cast<float>(target.get_x()), static_cast<float>(target.get_y()));
 }
 
+bool Player::is_sleeping() const { return state == EntityState::SLEEPING; }
+
+
+void Player::recover_from_unconscious() {
+    vitals.set_life(vitals.get_max_life() / 2);
+    vitals.set_energy(vitals.get_max_energy() / 2);
+
+    actual_state_duration = 0;
+    set_new_state(EntityState::IDLE);
+}
+
+void Player::recover_from_sleep() {
+    vitals.set_life(vitals.get_max_life());
+    vitals.set_energy(vitals.get_max_energy());
+
+    actual_state_duration = 0;
+    set_new_state(EntityState::IDLE);
+}
+
+const Appearance& Player::get_appearance() const { return appearance; }
+
 const ZoneLocation& Player::get_actual_location() const { return location; }
 
-Wallet& Player::get_wallet() { return wallet; }
+bool Player::spend_coins(uint16_t coins) { return wallet.deduct_amount(coins); }
 
-const Wallet& Player::get_wallet() const { return wallet; }
+uint32_t Player::get_actual_coins() const { return wallet.get_amount(); }
+
+const Vitals& Player::get_vitals() const { return vitals; }
 
 Rectangle Player::local_hitbox() const {
     return Rectangle{.width = PLAYER_WIDTH,
                      .height = PLAYER_HEIGHT,
-                     .x = position.get_x() + PLAYER_OFFSET_X,
-                     .y = position.get_y() + PLAYER_OFFSET_Y};
+                     .x = position.get_x(),
+                     .y = position.get_y()};
+}
+
+Rectangle Player::hitbox_at(const Position& tentative_position) const {
+    return Rectangle{.width = PLAYER_WIDTH,
+                     .height = PLAYER_HEIGHT,
+                     .x = tentative_position.get_x(),
+                     .y = tentative_position.get_y()};
+}
+
+void Player::update(const CollisionChecker& collision_checker) {
+    /* Maneja todas las primeras acciones */
+    if (vitals.is_unconscious()) {
+        if (state != EntityState::UNCONSCIOUS) {
+            set_new_state(EntityState::UNCONSCIOUS);
+        }
+        return;
+    }
+    if (state == EntityState::SLEEPING) {
+        return;
+    }
+
+    update_timed_states();
+    update_movement_state(collision_checker);
 }
 
 EntityKind Player::get_kind() const { return EntityKind::PLAYER; }

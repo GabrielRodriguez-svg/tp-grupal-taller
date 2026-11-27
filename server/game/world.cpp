@@ -256,3 +256,15 @@ std::vector<TileRuntimeInfo> World::get_runtime_zone(const ZoneType& zone, const
 const Dimension& World::get_zone_dimensions(const ZoneType& zone) const {
     return static_map.get_zone(zone).get_dimensions();
 }
+
+
+const TriggerTarget& World::get_trigger_target(const ZoneType& zone, const SubzoneID& subzone,
+                                               const uint16_t x_tile_pos,
+                                               const uint16_t y_tile_pos) const {
+    return static_map.get_trigger_target(zone, subzone, TilePosition(x_tile_pos, y_tile_pos));
+}
+
+bool World::has_trigger(const ZoneType& zone, const SubzoneID& subzone, const uint16_t x_tile_pos,
+                        const uint16_t y_tile_pos) const {
+    return static_map.has_trigger(zone, subzone, TilePosition(x_tile_pos, y_tile_pos));
+}
