@@ -5,6 +5,7 @@
 #include <string>
 #include <utility>
 
+#include "../../../../common/constants.h"
 #include "../../../../common/entity/entity_flags.h"
 #include "../../../../common/loader/trigger_target.h"
 #include "../../../../common/map/zone_type.h"

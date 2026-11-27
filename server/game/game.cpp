@@ -3,9 +3,13 @@
 #include <random>
 #include <variant>
 
+#include "common/entity/entity_info.h"
+#include "common/entity/entity_kind.h"
 #include "common/protocol/game/client_to_server/leave_game.h"
 #include "common/protocol/game/game_operations.h"
 #include "common/protocol/game/server_to_client/chat_message.h"
+#include "common/protocol/game/server_to_client/entity_added.h"
+#include "common/protocol/game/server_to_client/server_msg.h"
 #include "entity/player/vitals.h"
 #include "entity/position.h"
 
@@ -199,31 +203,6 @@ void Game::disconnect(const std::string& name) {
 
 /* SENDERS */
 
-void Game::send_snapshots() {
-
-    for (auto& [player_name, client]: players) {
-
-        if (!client.second.connected()) {
-            continue;  // si no está conectado, no le mandamos snapshot no verificamos
-        }
-
-        try {
-            // to -> do; enviar snapshot a cada cliente y además si el cliente ésta suscripto
-            // mandar el world_map; si no lo está entonces no se le manda.
-            // auto& queue = client.first;
-            // auto& player = client.second;
-
-
-            // to do; send snapshot
-        } catch (const ClosedQueue&) {
-            // si se ejecuta push en la cola de un cliente cerrado que todavia no fue removido, este
-            // lanza closed queue y lo mas probable es que el cliente haya salido del juego/server
-            // (y no que haya salido al lobby).
-            disconnect(player_name);  // lo desconectamos
-        }
-    }
-}
-
 void Game::send_welcome(const Player& player, ClientQueue queue) {
     queue->push(ServerMessage(WelcomeDTO(player.get_id())));
 }
@@ -243,11 +222,98 @@ void Game::send_zone_state(const ZoneLocation& location, ClientQueue queue) {
     queue->push(ServerMessage(std::move(info_state)));
 }
 
+void Game::send_entities_added(const ZoneLocation& location, ClientQueue client_queue) {
+    for (const auto& [_, ptr_entity]: all_entities) {
+
+        if (ptr_entity->get_location() == location) {
+
+            if (ptr_entity->get_kind() == EntityKind::PLAYER) {
+                const auto* player = static_cast<Player*>(ptr_entity);
+                auto entity_info = AllEntityInfo(
+                        player->get_id(), player->get_kind(), player->get_subtype(),
+                        player->get_position().get_x(), player->get_position().get_y(),
+                        player->get_direction(), player->get_state(), player->flags());
+                client_queue->push(ServerMessage(EntityAddedDTO(std::move(entity_info))));
+
+            } else if (ptr_entity->get_kind() == EntityKind::DROPPED_ITEM) {
+                // to do
+
+            } else {
+                auto entity_info = AllEntityInfo(
+                        ptr_entity->get_id(), ptr_entity->get_kind(), ptr_entity->get_subtype(),
+                        ptr_entity->get_position().get_x(), ptr_entity->get_position().get_y(),
+                        ptr_entity->get_direction(), ptr_entity->get_state(), ptr_entity->flags());
+                client_queue->push(ServerMessage(EntityAddedDTO(std::move(entity_info))));
+            }
+        }
+    }
+}
+
 void Game::send_first_join(const Player& player, ClientQueue queue) {
     auto& actual_location = player.get_actual_location();
     send_welcome(player, queue);
     send_zone_info(actual_location, queue);
     send_zone_state(actual_location, queue);
+    send_entities_added(actual_location, queue);
+}
+
+void Game::send_players_on_map(const Client& client) {
+    std::vector<PlayerOnMap> players_on_map{};
+
+    for (const auto& [player_name, client_pair]: players) {
+        const auto& player = client_pair.second;
+
+        if (!player.connected()) {
+            continue;  // si no está conectado no lo sumamos al mapa.
+        }
+
+        // tomamos todas las posiciones de todos los jugadores para que se mande al cliente que está
+        // suscripto al world map
+        players_on_map.emplace_back(player.get_id(), player_name, player.get_actual_location().zone,
+                                    player.get_actual_location().subzone,
+                                    player.get_position().get_x(), player.get_position().get_y());
+    }
+    client.first->push(ServerMessage(PlayersOnMapDTO(std::move(players_on_map))));
+}
+
+void Game::send_entities(const Client& client) {
+    std::vector<BaseEntityInfo> entities_info{};
+
+    for (const auto& [_, entity_ptr]: all_entities) {
+        const auto& entity = *entity_ptr;
+
+        // como un jugador es una entidad y al desconectarse se elimina de la tabla de entidades
+        // no hace falta verificar si es un player!
+
+        entities_info.emplace_back(entity.get_id(), entity.get_position().get_x(),
+                                   entity.get_position().get_y(), entity.get_direction(),
+                                   entity.get_state(), entity.flags());
+    }
+
+    client.first->push(ServerMessage(SnapshotDTO(std::move(entities_info))));
+}
+
+void Game::send_snapshots() {
+
+    for (auto& [player_name, client]: players) {
+
+        if (!client.second.connected()) {
+            continue;  // si no está conectado, no le mandamos snapshot no verificamos
+        }
+
+        try {
+            if (client.second.subscribed_to_world_map()) {
+                send_players_on_map(client);
+            }
+
+
+        } catch (const ClosedQueue&) {
+            // si se ejecuta push en la cola de un cliente cerrado que todavia no fue removido, este
+            // lanza closed queue y lo mas probable es que el cliente haya salido del juego/server
+            // (y no que haya salido al lobby).
+            disconnect(player_name);  // lo desconectamos
+        }
+    }
 }
 
 /* GENERAL ACTIONS TO GAME */
@@ -333,6 +399,7 @@ AddPlayerResult Game::add_player(const std::string& name, ClientQueue client_que
                                      get_random_wallet_amount(), std::move(default_inventory),
                                      Vitals(configuration.player_config.initial_health,
                                             configuration.player_config.initial_energy));
+
             new_player.connect();  // lo conectamos, ya que se acaba de unir al juego
 
             send_first_join(new_player, client_queue);

@@ -132,9 +132,17 @@ private:
 
     void send_zone_state(const ZoneLocation& location, ClientQueue client_queue);
 
+    void send_entities_added(const ZoneLocation& location, ClientQueue client_queue);
+
     // manda el mensaje de bienvenida al jugador que se acaba de unir
     // en el mismo le manda todo lo necesario para el comienzo de renderizado
     void send_first_join(const Player& player, ClientQueue client_queue);
+
+    void send_players_on_map(const Client& client);
+
+    // manda a un cliente la información de todas la entidades de su zona, para que pueda
+    // renderizarlas y saber sus posiciones
+    void send_entities(const Client& client);
 
     void send_snapshots();
 
