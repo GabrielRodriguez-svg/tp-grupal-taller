@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <optional>
 #include <string>
 
 #include "window_size.h"
@@ -119,13 +120,13 @@ void Hud::draw_hotbar(const Inventory& inventory) {
         }
 
         const SlotInfo slot = inventory.slot(i);
-        SDL2pp::Texture* icon = catalog.texture(slot.info);
-        if (icon != nullptr) {
-            const int longest_side = std::max(icon->GetWidth(), icon->GetHeight());
+        const std::optional<ItemCatalog::Sprite> sprite = catalog.sprite(slot.info);
+        if (sprite) {
+            const int longest_side = std::max(sprite->source.w, sprite->source.h);
             const int target_side = std::min(longest_side * ICON_SCALE, ICON_MAX_SIZE);
-            const int w = icon->GetWidth() * target_side / longest_side;
-            const int h = icon->GetHeight() * target_side / longest_side;
-            renderer.Copy(*icon, SDL2pp::NullOpt,
+            const int w = sprite->source.w * target_side / longest_side;
+            const int h = sprite->source.h * target_side / longest_side;
+            renderer.Copy(*sprite->texture, sprite->source,
                           SDL2pp::Rect(slot_rect.x + (SLOT_SIZE - w) / 2 + ICON_OFFSET,
                                        slot_rect.y + (SLOT_SIZE - h) / 2 + ICON_OFFSET, w, h));
         }

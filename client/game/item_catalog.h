@@ -2,6 +2,7 @@
 #define CLIENT_GAME_ITEM_CATALOG_H_
 
 #include <cstdint>
+#include <optional>
 #include <unordered_map>
 
 #include <SDL2pp/SDL2pp.hh>
@@ -9,21 +10,27 @@
 #include "common/protocol/game/server_to_client/server_msg.h"
 
 /*
-    Sprites de los items del juego. Traduce (item_type, subtype) del protocolo a la textura que
-    se dibuja, para que Inventory y Hud no conozcan los archivos ni los enums de cada item.
+    Sprites de los items del juego. Traduce (item_type, subtype, quality) del protocolo a la
+    textura y el recorte que se dibujan.
 */
 class ItemCatalog {
+public:
+    struct Sprite {
+        SDL2pp::Texture* texture;
+        SDL2pp::Rect source;
+    };
+
 private:
-    std::unordered_map<uint16_t, SDL2pp::Texture> textures;
+    std::unordered_map<uint8_t, SDL2pp::Texture> tools;
+    SDL2pp::Texture crops_sheet;
+
+    std::optional<Sprite> tool_sprite(uint8_t subtype);
+    std::optional<Sprite> plant_sprite(uint8_t column, uint8_t subtype);
 
 public:
     explicit ItemCatalog(SDL2pp::Renderer& renderer);
 
-    static constexpr uint16_t key(uint8_t item_type, uint8_t subtype) {
-        return static_cast<uint16_t>((item_type << 8) | subtype);
-    }
-
-    SDL2pp::Texture* texture(const ItemInfo& item);
+    std::optional<Sprite> sprite(const ItemInfo& item);
 };
 
 #endif  // CLIENT_GAME_ITEM_CATALOG_H_
