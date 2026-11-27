@@ -175,6 +175,8 @@ void Lobby::on_load_game_selected(GameID game_id) {
         return;
     }
 
+    player_name = saved->character_name;
+
     Connection* conn = server_link.get();
     const ResumeRequestDTO request(game_id, saved->character_name);
     const auto status = std::make_shared<LobbyStatus>(LobbyStatus::SUCCESS);
