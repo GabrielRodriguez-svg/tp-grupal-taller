@@ -13,9 +13,9 @@ private:
 public:
     explicit Wallet(uint32_t amount);
 
-    void add_amount(uint16_t more_amount);
+    void add_amount(uint32_t more_amount);
 
-    bool deduct_amount(uint16_t deduct_amount);
+    bool deduct_amount(uint32_t deduct_amount);
 
     uint32_t get_amount() const;
 };
