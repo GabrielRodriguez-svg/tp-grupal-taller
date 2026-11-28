@@ -156,6 +156,8 @@ private:
     // renderizarlas y saber sus posiciones
     void send_entities(const Client& client);
 
+    void send_self_stats(const std::string& player_name);
+
     void send_snapshots();
 
     /* GENERAL ACTIONS TO GAME */

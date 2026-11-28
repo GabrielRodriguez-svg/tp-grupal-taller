@@ -11,6 +11,7 @@
 #include "common/protocol/game/server_to_client/chat_message.h"
 #include "common/protocol/game/server_to_client/entity_added.h"
 #include "common/protocol/game/server_to_client/entity_removed.h"
+#include "common/protocol/game/server_to_client/self_stats.h"
 #include "common/protocol/game/server_to_client/server_msg.h"
 #include "common/protocol/lobby/appearance_dto.h"
 #include "entity/player/vitals.h"
@@ -355,6 +356,15 @@ void Game::send_entities(const Client& client) {
     }
 
     client.first->push(ServerMessage(SnapshotDTO(std::move(entities_info))));
+}
+
+void Game::send_self_stats(const std::string& player_name) {
+    auto& client = players.at(player_name);
+    const auto& vitals = client.second.get_vitals();
+
+    client.first->push(ServerMessage(SelfStatsDTO(vitals.get_life(), vitals.get_max_life(),
+                                                  vitals.get_energy(), vitals.get_max_energy(),
+                                                  client.second.get_actual_coins())));
 }
 
 void Game::send_snapshots() {
