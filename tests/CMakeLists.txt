@@ -14,6 +14,8 @@ target_sources(taller_tests
     server/game/market/price_calculator_test.cpp
     server/game/market/merchant_rules_test.cpp
     server/game/market/market_command_test.cpp
+    server/game/market/product_names_test.cpp
+    server/game/market/market_prices_test.cpp
 
     ${CMAKE_SOURCE_DIR}/server/game/plant/plant.cpp
     ${CMAKE_SOURCE_DIR}/server/game/entity/player/vitals.cpp
@@ -21,6 +23,8 @@ target_sources(taller_tests
     ${CMAKE_SOURCE_DIR}/server/game/market/price_calculator.cpp
     ${CMAKE_SOURCE_DIR}/server/game/market/merchant_rules.cpp
     ${CMAKE_SOURCE_DIR}/server/game/market/market_command.cpp
+    ${CMAKE_SOURCE_DIR}/server/game/market/product_names.cpp
+    ${CMAKE_SOURCE_DIR}/server/game/market/market_prices.cpp
 
     main.cpp
     PUBLIC
