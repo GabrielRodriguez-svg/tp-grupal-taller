@@ -13,12 +13,14 @@ target_sources(taller_tests
     common/loader/toml_loader_test.cpp
     server/game/market/price_calculator_test.cpp
     server/game/market/merchant_rules_test.cpp
+    server/game/market/market_command_test.cpp
 
     ${CMAKE_SOURCE_DIR}/server/game/plant/plant.cpp
     ${CMAKE_SOURCE_DIR}/server/game/entity/player/vitals.cpp
     ${CMAKE_SOURCE_DIR}/server/game/day/day_cycle.cpp
     ${CMAKE_SOURCE_DIR}/server/game/market/price_calculator.cpp
     ${CMAKE_SOURCE_DIR}/server/game/market/merchant_rules.cpp
+    ${CMAKE_SOURCE_DIR}/server/game/market/market_command.cpp
 
     main.cpp
     PUBLIC
