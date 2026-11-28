@@ -50,16 +50,6 @@ void Player::handle_hurt_state() {
     }
 }
 
-void Player::handle_dead_state() {
-    if (state == EntityState::DEAD) {
-        actual_state_duration += 1;
-        if (actual_state_duration >= PLAYER_DEAD_DURATION) {
-            actual_state_duration = 0;
-            set_new_state(EntityState::IDLE);
-        }
-    }
-}
-
 void Player::handle_using_tool_state() {
     if (state == EntityState::USING_TOOL) {
         actual_state_duration += 1;
@@ -70,7 +60,6 @@ void Player::handle_using_tool_state() {
     }
 }
 
-
 void Player::update_timed_states() {
     handle_attack_state();
     handle_hurt_state();
@@ -79,6 +68,9 @@ void Player::update_timed_states() {
 
 void Player::update_movement_state(const CollisionChecker& collision_checker) {
     if (direction == Direction::NONE) {
+        if (state == EntityState::WALKING) {
+            set_new_state(EntityState::IDLE);
+        }
         return;
     }
 
@@ -89,7 +81,8 @@ void Player::update_movement_state(const CollisionChecker& collision_checker) {
                        next :
                        collision_checker.get_closest_valid_position(*this, next);
 
-    if (state != EntityState::ATTACKING && state != EntityState::HURT) {
+    if (state != EntityState::ATTACKING && state != EntityState::HURT &&
+        state != EntityState::USING_TOOL) {
         set_new_state(EntityState::WALKING);
     }
 }
@@ -106,6 +99,10 @@ void Player::unsubscribe() { subscribed = false; }
 
 bool Player::subscribed_to_world_map() const { return subscribed; }
 
+bool Player::can_attack() const {
+    return state == EntityState::IDLE || state == EntityState::WALKING;
+}
+
 void Player::start_attack() {
     if (state != EntityState::IDLE && state != EntityState::WALKING) {
         return;
@@ -114,7 +111,7 @@ void Player::start_attack() {
     set_new_state(EntityState::ATTACKING);
 }
 
-bool Player::is_unconscious() { return vitals.is_unconscious(); }
+bool Player::is_unconscious() const { return vitals.is_unconscious(); }
 
 void Player::spend_energy(uint16_t amount) { vitals.spend_energy(amount); }
 

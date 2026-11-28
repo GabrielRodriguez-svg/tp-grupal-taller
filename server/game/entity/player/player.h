@@ -37,9 +37,6 @@ private:
     uint32_t actual_state_duration = 0;
     uint32_t attack_cooldown = PLAYER_ATTACK_COOLDOWN;
 
-    // necesario para expresar la velocidad en tiles por segundo
-    double delta_time = std::chrono::duration<double>(TICK_PERIOD).count();
-
     bool is_connected = false;  // por default cada jugador está desconectado
     bool subscribed = false;    // por default cada jugador no está suscripto al world map
 
@@ -49,8 +46,6 @@ private:
     void handle_attack_state();
 
     void handle_hurt_state();
-
-    void handle_dead_state();
 
     void handle_using_tool_state();
 
@@ -84,14 +79,14 @@ public:
     bool subscribed_to_world_map() const;
 
     // booleano que indica si puede atacar o no.
-    bool can_attack();
+    bool can_attack() const;
 
     // atacó a un enemigo. Empieza el estado de ataque en el player.
     void start_attack();
 
     // si está inconsciente. Es para que el world luego sepa ejecutar
     // si recover_from_unconscious() o recover_from_sleep() y comenzar el día.
-    bool is_unconscious();
+    bool is_unconscious() const;
 
     // gasta energía al realizar una acción
     void spend_energy(uint16_t amount);

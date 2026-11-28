@@ -14,6 +14,9 @@
 
 #include "position.h"
 
+// necesario para expresar la velocidad en tiles por segundo
+static constexpr double delta_time = std::chrono::duration<double>(TICK_PERIOD).count();
+
 using EntityID = uint16_t;
 
 class Entity {
