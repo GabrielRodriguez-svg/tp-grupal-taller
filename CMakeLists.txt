@@ -63,7 +63,7 @@ target_include_directories(taller_common PUBLIC .)
 target_include_directories(taller_server_lib PUBLIC .)
 
 target_link_libraries(taller_common PUBLIC nlohmann_json::nlohmann_json tomlplusplus::tomlplusplus)
-
+target_link_libraries(taller_server_lib PUBLIC taller_common)
 
 
 # HEY!! TODO XXX: you need to install some runtime and dev libraries *before*

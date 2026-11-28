@@ -5,7 +5,9 @@
 
 
 struct MoveDTO {
-    Direction direction;
+    Direction direction = Direction::NONE;
+
+    MoveDTO() = default;
 
     explicit MoveDTO(const Direction& dir): direction(dir) {}
 };

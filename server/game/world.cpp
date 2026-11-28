@@ -256,3 +256,7 @@ std::vector<TileRuntimeInfo> World::get_runtime_zone(const ZoneType& zone, const
 const Dimension& World::get_zone_dimensions(const ZoneType& zone) const {
     return static_map.get_zone(zone).get_dimensions();
 }
+
+void World::advance_day() {
+    dynamic_map.advance_day();
+}

@@ -14,6 +14,7 @@
 #include "../../common/protocol.h"
 #include "../../common/protocol/game/game_info.h"
 #include "../../common/protocol/game/game_operations.h"
+#include "../../common/protocol/game/server_to_client/welcome.h"
 #include "../../common/protocol/game/server_to_client/zone_info.h"
 #include "../../common/protocol/game/server_to_client/zone_state.h"
 #include "../../common/protocol/lobby/appearance_dto.h"

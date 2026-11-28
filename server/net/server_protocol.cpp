@@ -2,8 +2,6 @@
 
 #include <cstdint>
 
-#include "common/protocol/game/game_operations.h"
-
 ServerProtocol::ServerProtocol(Socket&& skt): SVYProtocol(std::move(skt)) {}
 
 
@@ -379,7 +377,7 @@ void ServerProtocol::send_snapshot(const SnapshotDTO& snpt) {
         send_uint16_t(encode_position(base_entity_info.y_position));
         send_uint8_t(static_cast<uint8_t>(base_entity_info.direction));
         send_uint8_t(static_cast<uint8_t>(base_entity_info.state));
-        send_uint8_t(static_cast<uint8_t>(base_entity_info.flags));
+        send_uint8_t(base_entity_info.flags);
     }
 }
 

@@ -8,7 +8,7 @@ struct CropData {
     int water_per_day;    // riegos necesarios por día
     int days_to_harvest;  // días de crecimiento hasta poder cosechar
     int base_price;       // precio base, antes del multiplicador de calidad
-    int regrow_days;  // si es 0 se cosecha una sola vez. Solo para frutilla es 2 que son los dias
+    int regrow_days = 0;  // si es 0 se cosecha una sola vez. Solo para frutilla es 2 que son los dias
                       // que tara en rebrotar
 };
 

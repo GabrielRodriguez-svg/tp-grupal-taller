@@ -3,6 +3,7 @@ target_sources(taller_server_lib
     #.cpp
     games_monitor.cpp
     game.cpp
+    client_message_handler.cpp
     map_catalog.cpp
     placed_decoration.cpp
 
@@ -16,6 +17,7 @@ target_sources(taller_server_lib
     #.h
     games_monitor.h
     game.h
+    client_message_handler.h
     map_catalog.h
     game_requirements.h
     game_result.h
