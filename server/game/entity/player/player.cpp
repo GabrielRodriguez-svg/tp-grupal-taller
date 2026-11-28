@@ -100,7 +100,6 @@ void Player::disconnect() { is_connected = false; }
 
 bool Player::connected() const { return is_connected; }
 
-
 void Player::subscribe() { subscribed = true; }
 
 void Player::unsubscribe() { subscribed = false; }

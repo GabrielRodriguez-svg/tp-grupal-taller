@@ -35,6 +35,7 @@ private:
     Movement movement;
 
     uint32_t actual_state_duration = 0;
+    uint32_t attack_cooldown = PLAYER_ATTACK_COOLDOWN;
 
     // necesario para expresar la velocidad en tiles por segundo
     double delta_time = std::chrono::duration<double>(TICK_PERIOD).count();
@@ -81,6 +82,9 @@ public:
     // un booleano que indica si está suscripto para recibir la posición de todos
     // los jugadores en sus zonas
     bool subscribed_to_world_map() const;
+
+    // booleano que indica si puede atacar o no.
+    bool can_attack();
 
     // atacó a un enemigo. Empieza el estado de ataque en el player.
     void start_attack();
