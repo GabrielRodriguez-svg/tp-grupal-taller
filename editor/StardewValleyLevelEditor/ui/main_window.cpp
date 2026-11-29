@@ -19,6 +19,7 @@
 #include <QVBoxLayout>
 #include <QWheelEvent>
 #include <algorithm>
+#include <optional>
 
 #include "core/editor_config.h"
 #include "scene/asset_browser_scene.h"
@@ -57,12 +58,9 @@ MainWindow::MainWindow(const QString& mapName, bool createDefaultSubZones, QWidg
     configureSubZoneDrawer();
     configureMapView();
     configureAssetBrowser();
-    initializeZone("Farm", 0, "farm.json", ui->zoneFarmButton, createDefaultSubZones);
-    initializeZone("House", 1, "house.json", ui->zoneHouseButton, createDefaultSubZones);
-    initializeZone("Village", 2, "village.json", ui->zoneVillageButton, createDefaultSubZones);
-    initializeZone("Dungeon", 3, "dungeon.json", ui->zoneDungeonButton, createDefaultSubZones);
-    initializeZone("Community center", 4, "community_center.json", ui->zoneCommunityCenterButton,
-                   createDefaultSubZones);
+    for (const ZoneInfo& info: ALL_ZONES) {
+        initializeZone(info.type, createDefaultSubZones);
+    }
     if (createDefaultSubZones) {
         selectZone(0);  // Select the first zone (Farm) by default
     }
@@ -275,15 +273,6 @@ void MainWindow::showEvent(QShowEvent* event) {
     }
 }
 
-QVector<MapZoneSpec> MainWindow::buildZoneSpecs() const {
-    QVector<MapZoneSpec> specs;
-    specs.reserve(m_zones.size());
-    for (const Zone& zone: m_zones) {
-        specs.append({zone.name, zone.type, zone.fileName});
-    }
-    return specs;
-}
-
 void MainWindow::updateWindowTitle() {
     setWindowTitle(QString("Editor de Niveles - %1").arg(m_mapName));
 }
@@ -322,9 +311,12 @@ void MainWindow::saveMap() {
         return;
     }
 
+    QVector<ZoneType> zoneTypes;
     QVector<QVector<QPair<int, MapScene*>>> zoneSubZones;
+    zoneTypes.reserve(m_zones.size());
     zoneSubZones.reserve(m_zones.size());
     for (const Zone& zone: m_zones) {
+        zoneTypes.append(zone.type);
         QVector<QPair<int, MapScene*>> subZones;
         subZones.reserve(zone.subZones.size());
         for (const SubZone& subZone: zone.subZones) {
@@ -334,7 +326,7 @@ void MainWindow::saveMap() {
     }
 
     QString errorMessage;
-    if (!MapSerializer::saveMap(outputDirectory, m_mapName, buildZoneSpecs(), zoneSubZones,
+    if (!MapSerializer::saveMap(outputDirectory, m_mapName, zoneTypes, zoneSubZones,
                                 m_triggerManager, errorMessage)) {
         QMessageBox::critical(this, "Error",
                               QString("No se pudo guardar el mapa: %1").arg(errorMessage));
@@ -348,8 +340,7 @@ void MainWindow::saveMap() {
 
 bool MainWindow::loadMapFromFile(const QString& mapFilePath, QString& errorMessage) {
     LoadedMapData loadedData;
-    if (!MapSerializer::loadMap(mapFilePath, buildZoneSpecs(), m_assetCatalog, this, loadedData,
-                                errorMessage)) {
+    if (!MapSerializer::loadMap(mapFilePath, m_assetCatalog, this, loadedData, errorMessage)) {
         return false;
     }
 
@@ -418,7 +409,7 @@ void MainWindow::restoreTriggersFromLoadedMap(const LoadedMapData& loadedData) {
         }
     };
 
-    auto findEndpoint = [this](int zoneType, int subZoneId, TriggerEndpoint& outEndpoint) {
+    auto findEndpoint = [this](ZoneType zoneType, int subZoneId, TriggerEndpoint& outEndpoint) {
         for (int zoneIndex = 0; zoneIndex < m_zones.size(); ++zoneIndex) {
             const Zone& zone = m_zones.at(zoneIndex);
             if (zone.type != zoneType) {
@@ -465,7 +456,9 @@ void MainWindow::restoreTriggersFromLoadedMap(const LoadedMapData& loadedData) {
 
             for (auto it = groupedTiles.begin(); it != groupedTiles.end(); ++it) {
                 TriggerEndpoint targetEndpoint;
-                if (!findEndpoint(it.key().targetType, it.key().targetSubZone, targetEndpoint)) {
+                const std::optional<ZoneType> targetType = zoneTypeFromInt(it.key().targetType);
+                if (!targetType ||
+                    !findEndpoint(*targetType, it.key().targetSubZone, targetEndpoint)) {
                     continue;
                 }
 
@@ -518,10 +511,10 @@ void MainWindow::restoreTriggersFromLoadedMap(const LoadedMapData& loadedData) {
     }
 }
 
-void MainWindow::initializeZone(const QString& name, int type, const QString& fileName,
-                                QPushButton* button, bool createDefaultSubZone) {
+void MainWindow::initializeZone(ZoneType type, bool createDefaultSubZone) {
     int index = m_zones.size();
-    m_zones.append({name, type, fileName, button, {}});
+    QPushButton* button = zoneButton(type);
+    m_zones.append({type, button, {}});
     button->installEventFilter(this);
     connect(button, &QPushButton::clicked, this, [this, index]() {
         if (!ensureTriggerPlacementInactive()) {
@@ -533,6 +526,22 @@ void MainWindow::initializeZone(const QString& name, int type, const QString& fi
     if (createDefaultSubZone) {
         createSubZone(index, false);
     }
+}
+
+QPushButton* MainWindow::zoneButton(ZoneType type) const {
+    switch (type) {
+        case ZoneType::Farm:
+            return ui->zoneFarmButton;
+        case ZoneType::House:
+            return ui->zoneHouseButton;
+        case ZoneType::Village:
+            return ui->zoneVillageButton;
+        case ZoneType::Dungeon:
+            return ui->zoneDungeonButton;
+        case ZoneType::CommunityCenter:
+            return ui->zoneCommunityCenterButton;
+    }
+    return nullptr;
 }
 
 void MainWindow::selectZone(int index) {
@@ -733,7 +742,9 @@ bool MainWindow::ensureTriggerPlacementInactive() {
 }
 
 QString MainWindow::subZoneLabel(int zoneIndex, int subZoneId) const {
-    return QString("%1 - Subzona %2").arg(m_zones.at(zoneIndex).name).arg(subZoneId);
+    return QString("%1 - Subzona %2")
+            .arg(zoneInfo(m_zones.at(zoneIndex).type).displayName)
+            .arg(subZoneId);
 }
 
 void MainWindow::startTriggerPlacement(int targetZoneIndex, int targetSubZoneId) {

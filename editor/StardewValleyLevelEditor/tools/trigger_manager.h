@@ -8,6 +8,8 @@
 #include <QString>
 #include <QVector>
 
+#include "core/zone_type.h"
+
 class QGraphicsRectItem;
 class QGraphicsTextItem;
 class MapScene;
@@ -15,7 +17,7 @@ class MapScene;
 struct TriggerEndpoint {
     MapScene* scene = nullptr;
     int zoneIndex = -1;
-    int zoneType = -1;
+    ZoneType zoneType = ZoneType::Farm;
     int subZoneId = -1;
     QString label;
 };
@@ -32,7 +34,7 @@ public:
     void startPlacement(const TriggerEndpoint& source, const TriggerEndpoint& target);
     void addLoadedConnection(const TriggerEndpoint& source, const TriggerEndpoint& target,
                              const QRect& sourceArea, const QRect& destinationArea);
-    QJsonArray triggersForSubZone(int zoneType, int subZoneId) const;
+    QJsonArray triggersForSubZone(ZoneType zoneType, int subZoneId) const;
 
 public slots:
     void cancelPlacement();

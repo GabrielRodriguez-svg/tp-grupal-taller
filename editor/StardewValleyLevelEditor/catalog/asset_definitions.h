@@ -15,6 +15,11 @@ struct PrefabDefinition {
     int heightTiles = 0;
 };
 
+// Unique key of a prefab across all tilesets: "tilesetId/prefabId"
+inline QString prefabKey(const QString& tilesetId, const QString& prefabId) {
+    return QString("%1/%2").arg(tilesetId, prefabId);
+}
+
 // Struct used for defining tilesets in the asset catalog
 struct TilesetDefinition {
     QString id;

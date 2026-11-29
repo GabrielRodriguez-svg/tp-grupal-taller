@@ -64,8 +64,7 @@ void TriggerManager::startPlacement(const TriggerEndpoint& source, const Trigger
         return;
     }
     if (!source.scene || !target.scene || source.zoneIndex < 0 || target.zoneIndex < 0 ||
-        source.zoneType < 0 || target.zoneType < 0 || source.subZoneId < 1 ||
-        target.subZoneId < 1) {
+        source.subZoneId < 1 || target.subZoneId < 1) {
         emit errorOccurred(
                 "No se pudo iniciar el trigger: la subzona de origen o destino no es valida.");
         return;
@@ -180,7 +179,7 @@ void TriggerManager::addLoadedConnection(const TriggerEndpoint& source,
     m_connections.append(connection);
 }
 
-QJsonArray TriggerManager::triggersForSubZone(int zoneType, int subZoneId) const {
+QJsonArray TriggerManager::triggersForSubZone(ZoneType zoneType, int subZoneId) const {
     QJsonArray triggers;
     for (const TriggerConnection& connection: m_connections) {
         if (connection.source.zoneType != zoneType || connection.source.subZoneId != subZoneId) {
@@ -189,7 +188,7 @@ QJsonArray TriggerManager::triggersForSubZone(int zoneType, int subZoneId) const
         for (int y = 0; y < connection.sourceArea.height(); ++y) {
             for (int x = 0; x < connection.sourceArea.width(); ++x) {
                 QJsonObject destination;
-                destination["type"] = connection.target.zoneType;
+                destination["type"] = toInt(connection.target.zoneType);
                 destination["subzone"] = connection.target.subZoneId;
                 destination["x"] = connection.destinationArea.x() + x;
                 destination["y"] = connection.destinationArea.y() + y;

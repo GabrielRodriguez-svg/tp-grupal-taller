@@ -7,8 +7,9 @@
 #include <QPainter>
 #include <QPen>
 #include <QSet>
-#include <cmath>
+#include <optional>
 
+#include "core/tile_ref.h"
 #include "tools/area_selection_tool.h"
 
 namespace {
@@ -511,25 +512,19 @@ QJsonObject MapScene::generateSubZoneJson(int subZoneId) const {
             for (int x = 0; x < EditorConfig::MAP_WIDTH; ++x) {
                 const TileData& tile = m_tiles[l][x][y];
 
-                if (tile.srcX < 0 || tile.srcY < 0 || tile.tilesetId.isEmpty()) {
-                    rowArray.append("EMPTY");
-                } else {
-                    // Append the tile data in the format "tilesetId:srcX,srcY"
-                    rowArray.append(
-                            QString("%1:%2,%3").arg(tile.tilesetId).arg(tile.srcX).arg(tile.srcY));
-
-                    // Append prefab placement data if applicable
-                    if (tile.prefabPlacementId != 0 &&
-                        !savedPrefabPlacementIds.contains(tile.prefabPlacementId)) {
-                        QJsonObject prefabPlacement;
-                        prefabPlacement["tilesetId"] = tile.tilesetId;
-                        prefabPlacement["prefabId"] = tile.prefabId;
-                        prefabPlacement["layer"] = l;
-                        prefabPlacement["x"] = tile.prefabOriginX;
-                        prefabPlacement["y"] = tile.prefabOriginY;
-                        prefabPlacementsArray.append(prefabPlacement);
-                        savedPrefabPlacementIds.insert(tile.prefabPlacementId);
-                    }
+                const TileRef tileRef{tile.tilesetId, tile.srcX, tile.srcY};
+                rowArray.append(tileRef.toString());
+                // Append prefab placement data once per placement
+                if (!tileRef.isEmpty() && tile.prefabPlacementId != 0 &&
+                    !savedPrefabPlacementIds.contains(tile.prefabPlacementId)) {
+                    QJsonObject prefabPlacement;
+                    prefabPlacement["tilesetId"] = tile.tilesetId;
+                    prefabPlacement["prefabId"] = tile.prefabId;
+                    prefabPlacement["layer"] = l;
+                    prefabPlacement["x"] = tile.prefabOriginX;
+                    prefabPlacement["y"] = tile.prefabOriginY;
+                    prefabPlacementsArray.append(prefabPlacement);
+                    savedPrefabPlacementIds.insert(tile.prefabPlacementId);
                 }
             }
             tiles2DArray.append(rowArray);
@@ -612,41 +607,21 @@ bool MapScene::loadSubZoneJson(const QJsonObject& subZoneObject, int width, int 
                     return false;
                 }
 
+                // INVALID Tile format
                 const QString tileString = tileValue.toString();
-                if (tileString == "EMPTY") {
+                const std::optional<TileRef> tileRef = TileRef::parse(tileString);
+                if (!tileRef) {
+                    errorMessage = "A tile reference must use the format tilesetId:x,y.";
+                    return false;
+                }
+                if (tileRef->isEmpty()) {
                     continue;
                 }
 
-                // INVALID Tile format
-                const int separatorIndex = tileString.indexOf(':');
-                const int coordinateSeparatorIndex =
-                        separatorIndex >= 0 ? tileString.indexOf(',', separatorIndex + 1) : -1;
-                if (separatorIndex <= 0 || coordinateSeparatorIndex <= separatorIndex + 1 ||
-                    coordinateSeparatorIndex >= tileString.size() - 1 ||
-                    tileString.indexOf(':', separatorIndex + 1) >= 0) {
-                    errorMessage = "A tile reference must use the format tilesetId:x,y.";
-                    return false;
-                }
-                bool sourceXIsNumber = false;
-                bool sourceYIsNumber = false;
-                const QStringView tileView{
-                        tileString};  // QT warned about not using mid and using midRef instead but
-                                      // that was deprecated in QT6
-                const int sourceX = tileView.sliced(separatorIndex + 1,
-                                                    coordinateSeparatorIndex - separatorIndex - 1)
-                                            .toInt(&sourceXIsNumber);
-                const int sourceY =
-                        tileView.sliced(coordinateSeparatorIndex + 1).toInt(&sourceYIsNumber);
-                if (!sourceXIsNumber || !sourceYIsNumber || sourceX < 0 || sourceY < 0) {
-                    errorMessage = "A tile reference must use the format tilesetId:x,y.";
-                    return false;
-                }
-
-                const QString tilesetId = tileString.left(separatorIndex);
                 TileData& tile = m_tiles[layerIndex][x][y];
-                tile.tilesetId = tilesetId;
-                tile.srcX = sourceX;
-                tile.srcY = sourceY;
+                tile.tilesetId = tileRef->tilesetId;
+                tile.srcX = tileRef->x;
+                tile.srcY = tileRef->y;
 
                 const QPixmap tileImage = tileImages.value(tileString);
                 if (tileImage.isNull()) {
@@ -691,7 +666,7 @@ bool MapScene::loadSubZoneJson(const QJsonObject& subZoneObject, int width, int 
         const int layer = placement.value("layer").toInt(-1);
         const int originX = placement.value("x").toInt(-1);
         const int originY = placement.value("y").toInt(-1);
-        const PrefabDefinition prefab = prefabs.value(QString("%1/%2").arg(tilesetId, prefabId));
+        const PrefabDefinition prefab = prefabs.value(prefabKey(tilesetId, prefabId));
         if (tilesetId.isEmpty() || prefabId.isEmpty() || prefab.id.isEmpty() || layer < 0 ||
             layer >= EditorConfig::LAYER_COUNT || originX < 0 || originY < 0 ||
             originX + prefab.widthTiles > width || originY + prefab.heightTiles > height) {

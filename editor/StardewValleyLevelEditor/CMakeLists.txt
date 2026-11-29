@@ -12,6 +12,8 @@ set(CMAKE_AUTORCC ON)
 # Sources grouped by module (one folder per module)
 set(EDITOR_CORE_SOURCES
     core/editor_config.h
+    core/tile_ref.h core/tile_ref.cpp
+    core/zone_type.h
 )
 
 set(EDITOR_CATALOG_SOURCES

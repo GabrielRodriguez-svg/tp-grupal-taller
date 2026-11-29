@@ -9,8 +9,11 @@
 #include <QJsonParseError>
 #include <QPixmap>
 #include <QSaveFile>
+#include <QSet>
+#include <optional>
 
 #include "core/editor_config.h"
+#include "core/tile_ref.h"
 #include "scene/map_scene.h"
 #include "tools/trigger_manager.h"
 
@@ -28,8 +31,7 @@ QHash<QString, QPixmap> buildTileImageLookup(const AssetCatalog::CategoryMap& ca
 
                 for (int y = 0; y < definition.rows; ++y) {
                     for (int x = 0; x < definition.columns; ++x) {
-                        const QString tileReference =
-                                QString("%1:%2,%3").arg(definition.id).arg(x).arg(y);
+                        const QString tileReference = TileRef{definition.id, x, y}.toString();
                         const QPixmap tileImage = spritesheetImage.copy(
                                 x * definition.tileSize, y * definition.tileSize,
                                 definition.tileSize, definition.tileSize);
@@ -52,7 +54,7 @@ QHash<QString, PrefabDefinition> buildPrefabLookup(const AssetCatalog::CategoryM
         for (const AssetCatalog::TilesetRow& row: rows) {
             for (const TilesetDefinition& definition: row) {
                 for (const PrefabDefinition& prefab: definition.prefabs) {
-                    prefabs.insert(QString("%1/%2").arg(definition.id, prefab.id), prefab);
+                    prefabs.insert(prefabKey(definition.id, prefab.id), prefab);
                 }
             }
         }
@@ -113,10 +115,10 @@ void cleanupLoadedZones(QVector<LoadedZoneData>& zones) {
 }  // namespace
 
 bool MapSerializer::saveMap(const QString& outputDirectory, const QString& mapName,
-                            const QVector<MapZoneSpec>& zoneSpecs,
+                            const QVector<ZoneType>& zoneTypes,
                             const QVector<QVector<QPair<int, MapScene*>>>& zoneSubZones,
                             const TriggerManager* triggerManager, QString& errorMessage) {
-    if (zoneSpecs.size() != zoneSubZones.size()) {
+    if (zoneTypes.size() != zoneSubZones.size()) {
         errorMessage = "La cantidad de zonas no coincide con los datos del editor.";
         return false;
     }
@@ -128,34 +130,32 @@ bool MapSerializer::saveMap(const QString& outputDirectory, const QString& mapNa
     }
 
     QJsonArray zonesArray;
-    for (int i = 0; i < zoneSpecs.size(); ++i) {
-        const MapZoneSpec& spec = zoneSpecs.at(i);
+    for (int i = 0; i < zoneTypes.size(); ++i) {
+        const ZoneType zoneType = zoneTypes.at(i);
+        const QString fileName = zoneInfo(zoneType).fileName;
         const QVector<QPair<int, MapScene*>>& subZones = zoneSubZones.at(i);
 
         QJsonObject zoneObject;
         zoneObject["format_version"] = 3;
-        zoneObject["type"] = spec.type;
+        zoneObject["type"] = toInt(zoneType);
         zoneObject["width"] = EditorConfig::MAP_WIDTH;
         zoneObject["height"] = EditorConfig::MAP_HEIGHT;
 
         QJsonArray subZonesArray;
         for (const QPair<int, MapScene*>& subZone: subZones) {
             QJsonObject subZoneObject = subZone.second->generateSubZoneJson(subZone.first);
-            subZoneObject["triggers"] =
-                    triggerManager->triggersForSubZone(spec.type, subZone.first);
+            subZoneObject["triggers"] = triggerManager->triggersForSubZone(zoneType, subZone.first);
             subZonesArray.append(subZoneObject);
         }
         zoneObject["subzones"] = subZonesArray;
 
-        if (!writeJsonFile(directory.filePath(spec.fileName), QJsonDocument(zoneObject),
-                           errorMessage)) {
-            errorMessage =
-                    QString("No se pudo guardar \"%1\": %2").arg(spec.fileName, errorMessage);
+        if (!writeJsonFile(directory.filePath(fileName), QJsonDocument(zoneObject), errorMessage)) {
+            errorMessage = QString("No se pudo guardar \"%1\": %2").arg(fileName, errorMessage);
             return false;
         }
 
         QJsonObject zoneReference;
-        zoneReference["file"] = spec.fileName;
+        zoneReference["file"] = fileName;
         zonesArray.append(zoneReference);
     }
 
@@ -173,7 +173,7 @@ bool MapSerializer::saveMap(const QString& outputDirectory, const QString& mapNa
     return true;
 }
 
-bool MapSerializer::loadMap(const QString& mapFilePath, const QVector<MapZoneSpec>& expectedZones,
+bool MapSerializer::loadMap(const QString& mapFilePath,
                             const AssetCatalog::CategoryMap& assetCatalog, QObject* sceneParent,
                             LoadedMapData& outData, QString& errorMessage) {
     QJsonObject mapObject;
@@ -198,7 +198,7 @@ bool MapSerializer::loadMap(const QString& mapFilePath, const QVector<MapZoneSpe
     const QHash<QString, PrefabDefinition> prefabs = buildPrefabLookup(assetCatalog);
 
     QVector<LoadedZoneData> loadedZones;
-    QVector<bool> seenZoneTypes(expectedZones.size(), false);
+    QSet<int> seenZoneTypes;
     int unresolvedTileCount = 0;
 
     for (const QJsonValue& zoneRefValue: zonesArray) {
@@ -222,7 +222,8 @@ bool MapSerializer::loadMap(const QString& mapFilePath, const QVector<MapZoneSpe
         }
 
         const int formatVersion = zoneObject.value("format_version").toInt(-1);
-        const int zoneType = zoneObject.value("type").toInt(-1);
+        const std::optional<ZoneType> zoneType =
+                zoneTypeFromInt(zoneObject.value("type").toInt(-1));
         const int width = zoneObject.value("width").toInt(-1);
         const int height = zoneObject.value("height").toInt(-1);
 
@@ -232,20 +233,13 @@ bool MapSerializer::loadMap(const QString& mapFilePath, const QVector<MapZoneSpe
             return false;
         }
 
-        int expectedIndex = -1;
-        for (int i = 0; i < expectedZones.size(); ++i) {
-            if (expectedZones.at(i).type == zoneType) {
-                expectedIndex = i;
-                break;
-            }
-        }
-        if (expectedIndex < 0 || seenZoneTypes.at(expectedIndex)) {
+        if (!zoneType || seenZoneTypes.contains(toInt(*zoneType))) {
             cleanupLoadedZones(loadedZones);
             errorMessage =
                     QString("La zona \"%1\" tiene un tipo inválido o duplicado.").arg(zoneFileName);
             return false;
         }
-        seenZoneTypes[expectedIndex] = true;
+        seenZoneTypes.insert(toInt(*zoneType));
 
         if (width < 1 || width > EditorConfig::MAP_WIDTH || height < 1 ||
             height > EditorConfig::MAP_HEIGHT) {
@@ -263,7 +257,7 @@ bool MapSerializer::loadMap(const QString& mapFilePath, const QVector<MapZoneSpe
         }
 
         LoadedZoneData zoneData;
-        zoneData.type = zoneType;
+        zoneData.type = *zoneType;
         zoneData.fileName = zoneFileName;
 
         for (const QJsonValue& subZoneValue: subZonesArray) {
@@ -302,11 +296,12 @@ bool MapSerializer::loadMap(const QString& mapFilePath, const QVector<MapZoneSpe
         loadedZones.append(zoneData);
     }
 
-    if (seenZoneTypes.contains(false)) {
-        cleanupLoadedZones(loadedZones);
-        errorMessage = "El mapa no contiene todas las zonas esperadas por el editor.";
-        return false;
-    }
+    // Placeholder for now as defined by the professor the zone house shouldn't be editable in the
+    // editor if (seenZoneTypes.size() != static_cast<qsizetype>(ALL_ZONES.size())) {
+    //     cleanupLoadedZones(loadedZones);
+    //     errorMessage = "El mapa no contiene todas las zonas esperadas por el editor.";
+    //     return false;
+    // }
 
     outData.mapName = mapObject.value("name").toString("Mapa sin nombre");
     outData.mapDirectory = mapDirectory.absolutePath();

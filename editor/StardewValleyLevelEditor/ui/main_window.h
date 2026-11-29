@@ -10,6 +10,7 @@
 #include <QVector>
 
 #include "catalog/asset_catalog.h"
+#include "core/zone_type.h"
 #include "io/map_serializer.h"
 
 QT_BEGIN_NAMESPACE
@@ -69,8 +70,8 @@ private:
     void setMapZoom(int zoomPercent, const QPoint& anchorPosition);
     void zoomMapBySteps(int steps, const QPoint& anchorPosition);
 
-    void initializeZone(const QString& name, int type, const QString& fileName, QPushButton* button,
-                        bool createDefaultSubZone);
+    void initializeZone(ZoneType type, bool createDefaultSubZone);
+    QPushButton* zoneButton(ZoneType type) const;  // Button in the zone bar for each zone
     void selectZone(int index);
 
     void createSubZone(int zoneIndex, bool activate = true);
@@ -86,7 +87,6 @@ private:
                                             // when a incompatible action is prompted
     void startTriggerPlacement(int targetZoneIndex, int targetSubZoneId);
     QString subZoneLabel(int zoneIndex, int subZoneId) const;  // To show inside each trigger box
-    QVector<MapZoneSpec> buildZoneSpecs() const;
     void restoreTriggersFromLoadedMap(const LoadedMapData& loadedData);
     void updateWindowTitle();
 
@@ -101,9 +101,7 @@ private:
         MapScene* scene;
     };
     struct Zone {
-        QString name;
-        int type;
-        QString fileName;
+        ZoneType type;
         QPushButton* button;
         QVector<SubZone> subZones;
     };
