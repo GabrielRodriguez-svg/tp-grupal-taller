@@ -9,6 +9,7 @@
 #include <QPen>
 
 #include "core/editor_config.h"
+#include "core/grid.h"
 #include "scene/map_scene.h"
 
 TriggerManager::TriggerManager(QObject* parent):
@@ -219,9 +220,7 @@ void TriggerManager::handleTriggerTileRightClicked(MapScene* scene, const QPoint
 }
 
 bool TriggerManager::canPlaceSourceArea(MapScene* scene, const QRect& area) const {
-    if (area.isEmpty() || area.x() < 0 || area.y() < 0 ||
-        area.x() + area.width() > EditorConfig::MAP_WIDTH ||
-        area.y() + area.height() > EditorConfig::MAP_HEIGHT) {
+    if (!Grid::contains(EditorConfig::MAP_SIZE, area)) {
         return false;
     }
 
@@ -252,9 +251,7 @@ TriggerManager::TriggerOverlay TriggerManager::createOverlay(MapScene* scene, co
     overlay.label->setAcceptedMouseButtons(Qt::NoButton);
     overlay.label->setDefaultTextColor(Qt::white);
 
-    const QRectF sceneRect(area.x() * EditorConfig::TILE_SIZE, area.y() * EditorConfig::TILE_SIZE,
-                           area.width() * EditorConfig::TILE_SIZE,
-                           area.height() * EditorConfig::TILE_SIZE);
+    const QRectF sceneRect = Grid::tileAreaToScene(area);
     overlay.outline->setRect(sceneRect);
     const QRectF textBounds = overlay.label->boundingRect();
     const QPointF textPosition(sceneRect.center().x() - textBounds.width() / 2,

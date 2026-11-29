@@ -3,6 +3,8 @@
 #include <QGraphicsPixmapItem>
 #include <QPen>
 
+#include "core/grid.h"
+
 namespace {
 bool containsScenePoint(const QRectF& bounds, const QPointF& point) {
     return point.x() >= bounds.left() && point.x() < bounds.right() && point.y() >= bounds.top() &&
@@ -15,7 +17,7 @@ AssetBrowserScene::AssetBrowserScene(QObject* parent):
 
 void AssetBrowserScene::addSelectionBox() {
     // Red border indicating selection
-    selectionBox = new QGraphicsRectItem(0, 0, EditorConfig::TILE_SIZE, EditorConfig::TILE_SIZE);
+    selectionBox = new QGraphicsRectItem(Grid::tileAreaToScene(QRect(0, 0, 1, 1)));
     QPen redPen(Qt::red);
     redPen.setWidth(2);
     selectionBox->setPen(redPen);
@@ -89,10 +91,10 @@ void AssetBrowserScene::mousePressEvent(QGraphicsSceneMouseEvent* event) {
             }
 
             for (PrefabDefinition& prefab: tileset.data.prefabs) {
-                QRectF prefabBounds(tileset.bounds.x() + prefab.sourceX * EditorConfig::TILE_SIZE,
-                                    tileset.bounds.y() + prefab.sourceY * EditorConfig::TILE_SIZE,
-                                    prefab.widthTiles * EditorConfig::TILE_SIZE,
-                                    prefab.heightTiles * EditorConfig::TILE_SIZE);
+                const QRectF prefabBounds =
+                        Grid::tileAreaToScene(QRect(prefab.sourceX, prefab.sourceY,
+                                                    prefab.widthTiles, prefab.heightTiles))
+                                .translated(tileset.bounds.topLeft());
                 if (containsScenePoint(prefabBounds, clickPos)) {
                     selectPrefab(i, prefab);
                     event->accept();
@@ -100,11 +102,8 @@ void AssetBrowserScene::mousePressEvent(QGraphicsSceneMouseEvent* event) {
                 }
             }
 
-            int tileX =
-                    static_cast<int>(clickPos.x() - tileset.bounds.x()) / EditorConfig::TILE_SIZE;
-            int tileY =
-                    static_cast<int>(clickPos.y() - tileset.bounds.y()) / EditorConfig::TILE_SIZE;
-            selectTile(i, tileX, tileY);
+            const QPoint tile = Grid::sceneToTile(clickPos - tileset.bounds.topLeft());
+            selectTile(i, tile.x(), tile.y());
             event->accept();
             return;
         }
@@ -113,34 +112,25 @@ void AssetBrowserScene::mousePressEvent(QGraphicsSceneMouseEvent* event) {
     event->accept();
 }
 
-void AssetBrowserScene::selectTile(int tilesetIndex, int tileX, int tileY) {
+void AssetBrowserScene::selectTile(int tilesetIndex, int selectedTileX, int selectedTileY) {
     TilesetItem& tileset = m_tilesets[tilesetIndex];
-    selectedTileX = tileX;
-    selectedTileY = tileY;
-    selectionBox->setRect(0, 0, EditorConfig::TILE_SIZE, EditorConfig::TILE_SIZE);
+    selectionBox->setRect(Grid::tileAreaToScene(QRect(0, 0, 1, 1)));
+    selectionBox->setPos(tileset.bounds.topLeft() +
+                         Grid::tileToScene(QPoint(selectedTileX, selectedTileY)));
 
-    QPointF tilePosition(tileset.bounds.x() + selectedTileX * EditorConfig::TILE_SIZE,
-                         tileset.bounds.y() + selectedTileY * EditorConfig::TILE_SIZE);
-    selectionBox->setPos(tilePosition);
-
-    QPixmap tile = tileset.data.image.copy(selectedTileX * EditorConfig::TILE_SIZE,
-                                           selectedTileY * EditorConfig::TILE_SIZE,
-                                           EditorConfig::TILE_SIZE, EditorConfig::TILE_SIZE);
+    // !!
+    QPixmap tile = tileset.data.image.copy(Grid::tileAreaToPixels(selectedTileX, selectedTileY));
     emit tileSelected(tile, selectedTileX, selectedTileY, tileset.data.id);
 }
 
 void AssetBrowserScene::selectPrefab(int tilesetIndex, const PrefabDefinition& prefab) {
     TilesetItem& tileset = m_tilesets[tilesetIndex];
-    selectionBox->setRect(0, 0, prefab.widthTiles * EditorConfig::TILE_SIZE,
-                          prefab.heightTiles * EditorConfig::TILE_SIZE);
+    const QRect sourcePixels = Grid::tileAreaToPixels(prefab.sourceX, prefab.sourceY,
+                                                      prefab.widthTiles, prefab.heightTiles);
+    selectionBox->setRect(0, 0, sourcePixels.width(), sourcePixels.height());
+    selectionBox->setPos(tileset.bounds.topLeft() + sourcePixels.topLeft());
 
-    int sourcePixelX = prefab.sourceX * EditorConfig::TILE_SIZE;
-    int sourcePixelY = prefab.sourceY * EditorConfig::TILE_SIZE;
-    selectionBox->setPos(tileset.bounds.x() + sourcePixelX, tileset.bounds.y() + sourcePixelY);
-
-    QPixmap prefabImage = tileset.data.image.copy(sourcePixelX, sourcePixelY,
-                                                  prefab.widthTiles * EditorConfig::TILE_SIZE,
-                                                  prefab.heightTiles * EditorConfig::TILE_SIZE);
+    QPixmap prefabImage = tileset.data.image.copy(sourcePixels);
 
     emit prefabSelected(prefabImage, prefab.sourceX, prefab.sourceY, prefab.widthTiles,
                         prefab.heightTiles, tileset.data.id, prefab.id, prefab.name);

@@ -44,7 +44,6 @@ private:
     QGraphicsRectItem* m_labelBackground;
     QGraphicsTextItem* m_label;
 
-    QPoint gridPosition(const QPointF& scenePosition, bool clampToMap) const;
     QRect selectionArea(const QPoint& end) const;
     bool hasFixedSize() const;
     bool isValidArea(const QRect& area) const;

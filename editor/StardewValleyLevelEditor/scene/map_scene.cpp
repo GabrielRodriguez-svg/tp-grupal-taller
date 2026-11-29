@@ -9,6 +9,7 @@
 #include <QSet>
 #include <optional>
 
+#include "core/grid.h"
 #include "core/tile_ref.h"
 #include "tools/area_selection_tool.h"
 
@@ -69,8 +70,7 @@ MapScene::MapScene(QObject* parent):
 }
 
 QRectF MapScene::mapBounds() const {
-    return QRectF(0, 0, EditorConfig::MAP_WIDTH * EditorConfig::TILE_SIZE,
-                  EditorConfig::MAP_HEIGHT * EditorConfig::TILE_SIZE);
+    return Grid::tileAreaToScene(QRect(QPoint(0, 0), EditorConfig::MAP_SIZE));
 }
 
 void MapScene::setCurrentBrush(const QPixmap& brush, const int srcX, const int srcY,
@@ -133,13 +133,6 @@ void MapScene::beginAreaSelection(const QString& label, const QColor& color,
 void MapScene::cancelAreaSelection() { m_areaSelectionTool->cancelSelection(); }
 
 
-bool MapScene::checkGridBounds(const int& gridX, const int& gridY) {
-    if (gridX < 0 || gridX >= EditorConfig::MAP_WIDTH || gridY < 0 ||
-        gridY >= EditorConfig::MAP_HEIGHT)
-        return false;
-    return true;
-}
-
 void MapScene::replaceTileIfExists(int gridX, int gridY) {
 
     // Prefab replacement takes precedence over tile replacement!
@@ -178,12 +171,12 @@ void MapScene::paintTile(QPointF scenePos) {
         m_currentBrushImage.isNull())
         return;
 
-    int gridX = static_cast<int>(std::floor(scenePos.x() / EditorConfig::TILE_SIZE));
-    int gridY = static_cast<int>(std::floor(scenePos.y() / EditorConfig::TILE_SIZE));
-
-    if (!checkGridBounds(gridX, gridY))
+    const QPoint tilePosition = Grid::sceneToTile(scenePos);
+    if (!Grid::contains(EditorConfig::MAP_SIZE, tilePosition))
         return;
 
+    const int gridX = tilePosition.x();
+    const int gridY = tilePosition.y();
     if (m_tiles[m_currentLayer][gridX][gridY].prefabPlacementId != 0) {
         return;
     }
@@ -194,7 +187,7 @@ void MapScene::paintTile(QPointF scenePos) {
     // Create a new tile at the grid position
     QGraphicsPixmapItem* newTile = new QGraphicsPixmapItem(m_currentBrushImage);
 
-    newTile->setPos(gridX * EditorConfig::TILE_SIZE, gridY * EditorConfig::TILE_SIZE);
+    newTile->setPos(Grid::tileToScene(tilePosition));
     newTile->setZValue(m_currentLayer);
 
     addItem(newTile);
@@ -208,24 +201,25 @@ void MapScene::paintTile(QPointF scenePos) {
     updatePlacementPreview(scenePos);
 }
 
-void MapScene::prefabPlacementOrigin(QPointF scenePos, int& originX, int& originY) const {
-    int anchorX = static_cast<int>(std::floor(scenePos.x() / EditorConfig::TILE_SIZE));
-    int anchorY = static_cast<int>(std::floor(scenePos.y() / EditorConfig::TILE_SIZE));
+void MapScene::prefabPlacementOrigin(QPointF scenePos) const {
+    // Prefabs are anchored at the middle of their bottom row or the leftmost tile of their bottom
+    // row if they have an even width
+    const QPoint anchor = Grid::sceneToTile(scenePos);
     if (m_brushMode == BrushMode::Prefab) {
-        originX = anchorX - (m_currentPrefab.widthTiles - 1) / 2;
-        originY = anchorY - (m_currentPrefab.heightTiles - 1);
+        originX = anchor.x() - (m_currentPrefab.widthTiles - 1) / 2;
+        originY = anchor.y() - (m_currentPrefab.heightTiles - 1);
     } else {
-        originX = anchorX;
-        originY = anchorY;
+        originX = anchor.x();
+        originY = anchor.y();
     }
 }
 
 bool MapScene::canPlacePrefab(int originX, int originY) const {
 
     // Check if the prefab placement is within the map bounds
-    if (originX < 0 || originY < 0 ||
-        originX + m_currentPrefab.widthTiles > EditorConfig::MAP_WIDTH ||
-        originY + m_currentPrefab.heightTiles > EditorConfig::MAP_HEIGHT) {
+    const QRect prefabArea(originX, originY, m_currentPrefab.widthTiles,
+                           m_currentPrefab.heightTiles);
+    if (!Grid::contains(EditorConfig::MAP_SIZE, prefabArea)) {
         return false;
     }
 
@@ -261,7 +255,7 @@ void MapScene::updatePlacementPreview(const QPointF scenePos) {
     const bool valid =
             m_brushMode == BrushMode::Prefab ?
                     canPlacePrefab(originX, originY) :
-                    checkGridBounds(originX, originY) &&
+                    Grid::contains(EditorConfig::MAP_SIZE, QPoint(originX, originY)) &&
                             m_tiles[m_currentLayer][originX][originY].prefabPlacementId == 0;
     QPixmap previewImage = m_currentBrushImage;
     if (m_brushMode == BrushMode::Prefab) {
@@ -271,14 +265,12 @@ void MapScene::updatePlacementPreview(const QPointF scenePos) {
             for (int y = 0; y < m_currentPrefab.heightTiles; ++y) {
                 const int gridX = originX + x;
                 const int gridY = originY + y;
-                if (!checkGridBounds(gridX, gridY) || !isTileOccupied(gridX, gridY)) {
+                if (!Grid::contains(EditorConfig::MAP_SIZE, QPoint(gridX, gridY)) ||
+                    !isTileOccupied(gridX, gridY)) {
                     continue;
                 }
 
-                previewPainter.fillRect(
-                        QRect(x * EditorConfig::TILE_SIZE, y * EditorConfig::TILE_SIZE,
-                              EditorConfig::TILE_SIZE, EditorConfig::TILE_SIZE),
-                        blockedTileTint);
+                previewPainter.fillRect(Grid::tileAreaToPixels(x, y), blockedTileTint);
             }
         }
     }
@@ -286,12 +278,10 @@ void MapScene::updatePlacementPreview(const QPointF scenePos) {
     m_placementPreview->setPixmap(previewImage);
     m_placementPreview->setToolTip(m_brushMode == BrushMode::Prefab ? m_currentPrefab.name :
                                                                       QString());
-    m_placementPreview->setPos(originX * EditorConfig::TILE_SIZE,
-                               originY * EditorConfig::TILE_SIZE);
-    m_placementPreviewOutline->setRect(0, 0, widthTiles * EditorConfig::TILE_SIZE,
-                                       heightTiles * EditorConfig::TILE_SIZE);
-    m_placementPreviewOutline->setPos(originX * EditorConfig::TILE_SIZE,
-                                      originY * EditorConfig::TILE_SIZE);
+    const QPointF originScenePos = Grid::tileToScene(QPoint(originX, originY));
+    m_placementPreview->setPos(originScenePos);
+    m_placementPreviewOutline->setRect(Grid::tileAreaToScene(QRect(0, 0, widthTiles, heightTiles)));
+    m_placementPreviewOutline->setPos(originScenePos);
     m_placementPreviewOutline->setPen(QPen(valid ? QColor(80, 230, 100) : QColor(240, 70, 70), 1));
     m_placementPreview->show();
     m_placementPreviewOutline->show();
@@ -320,9 +310,7 @@ void MapScene::placePrefab(QPointF scenePos) {
         for (int y = 0; y < m_currentPrefab.heightTiles; ++y) {
             int sourceX = m_currentPrefab.sourceX + x;
             int sourceY = m_currentPrefab.sourceY + y;
-            QPixmap tileImage = m_currentBrushImage.copy(
-                    x * EditorConfig::TILE_SIZE, y * EditorConfig::TILE_SIZE,
-                    EditorConfig::TILE_SIZE, EditorConfig::TILE_SIZE);
+            QPixmap tileImage = m_currentBrushImage.copy(Grid::tileAreaToPixels(x, y));
             TileData& tile = m_tiles[m_currentLayer][originX + x][originY + y];
             tile.prefabPlacementId = placementId;
             tile.prefabId = m_currentPrefab.id;
@@ -338,8 +326,7 @@ void MapScene::placePrefab(QPointF scenePos) {
             // }
 
             QGraphicsPixmapItem* visualItem = new QGraphicsPixmapItem(tileImage);
-            visualItem->setPos((originX + x) * EditorConfig::TILE_SIZE,
-                               (originY + y) * EditorConfig::TILE_SIZE);
+            visualItem->setPos(Grid::tileToScene(QPoint(originX + x, originY + y)));
             visualItem->setZValue(m_currentLayer);
             addItem(visualItem);
 
@@ -357,24 +344,12 @@ void MapScene::eraseTile(QPointF scenePos) {
         return;
     }
 
-    int gridX = static_cast<int>(std::floor(scenePos.x() / EditorConfig::TILE_SIZE));
-    int gridY = static_cast<int>(std::floor(scenePos.y() / EditorConfig::TILE_SIZE));
-
-    if (!checkGridBounds(gridX, gridY))
+    const QPoint tilePosition = Grid::sceneToTile(scenePos);
+    if (!Grid::contains(EditorConfig::MAP_SIZE, tilePosition))
         return;
 
-    replaceTileIfExists(gridX, gridY);
+    replaceTileIfExists(tilePosition.x(), tilePosition.y());
     updatePlacementPreview(scenePos);
-}
-
-QPoint MapScene::gridPosition(const QPointF& scenePos, bool clampToMap) const {
-    int gridX = static_cast<int>(std::floor(scenePos.x() / EditorConfig::TILE_SIZE));
-    int gridY = static_cast<int>(std::floor(scenePos.y() / EditorConfig::TILE_SIZE));
-    if (clampToMap) {
-        gridX = qBound(0, gridX, EditorConfig::MAP_WIDTH - 1);
-        gridY = qBound(0, gridY, EditorConfig::MAP_HEIGHT - 1);
-    }
-    return QPoint(gridX, gridY);
 }
 
 void MapScene::mousePressEvent(QGraphicsSceneMouseEvent* event) {
@@ -385,8 +360,8 @@ void MapScene::mousePressEvent(QGraphicsSceneMouseEvent* event) {
 
     if (m_currentLayer >= EditorConfig::LAYER_COUNT) {
         if (event->button() == Qt::RightButton) {
-            QPoint position = gridPosition(event->scenePos(), false);
-            if (checkGridBounds(position.x(), position.y())) {
+            const QPoint position = Grid::sceneToTile(event->scenePos());
+            if (Grid::contains(EditorConfig::MAP_SIZE, position)) {
                 emit tileRightClicked(position);
             }
         }
@@ -630,7 +605,7 @@ bool MapScene::loadSubZoneJson(const QJsonObject& subZoneObject, int width, int 
                 }
 
                 QGraphicsPixmapItem* visualItem = addPixmap(tileImage);
-                visualItem->setPos(x * EditorConfig::TILE_SIZE, y * EditorConfig::TILE_SIZE);
+                visualItem->setPos(Grid::tileToScene(QPoint(x, y)));
                 visualItem->setZValue(layerIndex);
 
                 tile.visualItem = visualItem;

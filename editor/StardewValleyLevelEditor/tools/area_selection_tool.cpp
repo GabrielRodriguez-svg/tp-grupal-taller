@@ -5,9 +5,9 @@
 #include <QGraphicsScene>
 #include <QGraphicsTextItem>
 #include <QPen>
-#include <cmath>
 
 #include "core/editor_config.h"
+#include "core/grid.h"
 
 AreaSelectionTool::AreaSelectionTool(QGraphicsScene* scene):
         QObject(scene),
@@ -70,7 +70,7 @@ bool AreaSelectionTool::handleMousePress(const QPointF& scenePosition, Qt::Mouse
         return true;
     }
 
-    const QPoint position = gridPosition(scenePosition, false);
+    const QPoint position = Grid::sceneToTile(scenePosition);
     if (isValidArea(QRect(position, QSize(1, 1)))) {
         m_selectionStart = position;
         m_isDragging = true;
@@ -84,7 +84,7 @@ bool AreaSelectionTool::handleMouseMove(const QPointF& scenePosition, Qt::MouseB
         return false;
     }
 
-    const QPoint position = gridPosition(scenePosition, true);
+    const QPoint position = Grid::clamp(EditorConfig::MAP_SIZE, Grid::sceneToTile(scenePosition));
     const QRect area = selectionArea(position);
     updatePreview(area, isValidArea(area));
     if (buttons & Qt::LeftButton) {
@@ -98,7 +98,8 @@ bool AreaSelectionTool::handleMouseRelease(const QPointF& scenePosition, Qt::Mou
         return m_isActive;
     }
 
-    const QRect area = selectionArea(gridPosition(scenePosition, true));
+    const QRect area =
+            selectionArea(Grid::clamp(EditorConfig::MAP_SIZE, Grid::sceneToTile(scenePosition)));
     const bool valid = isValidArea(area);
     m_isDragging = false;
     updatePreview(area, valid);
@@ -117,16 +118,6 @@ bool AreaSelectionTool::handleKeyPress(int key) {
     return true;
 }
 
-QPoint AreaSelectionTool::gridPosition(const QPointF& scenePosition, bool clampToMap) const {
-    int gridX = static_cast<int>(std::floor(scenePosition.x() / EditorConfig::TILE_SIZE));
-    int gridY = static_cast<int>(std::floor(scenePosition.y() / EditorConfig::TILE_SIZE));
-    if (clampToMap) {
-        gridX = qBound(0, gridX, EditorConfig::MAP_WIDTH - 1);
-        gridY = qBound(0, gridY, EditorConfig::MAP_HEIGHT - 1);
-    }
-    return QPoint(gridX, gridY);
-}
-
 QRect AreaSelectionTool::selectionArea(const QPoint& end) const {
     if (!m_isDragging) {
         const QSize size = hasFixedSize() ? m_requiredSize : QSize(1, 1);
@@ -140,9 +131,7 @@ bool AreaSelectionTool::hasFixedSize() const {
 }
 
 bool AreaSelectionTool::isValidArea(const QRect& area) const {
-    if (area.isEmpty() || area.x() < 0 || area.y() < 0 ||
-        area.x() + area.width() > EditorConfig::MAP_WIDTH ||
-        area.y() + area.height() > EditorConfig::MAP_HEIGHT) {
+    if (!Grid::contains(EditorConfig::MAP_SIZE, area)) {
         return false;
     }
     return !hasFixedSize() || area.size() == m_requiredSize;
@@ -154,9 +143,7 @@ void AreaSelectionTool::updatePreview(const QRect& area, bool valid) {
     }
 
     const QColor color = valid ? m_color : QColor(230, 40, 40);
-    const QRectF sceneRect(area.x() * EditorConfig::TILE_SIZE, area.y() * EditorConfig::TILE_SIZE,
-                           area.width() * EditorConfig::TILE_SIZE,
-                           area.height() * EditorConfig::TILE_SIZE);
+    const QRectF sceneRect = Grid::tileAreaToScene(area);
     const QRectF textBounds = m_label->boundingRect();
     const QPointF textPosition(sceneRect.center().x() - textBounds.width() / 2,
                                sceneRect.center().y() - textBounds.height() / 2);

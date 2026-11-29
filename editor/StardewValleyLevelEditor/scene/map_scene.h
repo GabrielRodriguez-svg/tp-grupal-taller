@@ -103,7 +103,6 @@ private:
     // Drawn tiles matrix
     TileData m_tiles[EditorConfig::LAYER_COUNT][EditorConfig::MAP_WIDTH][EditorConfig::MAP_HEIGHT];
 
-    bool checkGridBounds(const int& gridX, const int& gridY);
 
     void replaceTileIfExists(int gridX, int gridY);
     void removePrefabPlacement(int placementId);
@@ -114,7 +113,6 @@ private:
     void prefabPlacementOrigin(QPointF scenePos, int& originX, int& originY) const;
     bool isTileOccupied(int gridX, int gridY) const;
     bool canPlacePrefab(int originX, int originY) const;
-    QPoint gridPosition(const QPointF& scenePos, bool clampToMap) const;
 };
 
 #endif  // MAP_SCENE_H
