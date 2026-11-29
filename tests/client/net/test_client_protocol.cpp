@@ -312,3 +312,35 @@ TEST_F(ClientProtocolTest, GiftResultSeDecodificaConCadaUnoDeSusResultados) {
         EXPECT_EQ(result->result, expected);
     }
 }
+
+// ---- centro comunitario ----
+
+TEST_F(ClientProtocolTest, DonateItemSeEnviaConSlotYCantidad) {
+    protocol.send_request(DonateItemDTO(3, 5));
+
+    const std::vector<uint8_t> expected = {0x1A, 0x03, 0x05};
+    EXPECT_EQ(written, expected);
+}
+
+TEST_F(ClientProtocolTest, DonateCoinsSeEnviaConElMontoEnCuatroBytes) {
+    protocol.send_request(DonateCoinsDTO(10000));
+
+    // opcode 0x1B y el monto big-endian; 10000 = 0x00002710
+    const std::vector<uint8_t> expected = {0x1B, 0x00, 0x00, 0x27, 0x10};
+    EXPECT_EQ(written, expected);
+}
+
+TEST_F(ClientProtocolTest, CenterStateSeDecodificaConCadaSetYSuEstado) {
+    // opcode 0x93, 2 sets: CROP_SET (0x01) completo y FIGHT_SET (0x04) incompleto
+    to_read = {0x93, 0x02, 0x01, 0x01, 0x04, 0x00};
+
+    const ServerMessage message = protocol.recv_message();
+
+    const auto* center = std::get_if<CenterStateDTO>(&message.message);
+    ASSERT_NE(center, nullptr);
+    ASSERT_EQ(center->all_sets.size(), 2u);
+    EXPECT_EQ(center->all_sets[0].first, SetType::CROP_SET);
+    EXPECT_TRUE(center->all_sets[0].second);
+    EXPECT_EQ(center->all_sets[1].first, SetType::FIGHT_SET);
+    EXPECT_FALSE(center->all_sets[1].second);
+}

@@ -1,5 +1,6 @@
 #include <deque>
 #include <memory>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -238,4 +239,43 @@ TEST_F(RoundTripTest, GiftResultLlegaIgualAlCliente) {
     ASSERT_NE(result, nullptr);
     EXPECT_EQ(result->gift_id, 9);
     EXPECT_EQ(result->result, GiftResult::EXPIRED);
+}
+
+// ---- centro comunitario ----
+
+TEST_F(RoundTripTest, DonateItemLlegaAlServidorIgual) {
+    client.send_request(DonateItemDTO(3, 5));
+    send_to_server();
+
+    ASSERT_TRUE(server.recv_game_operation().has_value());
+    const DonateItemDTO donation = server.recv_donate_item_request();
+
+    EXPECT_EQ(donation.slot, 3);
+    EXPECT_EQ(donation.amount, 5);
+}
+
+TEST_F(RoundTripTest, DonateCoinsLlegaAlServidorIgual) {
+    client.send_request(DonateCoinsDTO(10000));
+    send_to_server();
+
+    ASSERT_TRUE(server.recv_game_operation().has_value());
+    const DonateCoinsDTO donation = server.recv_donate_coins_request();
+
+    EXPECT_EQ(donation.amount, 10000u);
+}
+
+TEST_F(RoundTripTest, CenterStateLlegaIgualAlCliente) {
+    server.send_center_state(CenterStateDTO(std::vector<std::pair<SetType, bool>>{
+            {SetType::CROP_SET, true}, {SetType::MONEY_SET, false}}));
+    send_to_client();
+
+    const ServerMessage message = client.recv_message();
+
+    const auto* center = std::get_if<CenterStateDTO>(&message.message);
+    ASSERT_NE(center, nullptr);
+    ASSERT_EQ(center->all_sets.size(), 2u);
+    EXPECT_EQ(center->all_sets[0].first, SetType::CROP_SET);
+    EXPECT_TRUE(center->all_sets[0].second);
+    EXPECT_EQ(center->all_sets[1].first, SetType::MONEY_SET);
+    EXPECT_FALSE(center->all_sets[1].second);
 }
