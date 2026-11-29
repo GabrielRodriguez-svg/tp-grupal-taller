@@ -36,7 +36,7 @@ QDir resolveProjectRoot() {
     }
 
 #ifdef PROJECT_ROOT_DIR
-    const QDir compileTimeRoot(QStringLiteral(PROJECT_ROOT_DIR));
+    const QDir compileTimeRoot(QString::fromUtf8(PROJECT_ROOT_DIR));
     if (hasProjectAssets(compileTimeRoot)) {
         return compileTimeRoot;
     }
