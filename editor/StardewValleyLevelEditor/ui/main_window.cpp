@@ -314,22 +314,8 @@ void MainWindow::saveMap() {
         return;
     }
 
-    QVector<ZoneType> zoneTypes;
-    QVector<QVector<QPair<int, MapScene*>>> zoneSubZones;
-    zoneTypes.reserve(m_zones.size());
-    zoneSubZones.reserve(m_zones.size());
-    for (int zoneIndex = 0; zoneIndex < m_zones.size(); ++zoneIndex) {
-        zoneTypes.append(m_zones.at(zoneIndex).type);
-        QVector<QPair<int, MapScene*>> subZones;
-        for (const std::unique_ptr<SubZone>& subZone: documentZone(zoneIndex).subZones()) {
-            subZones.append({subZone->id(), sceneFor(zoneIndex, subZone->id())});
-        }
-        zoneSubZones.append(subZones);
-    }
-
     QString errorMessage;
-    if (!MapSerializer::saveMap(outputDirectory, m_document.name(), zoneTypes, zoneSubZones,
-                                m_triggerManager, errorMessage)) {
+    if (!MapSerializer::saveMap(outputDirectory, m_document, *m_triggerManager, errorMessage)) {
         QMessageBox::critical(this, "Error",
                               QString("No se pudo guardar el mapa: %1").arg(errorMessage));
         return;
@@ -343,28 +329,22 @@ void MainWindow::saveMap() {
 
 bool MainWindow::loadMapFromFile(const QString& mapFilePath, QString& errorMessage) {
     LoadedMapData loadedData;
-    if (!MapSerializer::loadMap(mapFilePath, m_assetCatalog, this, loadedData, errorMessage)) {
+    if (!MapSerializer::loadMap(mapFilePath, AssetCatalog::buildPrefabLookup(m_assetCatalog),
+                                loadedData, errorMessage)) {
         return false;
     }
+    m_document = std::move(loadedData.document);
 
-    for (const LoadedZoneData& loadedZone: loadedData.zones) {
-        int zoneIndex = -1;
-        for (int i = 0; i < m_zones.size(); ++i) {
-            if (m_zones.at(i).type == loadedZone.type) {
-                zoneIndex = i;
-                break;
-            }
-        }
-        if (zoneIndex < 0) {
-            continue;
-        }
-
-        for (const LoadedSubZoneData& loadedSubZone: loadedZone.subZones) {
-            attachScene(zoneIndex, loadedSubZone.id, loadedSubZone.scene);
+    // One scene for every loaded subzone
+    const QHash<QString, QPixmap> tileImages = AssetCatalog::buildTileImageLookup(m_assetCatalog);
+    int unresolvedTileCount = 0;
+    for (int zoneIndex = 0; zoneIndex < m_zones.size(); ++zoneIndex) {
+        for (const std::unique_ptr<SubZone>& subZone: documentZone(zoneIndex).subZones()) {
+            MapScene* scene = new MapScene(*subZone, this);
+            scene->redrawFromSubZone(tileImages, unresolvedTileCount);
+            attachScene(zoneIndex, subZone->id(), scene);
         }
     }
-
-    m_document = std::move(loadedData.document);
 
     restoreTriggersFromLoadedMap(loadedData);
 
@@ -375,12 +355,12 @@ bool MainWindow::loadMapFromFile(const QString& mapFilePath, QString& errorMessa
         populateSubZoneButtons(m_subZoneDrawerZoneIndex);
     }
 
-    if (loadedData.unresolvedTileCount > 0) {
+    if (unresolvedTileCount > 0) {
         QMessageBox::warning(
                 this, "Mapa cargado parcialmente",
                 QString("El mapa \"%1\" se cargó, pero %2 tiles no pudieron resolverse.")
                         .arg(m_document.name())
-                        .arg(loadedData.unresolvedTileCount));
+                        .arg(unresolvedTileCount));
     }
 
     return true;
@@ -423,86 +403,83 @@ void MainWindow::restoreTriggersFromLoadedMap(const LoadedMapData& loadedData) {
         return false;
     };
 
-    for (const LoadedZoneData& loadedZone: loadedData.zones) {
-        for (const LoadedSubZoneData& loadedSubZone: loadedZone.subZones) {
-            TriggerEndpoint sourceEndpoint;
-            if (!findEndpoint(loadedZone.type, loadedSubZone.id, sourceEndpoint)) {
+    for (const LoadedSubZoneTriggers& loadedSubZone: loadedData.triggers) {
+        TriggerEndpoint sourceEndpoint;
+        if (!findEndpoint(loadedSubZone.zoneType, loadedSubZone.subZoneId, sourceEndpoint)) {
+            continue;
+        }
+
+        QMap<TriggerGroupKey, QSet<QPair<int, int>>> groupedTiles;
+        for (const QJsonValue& triggerValue: loadedSubZone.triggers) {
+            if (!triggerValue.isObject()) {
+                continue;
+            }
+            const QJsonObject triggerObject = triggerValue.toObject();
+            const QJsonObject toObject = triggerObject.value("to").toObject();
+            const int srcX = triggerObject.value("x").toInt(-1);
+            const int srcY = triggerObject.value("y").toInt(-1);
+            const int dstType = toObject.value("type").toInt(-1);
+            const int dstSubZone = toObject.value("subzone").toInt(-1);
+            const int dstX = toObject.value("x").toInt(-1);
+            const int dstY = toObject.value("y").toInt(-1);
+            if (srcX < 0 || srcY < 0 || dstX < 0 || dstY < 0) {
                 continue;
             }
 
-            QMap<TriggerGroupKey, QSet<QPair<int, int>>> groupedTiles;
-            for (const QJsonValue& triggerValue: loadedSubZone.triggers) {
-                if (!triggerValue.isObject()) {
-                    continue;
-                }
-                const QJsonObject triggerObject = triggerValue.toObject();
-                const QJsonObject toObject = triggerObject.value("to").toObject();
-                const int srcX = triggerObject.value("x").toInt(-1);
-                const int srcY = triggerObject.value("y").toInt(-1);
-                const int dstType = toObject.value("type").toInt(-1);
-                const int dstSubZone = toObject.value("subzone").toInt(-1);
-                const int dstX = toObject.value("x").toInt(-1);
-                const int dstY = toObject.value("y").toInt(-1);
-                if (srcX < 0 || srcY < 0 || dstX < 0 || dstY < 0) {
-                    continue;
-                }
+            TriggerGroupKey key{dstType, dstSubZone, dstX - srcX, dstY - srcY};
+            groupedTiles[key].insert({srcX, srcY});
+        }
 
-                TriggerGroupKey key{dstType, dstSubZone, dstX - srcX, dstY - srcY};
-                groupedTiles[key].insert({srcX, srcY});
+        for (auto it = groupedTiles.begin(); it != groupedTiles.end(); ++it) {
+            TriggerEndpoint targetEndpoint;
+            const std::optional<ZoneType> targetType = zoneTypeFromInt(it.key().targetType);
+            if (!targetType || !findEndpoint(*targetType, it.key().targetSubZone, targetEndpoint)) {
+                continue;
             }
 
-            for (auto it = groupedTiles.begin(); it != groupedTiles.end(); ++it) {
-                TriggerEndpoint targetEndpoint;
-                const std::optional<ZoneType> targetType = zoneTypeFromInt(it.key().targetType);
-                if (!targetType ||
-                    !findEndpoint(*targetType, it.key().targetSubZone, targetEndpoint)) {
-                    continue;
+            QSet<QPair<int, int>> remaining = it.value();
+            while (!remaining.isEmpty()) {
+                QList<QPair<int, int>> sorted = remaining.values();
+                std::sort(sorted.begin(), sorted.end(),
+                          [](const QPair<int, int>& a, const QPair<int, int>& b) {
+                              if (a.second != b.second) {
+                                  return a.second < b.second;
+                              }
+                              return a.first < b.first;
+                          });
+
+                const int startX = sorted.first().first;
+                const int startY = sorted.first().second;
+                int rectWidth = 1;
+                while (remaining.contains({startX + rectWidth, startY})) {
+                    ++rectWidth;
                 }
 
-                QSet<QPair<int, int>> remaining = it.value();
-                while (!remaining.isEmpty()) {
-                    QList<QPair<int, int>> sorted = remaining.values();
-                    std::sort(sorted.begin(), sorted.end(),
-                              [](const QPair<int, int>& a, const QPair<int, int>& b) {
-                                  if (a.second != b.second) {
-                                      return a.second < b.second;
-                                  }
-                                  return a.first < b.first;
-                              });
-
-                    const int startX = sorted.first().first;
-                    const int startY = sorted.first().second;
-                    int rectWidth = 1;
-                    while (remaining.contains({startX + rectWidth, startY})) {
-                        ++rectWidth;
-                    }
-
-                    int rectHeight = 1;
-                    bool canExpandDown = true;
-                    while (canExpandDown) {
-                        for (int dx = 0; dx < rectWidth; ++dx) {
-                            if (!remaining.contains({startX + dx, startY + rectHeight})) {
-                                canExpandDown = false;
-                                break;
-                            }
-                        }
-                        if (canExpandDown) {
-                            ++rectHeight;
+                int rectHeight = 1;
+                bool canExpandDown = true;
+                while (canExpandDown) {
+                    for (int dx = 0; dx < rectWidth; ++dx) {
+                        if (!remaining.contains({startX + dx, startY + rectHeight})) {
+                            canExpandDown = false;
+                            break;
                         }
                     }
-
-                    for (int dy = 0; dy < rectHeight; ++dy) {
-                        for (int dx = 0; dx < rectWidth; ++dx) {
-                            remaining.remove({startX + dx, startY + dy});
-                        }
+                    if (canExpandDown) {
+                        ++rectHeight;
                     }
-
-                    const QRect sourceArea(startX, startY, rectWidth, rectHeight);
-                    const QRect destinationArea(startX + it.key().offsetX,
-                                                startY + it.key().offsetY, rectWidth, rectHeight);
-                    m_triggerManager->addLoadedConnection(sourceEndpoint, targetEndpoint,
-                                                          sourceArea, destinationArea);
                 }
+
+                for (int dy = 0; dy < rectHeight; ++dy) {
+                    for (int dx = 0; dx < rectWidth; ++dx) {
+                        remaining.remove({startX + dx, startY + dy});
+                    }
+                }
+
+                const QRect sourceArea(startX, startY, rectWidth, rectHeight);
+                const QRect destinationArea(startX + it.key().offsetX, startY + it.key().offsetY,
+                                            rectWidth, rectHeight);
+                m_triggerManager->addLoadedConnection(sourceEndpoint, targetEndpoint, sourceArea,
+                                                      destinationArea);
             }
         }
     }
@@ -546,6 +523,11 @@ void MainWindow::selectZone(int index) {
         return;
     }
 
+    // A zone without subzones has nothing to show
+    const std::vector<std::unique_ptr<SubZone>>& subZones = documentZone(index).subZones();
+    if (subZones.empty()) {
+        return;
+    }
     selectSubZone(index, subZones.front()->id());
 }
 

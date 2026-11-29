@@ -1,46 +1,40 @@
 #ifndef MAP_SERIALIZER_H
 #define MAP_SERIALIZER_H
 
+#include <QHash>
 #include <QJsonArray>
 #include <QString>
 #include <QVector>
 
-#include "catalog/asset_catalog.h"
+#include "catalog/asset_definitions.h"
 #include "core/zone_type.h"
 #include "model/map_document.h"
 
-class MapScene;
-class QObject;
 class TriggerManager;
 
-struct LoadedSubZoneData {
-    int id = -1;
-    MapScene* scene = nullptr;
+// Triggers read from one subzone (they are not part of the model YET)
+struct LoadedSubZoneTriggers {
+    ZoneType zoneType = ZoneType::Farm;
+    int subZoneId = -1;
     QJsonArray triggers;
 };
 
-struct LoadedZoneData {
-    ZoneType type = ZoneType::Farm;
-    QString fileName;
-    QVector<LoadedSubZoneData> subZones;
-};
-
 struct LoadedMapData {
-    MapDocument document;  // The scenes in `zones` draw the subzones of this document
+    MapDocument document;
     QString mapDirectory;
-    QVector<LoadedZoneData> zones;
-    int unresolvedTileCount = 0;
+    QVector<LoadedSubZoneTriggers> triggers;
 };
 
+// Reads and writes a map folder: map.json (format_version 2) plus one file per zone
+// (format_version 3). Zones without subzones are not saved
 namespace MapSerializer {
-// zoneTypes[i] is the zone with zoneSubZones[i] subzones
-bool saveMap(const QString& outputDirectory, const QString& mapName,
-             const QVector<ZoneType>& zoneTypes,
-             const QVector<QVector<QPair<int, MapScene*>>>& zoneSubZones,
-             const TriggerManager* triggerManager, QString& errorMessage);
 
-bool loadMap(const QString& mapFilePath, const AssetCatalog::CategoryMap& assetCatalog,
-             QObject* sceneParent, LoadedMapData& outData, QString& errorMessage);
+bool saveMap(const QString& outputDirectory, const MapDocument& document,
+             const TriggerManager& triggerManager, QString& errorMessage);
+
+// `prefabs` hash is indexed by prefabKey(). Only if the whole map is valid `outData` is changed
+bool loadMap(const QString& mapFilePath, const QHash<QString, PrefabDefinition>& prefabs,
+             LoadedMapData& outData, QString& errorMessage);
 }  // namespace MapSerializer
 
 #endif  // MAP_SERIALIZER_H

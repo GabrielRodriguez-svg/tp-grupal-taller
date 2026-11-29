@@ -31,6 +31,7 @@ set(EDITOR_MODEL_SOURCES
 
 set(EDITOR_IO_SOURCES
     io/map_serializer.h io/map_serializer.cpp
+    io/sub_zone_json.h io/sub_zone_json.cpp
 )
 
 set(EDITOR_SCENE_SOURCES

@@ -4,6 +4,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QHash>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -12,6 +13,7 @@
 #include <QSet>
 
 #include "core/editor_config.h"
+#include "core/tile_ref.h"
 
 namespace {
 bool hasProjectAssets(const QDir& dir) {
@@ -180,4 +182,49 @@ bool AssetCatalog::loadDefault(CategoryMap& catalog, QString& errorMessage) {
     catalog = loadedCatalog;
     errorMessage.clear();
     return true;
+}
+
+QHash<QString, QPixmap> AssetCatalog::buildTileImageLookup(const CategoryMap& catalog) {
+    QHash<QString, QPixmap> tileImages;
+
+    for (const QList<TilesetRow>& rows: catalog) {
+        for (const TilesetRow& row: rows) {
+            for (const TilesetDefinition& definition: row) {
+                const QPixmap spritesheetImage(definition.imagePath);
+                if (spritesheetImage.isNull()) {
+                    continue;
+                }
+
+                for (int y = 0; y < definition.rows; ++y) {
+                    for (int x = 0; x < definition.columns; ++x) {
+                        const QString tileReference = TileRef{definition.id, x, y}.toString();
+                        const QPixmap tileImage = spritesheetImage.copy(
+                                x * definition.tileSize, y * definition.tileSize,
+                                definition.tileSize, definition.tileSize);
+                        if (!tileImage.isNull()) {
+                            tileImages.insert(tileReference, tileImage);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    return tileImages;
+}
+
+QHash<QString, PrefabDefinition> AssetCatalog::buildPrefabLookup(const CategoryMap& catalog) {
+    QHash<QString, PrefabDefinition> prefabs;
+
+    for (const QList<TilesetRow>& rows: catalog) {
+        for (const TilesetRow& row: rows) {
+            for (const TilesetDefinition& definition: row) {
+                for (const PrefabDefinition& prefab: definition.prefabs) {
+                    prefabs.insert(prefabKey(definition.id, prefab.id), prefab);
+                }
+            }
+        }
+    }
+
+    return prefabs;
 }

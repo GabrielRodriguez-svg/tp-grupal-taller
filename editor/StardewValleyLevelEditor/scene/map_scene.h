@@ -7,7 +7,6 @@
 #include <QGraphicsScene>
 #include <QGraphicsSceneMouseEvent>
 #include <QHash>
-#include <QJsonObject>
 #include <QPainter>
 #include <QPixmap>
 #include <QPoint>
@@ -36,11 +35,10 @@ public:
 
     const SubZone& subZone() const;
 
-    QJsonObject generateSubZoneJson() const;
-    bool loadSubZoneJson(const QJsonObject& subZoneObject, int width, int height,
-                         const QHash<QString, QPixmap>& tileImages,
-                         const QHash<QString, PrefabDefinition>& prefabs, int& unresolvedTileCount,
-                         QString& errorMessage);
+    // Rebuilds every graphic item from the subzone data. Tiles whose image is not in
+    // `tileImages` (indexed by TileRef::toString()) are not drawn and counted in
+    // `unresolvedTileCount`
+    void redrawFromSubZone(const QHash<QString, QPixmap>& tileImages, int& unresolvedTileCount);
     void updatePlacementPreview(const QPointF scenePos);
     int currentLayer() const;
 
