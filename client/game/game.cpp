@@ -1,5 +1,6 @@
 #include "game/game.h"
 
+#include <iostream>
 #include <variant>
 
 #include "game/dynamic_tile_renderer.h"
@@ -96,6 +97,9 @@ void Game::handle_game_event(const SDL_Event& event) {
             if (event.window.event == SDL_WINDOWEVENT_FOCUS_LOST && movement.release_all()) {
                 on_direction_changed();
             }
+            break;
+        case SDL_MOUSEBUTTONUP:
+            on_mouse_click(event.button);
             break;
         default:
             break;
@@ -217,6 +221,18 @@ void Game::select_slot_from_key(SDL_Keycode key) {
         state.select_slot(key - SDLK_1);
     } else if (key == SDLK_0) {
         state.select_slot(Inventory::HOTBAR_SLOTS - 1);
+    }
+}
+
+void Game::on_mouse_click(const SDL_MouseButtonEvent& click) {
+    const uint16_t tile_x = (click.x + camera.x()) / ZoneRenderer::TILE_SIZE;
+    const uint16_t tile_y = (click.y + camera.y()) / ZoneRenderer::TILE_SIZE;
+
+    if (click.button == SDL_BUTTON_LEFT) {
+        const auto slot = static_cast<ClientOp::SlotIDX>(state.inventory().selected_slot());
+        connection.send_request(UseItemDTO(slot, tile_x, tile_y));
+    } else if (click.button == SDL_BUTTON_RIGHT) {
+        connection.send_request(InteractTileDTO(tile_x, tile_y));
     }
 }
 

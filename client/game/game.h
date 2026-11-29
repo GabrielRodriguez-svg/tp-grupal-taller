@@ -63,6 +63,7 @@ private:
     void update();
     void draw();
     void select_slot_from_key(SDL_Keycode key);
+    void on_mouse_click(const SDL_MouseButtonEvent& click);
     void sync_day_end();
     void toggle_fullscreen();
 
