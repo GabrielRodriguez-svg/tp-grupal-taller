@@ -208,13 +208,17 @@ void Game::draw() {
     if (const auto& zone = state.zone()) {
         zone->draw(renderer, loader, camera);
         dynamic_tile_renderer.draw(renderer, state.dynamic_tiles(), camera);
-        remote_players.draw(state, camera, CHARACTER_SCALE);
-        draw_world_entities();
+        DrawQueue queue;
+        remote_players.enqueue(state, camera, CHARACTER_SCALE, queue);
+        enqueue_world_entities(queue);
 
         const int own_x = state.player_x() - camera.x();
         const int own_y = state.player_y() - camera.y();
-        character.draw(renderer, own_x, own_y, CHARACTER_SCALE);
-        own_name.draw(own_x, AnimatedCharacter::top_of(own_y, CHARACTER_SCALE));
+        queue.add(own_y, [this, own_x, own_y]() {
+            character.draw(renderer, own_x, own_y, CHARACTER_SCALE);
+            own_name.draw(own_x, AnimatedCharacter::top_of(own_y, CHARACTER_SCALE));
+        });
+        queue.draw_all();
 
         hud.draw(state.status(), state.inventory());
 
@@ -316,18 +320,22 @@ void Game::open_inventory() {
     inventory_window.open();
 }
 
-void Game::draw_world_entities() {
+void Game::enqueue_world_entities(DrawQueue& queue) {
     for (const auto& entry: state.all_entities()) {
         const AllEntityInfo& entity = entry.second;
         const int screen_x = GameState::to_pixels(entity.x_position + 0.5f) - camera.x();
         const int screen_y = GameState::to_pixels(entity.y_position + 0.5f) - camera.y();
-        if (entity.kind == EntityKind::ENEMY) {
-            enemy_sprites.draw(renderer, entity.sub_type, entity.state, entity.direction, screen_x,
-                               screen_y);
-        } else {
-            const bool moving = entity.state == EntityState::WALKING;
-            entity_sprites.draw(renderer, entity.kind, entity.sub_type, entity.direction, moving,
-                                screen_x, screen_y);
-        }
+        queue.add(screen_y, [this, &entity, screen_x, screen_y]() {
+            draw_entity(entity, screen_x, screen_y);
+        });
     }
+}
+
+void Game::draw_entity(const AllEntityInfo& entity, int x, int y) {
+    if (entity.kind == EntityKind::ENEMY) {
+        enemy_sprites.draw(renderer, entity.sub_type, entity.state, entity.direction, x, y);
+        return;
+    }
+    const bool moving = entity.state == EntityState::WALKING;
+    entity_sprites.draw(renderer, entity.kind, entity.sub_type, entity.direction, moving, x, y);
 }

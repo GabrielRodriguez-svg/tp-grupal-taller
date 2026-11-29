@@ -11,6 +11,7 @@
 #include "game/camera.h"
 #include "game/chat_box.h"
 #include "game/day_end_overlay.h"
+#include "game/draw_queue.h"
 #include "game/dynamic_tile_renderer.h"
 #include "game/enemy_sprites.h"
 #include "game/entity_sprites.h"
@@ -75,7 +76,8 @@ private:
     void sync_day_end();
     void toggle_fullscreen();
     void open_inventory();
-    void draw_world_entities();
+    void enqueue_world_entities(DrawQueue& queue);
+    void draw_entity(const AllEntityInfo& entity, int x, int y);
 
 public:
     Game(const CharacterRenderer& character_renderer, const Appearance& appearance,
