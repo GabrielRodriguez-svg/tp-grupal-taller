@@ -31,6 +31,10 @@ constexpr std::chrono::nanoseconds TICK_PERIOD{
                                             // mil millones ns = 1 segundo
 
 
+constexpr uint32_t ticks_from_seconds(double seconds) {
+    return static_cast<uint32_t>(seconds * TICKS_PER_SECOND);
+}
+
 constexpr std::string_view DEFAULT_GAME_SPEED = "medium";
 constexpr uint16_t DEFAULT_DAY_SECONDS = 840;  // medium
 constexpr uint8_t DEFAULT_SIZE_PER_GAME = 4;
@@ -128,12 +132,26 @@ constexpr float PLAYER_OFFSET_Y = 0.6f;
 constexpr float PLAYER_WIDTH = 0.4f;
 constexpr float PLAYER_HEIGHT = 0.3f;
 
+/* NPC HITBOX */
+
+/* misma que player, pero se puede modificar */
+constexpr float NPC_OFFSET_X = 0.3f;
+constexpr float NPC_OFFSET_Y = 0.6f;
+constexpr float NPC_WIDTH = 0.4f;
+constexpr float NPC_HEIGHT = 0.3f;
+
 /* ENEMIES HITBOX */
 
 constexpr float SKULL_OFFSET_X = 0.25f;
 constexpr float SKULL_OFFSET_Y = 0.25f;
 constexpr float SKULL_WIDTH = 0.50f;
 constexpr float SKULL_HEIGHT = 0.50f;
+
+/* común a todos los enemigos de melee (orco, vampiro (f/m), esqueleto)*/
+constexpr float GROUND_ENEMY_WIDTH = 0.6f;
+constexpr float GROUND_ENEMY_HEIGHT = 0.5f;
+constexpr float GROUND_ENEMY_OFFSET_X = 0.2f;
+constexpr float GROUND_ENEMY_OFFSET_Y = 0.5f;
 
 
 /* TIME STATES */
@@ -159,8 +177,43 @@ constexpr uint32_t PLAYER_DEAD_DURATION = TICKS_PER_SECOND;  // 1 segundo
 
 /* ENEMIES */
 
-constexpr uint32_t SKULL_ATTACK_COOLDOWN = TICKS_PER_SECOND * 5 / 100;
-constexpr uint32_t SKULL_STOP_DISTANCE = 1;  // distancia de 1 tile; se puede modificar
+/* CALAVERA */
+constexpr uint32_t SKULL_ATTACK_DURATION = ticks_from_seconds(0.5);
+constexpr uint32_t SKULL_ATTACK_COOLDOWN = ticks_from_seconds(2.0);
+constexpr float SKULL_STOP_DISTANCE = 2.5f;
+constexpr float SKULL_ATTACK_RANGE = 4.0f;
+constexpr float SKULL_BASE_SPEED = 1.5f;
+constexpr float FLAME_BASE_SPEED = 5.0f;
+constexpr float FLAME_GREEN_SPEED_FACTOR = 0.5f;
+
+/* ESQUELETO */
+constexpr float SKELETON_SPEED = 1.5f;
+constexpr float SKELETON_STOP_DISTANCE = 0.8f;
+constexpr float SKELETON_ATTACK_RANGE = 1.0f;
+constexpr uint32_t SKELETON_ATTACK_DURATION = ticks_from_seconds(0.4);
+constexpr uint32_t SKELETON_ATTACK_COOLDOWN = ticks_from_seconds(1.0);
+constexpr uint32_t SKELETON_REVIVE_DELAY = ticks_from_seconds(10.0);
+
+/* ORCO */
+constexpr float ORC_SPEED = 1.8f;
+constexpr float ORC_STOP_DISTANCE = 0.8f;
+constexpr float ORC_ATTACK_RANGE = 1.0f;
+constexpr uint32_t ORC_ATTACK_DURATION = ticks_from_seconds(0.4);
+constexpr uint32_t ORC_ATTACK_COOLDOWN = ticks_from_seconds(1.2);
+constexpr float ORC_SILVER_DROP_CHANCE = 0.20f;
+constexpr uint8_t ORC_GROUP_MIN = 3;
+constexpr uint8_t ORC_GROUP_MAX = 6;
+
+/* VAMPIRO */
+constexpr float VAMPIRE_FEMALE_SPEED = 2.2f;  // la vampira es más rápida
+constexpr float VAMPIRE_MALE_SPEED = 1.8f;    // el daño mayor sale del .toml
+constexpr float VAMPIRE_STOP_DISTANCE = 0.8f;
+constexpr float VAMPIRE_ATTACK_RANGE = 1.0f;
+constexpr uint32_t VAMPIRE_ATTACK_DURATION = ticks_from_seconds(0.4);
+constexpr uint32_t VAMPIRE_ATTACK_COOLDOWN = ticks_from_seconds(0.8);
+constexpr float VAMPIRE_FRENZY_FACTOR = 2.0f;  // duplica su habilidad (velocidad o daño)
+constexpr uint32_t VAMPIRE_REVIVE_DELAY = ticks_from_seconds(5.0);
+
 
 constexpr uint32_t SPIKES_TRAP_ACTIVE_TIME = 1 * TICKS_PER_SECOND; /* medido en segundos por tick */
 constexpr uint32_t SPIKES_TRAP_INACTIVE_TIME = 3 * TICKS_PER_SECOND; /* medido en segundos */

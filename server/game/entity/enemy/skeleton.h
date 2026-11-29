@@ -4,19 +4,14 @@
 #include <cstdint>
 #include <utility>
 
+#include "common/entity/enemy_type.h"
 #include "server/game/entity/enemy/enemy.h"
+#include "server/game/entity/entity.h"
+#include "server/game/entity/player/movement.h"
 
-class Skeleton: public Enemy {
+class Skeleton {
 private:
-    float speed;
-
 public:
-    Skeleton(ZoneLocation&& location, EntityID id, Position&& position, Direction direction,
-             EntityState state, EnemyConfig config, float speed):
-            Enemy(std::move(location), id, std::move(position), direction, state, config),
-            speed(speed) {}
-
-    void take_damage(uint16_t amount) override;
 };
 
 #endif  // SKELETON_H__
