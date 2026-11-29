@@ -18,6 +18,7 @@
 #include "game/entity_sprites.h"
 #include "game/frame_limiter.h"
 #include "game/game_state.h"
+#include "game/gift_offer_window.h"
 #include "game/inventory_window.h"
 #include "game/movement_input.h"
 #include "game/projectile_sprites.h"
@@ -56,6 +57,7 @@ private:
     ChatBox chat;
     SettingsMenu menu;
     InventoryWindow inventory_window;
+    GiftOfferWindow gift_window;
     DayEndOverlay day_end;
     MovementInput movement;
     FrameLimiter frame_limiter;
@@ -65,11 +67,14 @@ private:
 
     bool running;
 
+    static std::string describe_action_result(ActionResult status);
+    static std::string describe_gift_result(GiftResult result);
     void handle_events();
     void handle_game_event(const SDL_Event& event);
     void handle_menu_action(SettingsMenu::Action action);
     void handle_chat_event(const SDL_Event& event);
     void handle_inventory_event(const SDL_Event& event);
+    void handle_gift_event(const SDL_Event& event);
     void open_chat();
     void open_menu();
     void on_direction_changed();
@@ -77,7 +82,6 @@ private:
     void update();
     void draw();
     void select_slot_from_key(SDL_Keycode key);
-    static std::string describe_action_result(ActionResult status);
     void on_mouse_click(const SDL_MouseButtonEvent& click);
     void sync_day_end();
     void toggle_fullscreen();
@@ -85,6 +89,8 @@ private:
     void enqueue_world_entities(DrawQueue& queue);
     void draw_entity(const AllEntityInfo& entity, int x, int y);
     static bool lies_on_floor(EntityKind kind);
+    void give_gift_to(EntityID receiver);
+    void sync_gift_offer();
 
 public:
     Game(const CharacterRenderer& character_renderer, const Appearance& appearance,

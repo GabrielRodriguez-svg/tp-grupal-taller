@@ -9,6 +9,7 @@
 
 namespace {
 static constexpr int FLOOR_LEVEL = std::numeric_limits<int>::min();
+static constexpr uint8_t ITEM_TYPE_TOOL = 1;
 
 constexpr const char* NAME_FONT_PATH = ASSETS_DIR "/fonts/PixelifySans-Bold.ttf";
 constexpr int NAME_FONT_SIZE = 18;
@@ -38,6 +39,7 @@ Game::Game(const CharacterRenderer& character_renderer, const Appearance& appear
         chat(renderer),
         menu(renderer, audio),
         inventory_window(renderer),
+        gift_window(renderer, audio),
         day_end(renderer, audio),
         movement(),
         frame_limiter(),
@@ -61,6 +63,44 @@ void Game::run() {
 
 // private methods
 
+std::string Game::describe_action_result(ActionResult status) {
+    switch (status) {
+        case ActionResult::INVALID_SLOT:
+            return "Ese slot no es válido.";
+        case ActionResult::INVALID_TARGET:
+            return "No podés hacer eso ahí.";
+        case ActionResult::TOO_FAR:
+            return "Está demasiado lejos.";
+        case ActionResult::NOT_ENOUGHT_ENERGY:
+            return "No tenés energía suficiente.";
+        case ActionResult::INVENTORY_FULL:
+            return "Tenés el inventario lleno.";
+        case ActionResult::NOT_ENOUGHT_COINS:
+            return "No tenés monedas suficientes.";
+        case ActionResult::NOT_ALLOWED_HERE:
+            return "No se puede hacer eso en este lugar.";
+        case ActionResult::NOT_READY:
+            return "Todavía no está listo.";
+        case ActionResult::NO_TARGET:
+            return "No hay nada para hacer ahí.";
+        case ActionResult::UNCONSCIOUS:
+            return "Estás inconsciente.";
+    }
+    return "";
+}
+
+std::string Game::describe_gift_result(GiftResult result) {
+    switch (result) {
+        case GiftResult::ACCEPTED:
+            return "Tu regalo fue aceptado.";
+        case GiftResult::REFUSED:
+            return "Tu regalo fue rechazado.";
+        case GiftResult::EXPIRED:
+            return "Tu regalo expiró sin respuesta.";
+    }
+    return "";
+}
+
 void Game::handle_events() {
     SDL_Event event;
     while (SDL_PollEvent(&event)) {
@@ -73,6 +113,9 @@ void Game::handle_events() {
             if (day_end.handle_event(event)) {
                 connection.send_request(DayOkDTO{});
             }
+        } else if (gift_window.is_open()) {
+            handle_gift_event(event);
+            continue;
         } else if (inventory_window.is_open()) {
             handle_inventory_event(event);
         } else if (menu.is_open()) {
@@ -146,6 +189,16 @@ void Game::handle_inventory_event(const SDL_Event& event) {
     }
 }
 
+void Game::handle_gift_event(const SDL_Event& event) {
+    const std::optional<AnswerGiftDTO> answer = gift_window.handle_event(event);
+    if (!answer) {
+        return;
+    }
+    connection.send_request(AnswerGiftDTO(answer->gift_id, answer->answer));
+    state.discard_pending_gift();
+    gift_window.close();
+}
+
 void Game::open_chat() {
     chat.open();
     if (movement.release_all()) {
@@ -172,6 +225,8 @@ void Game::receive_messages() {
             chat.add(*chat_message);
         } else if (const auto* result = std::get_if<ActionResultDTO>(&message->message)) {
             chat.add_system(describe_action_result(result->status));
+        } else if (const auto* gift_result = std::get_if<GiftResultDTO>(&message->message)) {
+            chat.add_system(describe_gift_result(gift_result->result));
         }
         state.apply(*message);
     }
@@ -182,6 +237,7 @@ void Game::receive_messages() {
 }
 
 void Game::update() {
+    sync_gift_offer();
     const auto& zone = state.zone();
     if (!zone) {
         return;
@@ -238,6 +294,9 @@ void Game::draw() {
         menu.draw();
     }
 
+    if (gift_window.is_open()) {
+        gift_window.draw();
+    }
 
     if (day_end.is_open()) {
         day_end.draw();
@@ -254,32 +313,6 @@ void Game::select_slot_from_key(SDL_Keycode key) {
     }
 }
 
-std::string Game::describe_action_result(ActionResult status) {
-    switch (status) {
-        case ActionResult::INVALID_SLOT:
-            return "Ese slot no es válido.";
-        case ActionResult::INVALID_TARGET:
-            return "No podés hacer eso ahí.";
-        case ActionResult::TOO_FAR:
-            return "Está demasiado lejos.";
-        case ActionResult::NOT_ENOUGHT_ENERGY:
-            return "No tenés energía suficiente.";
-        case ActionResult::INVENTORY_FULL:
-            return "Tenés el inventario lleno.";
-        case ActionResult::NOT_ENOUGHT_COINS:
-            return "No tenés monedas suficientes.";
-        case ActionResult::NOT_ALLOWED_HERE:
-            return "No se puede hacer eso en este lugar.";
-        case ActionResult::NOT_READY:
-            return "Todavía no está listo.";
-        case ActionResult::NO_TARGET:
-            return "No hay nada para hacer ahí.";
-        case ActionResult::UNCONSCIOUS:
-            return "Estás inconsciente.";
-    }
-    return "";
-}
-
 void Game::on_mouse_click(const SDL_MouseButtonEvent& click) {
     const int world_x = click.x + camera.x();
     const int world_y = click.y + camera.y();
@@ -290,7 +323,9 @@ void Game::on_mouse_click(const SDL_MouseButtonEvent& click) {
         const auto slot = static_cast<ClientOp::SlotIDX>(state.inventory().selected_slot());
         connection.send_request(UseItemDTO(slot, tile_x, tile_y));
     } else if (click.button == SDL_BUTTON_RIGHT) {
-        if (const auto entity = state.entity_at(world_x, world_y)) {
+        if (const auto player = state.player_at(world_x, world_y)) {
+            give_gift_to(*player);
+        } else if (const auto entity = state.entity_at(world_x, world_y)) {
             connection.send_request(InteractEntityDTO(*entity));
         } else {
             connection.send_request(InteractTileDTO(tile_x, tile_y));
@@ -365,4 +400,32 @@ void Game::draw_entity(const AllEntityInfo& entity, int x, int y) {
 
 bool Game::lies_on_floor(EntityKind kind) {
     return kind == EntityKind::TRAP || kind == EntityKind::DROPPED_ITEM;
+}
+
+void Game::give_gift_to(EntityID receiver) {
+    const int selected = state.inventory().selected_slot();
+    const SlotInfo& slot = state.inventory().slot(selected);
+
+    if (slot.amount == 0) {
+        chat.add_system("Seleccioná un ítem de tu inventario para regalar.");
+        return;
+    }
+    if (slot.info.item_type == ITEM_TYPE_TOOL) {
+        chat.add_system("Las herramientas no se pueden regalar.");
+        return;
+    }
+    connection.send_request(GiveGiftDTO(static_cast<ClientOp::SlotIDX>(selected), 1, receiver));
+}
+
+void Game::sync_gift_offer() {
+    const GiftOfferDTO* offer = state.pending_gift();
+    if (offer == nullptr) {
+        if (gift_window.is_open()) {
+            gift_window.close();
+        }
+        return;
+    }
+    if (!gift_window.is_open() || gift_window.gift_id() != offer->gift_id) {
+        gift_window.open(*offer);
+    }
 }

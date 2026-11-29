@@ -1,5 +1,6 @@
 #include "game/game_state.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <variant>
@@ -58,6 +59,25 @@ std::optional<EntityID> GameState::entity_at(int pixel_x, int pixel_y) const {
 
         const int dx = to_pixels(entity.x_position + 0.5f) - pixel_x;
         const int dy = to_pixels(entity.y_position + 0.5f) - pixel_y;
+        const int distance = dx * dx + dy * dy;
+        if (distance <= nearest_distance) {
+            nearest = entity.entity;
+            nearest_distance = distance;
+        }
+    }
+    return nearest;
+}
+
+std::optional<EntityID> GameState::player_at(int pixel_x, int pixel_y) const {
+    std::optional<EntityID> nearest;
+    int nearest_distance = PICK_RADIUS * PICK_RADIUS;
+    for (const auto& entry: entities) {
+        const AllEntityInfo& entity = entry.second;
+        if (entity.kind != EntityKind::PLAYER || entity.entity == own_id) {
+            continue;
+        }
+        const int dx = to_pixels(entity.x_position) - pixel_x;
+        const int dy = to_pixels(entity.y_position) - pixel_y;
         const int distance = dx * dx + dy * dy;
         if (distance <= nearest_distance) {
             nearest = entity.entity;
@@ -165,6 +185,16 @@ void GameState::handle(const TilesChangedDTO& msg) {
     }
 }
 
+void GameState::handle(const GiftOfferDTO& offer) { pending_gifts.push_back(offer); }
+
+void GameState::handle(const GiftResultDTO& result) {
+    pending_gifts.erase(std::remove_if(pending_gifts.begin(), pending_gifts.end(),
+                                       [&result](const GiftOfferDTO& offer) {
+                                           return offer.gift_id == result.gift_id;
+                                       }),
+                        pending_gifts.end());
+}
+
 void GameState::set_clock(uint16_t day, uint16_t minutes) {
     player_status.day = day;
     player_status.minutes = minutes;
@@ -204,5 +234,18 @@ void GameState::store_tile(const TileRuntimeInfo& tile) {
         runtime_tiles.erase(position);
     } else {
         runtime_tiles[position] = tile;
+    }
+}
+
+const GiftOfferDTO* GameState::pending_gift() const {
+    if (pending_gifts.empty()) {
+        return nullptr;
+    }
+    return &pending_gifts.front();
+}
+
+void GameState::discard_pending_gift() {
+    if (!pending_gifts.empty()) {
+        pending_gifts.pop_front();
     }
 }

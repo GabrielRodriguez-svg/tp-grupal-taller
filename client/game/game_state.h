@@ -2,6 +2,7 @@
 #define CLIENT_GAME_STATE_H_
 
 #include <cstdint>
+#include <deque>
 #include <map>
 #include <optional>
 #include <string>
@@ -9,6 +10,8 @@
 #include <utility>
 
 #include "common/map/tile_info.h"
+#include "common/protocol/game/server_to_client/gift_offer.h"
+#include "common/protocol/game/server_to_client/gift_result.h"
 #include "common/protocol/game/server_to_client/server_msg.h"
 #include "game/inventory.h"
 #include "game/player_status.h"
@@ -37,6 +40,7 @@ private:
     std::optional<DayEndedReason> day_end_reason;
     DayOkProgressDTO day_progress{0, 0};
     std::map<std::pair<uint16_t, uint16_t>, TileRuntimeInfo> runtime_tiles;
+    std::deque<GiftOfferDTO> pending_gifts;
 
     // Mensajes que el cliente todavía no usa: se ignoran hasta que haya algo que mostrar.
     template <typename T>
@@ -55,6 +59,8 @@ private:
     void handle(const DayEndedDTO& ended);
     void handle(const DayOkProgressDTO& progress);
     void handle(const TilesChangedDTO& msg);
+    void handle(const GiftOfferDTO& offer);
+    void handle(const GiftResultDTO& result);
     void set_clock(uint16_t day, uint16_t minutes);
     void set_stats(uint16_t health, uint16_t max_health, uint16_t energy, uint16_t max_energy,
                    uint32_t coins);
@@ -72,6 +78,7 @@ public:
     const std::optional<ZoneRenderer>& zone() const;
     const std::unordered_map<EntityID, AllEntityInfo>& all_entities() const;
     std::optional<EntityID> entity_at(int pixel_x, int pixel_y) const;
+    std::optional<EntityID> player_at(int pixel_x, int pixel_y) const;
     std::optional<EntityID> player_id() const;
     int player_x() const;
     int player_y() const;
@@ -82,6 +89,8 @@ public:
     const std::optional<DayEndedReason>& day_ended() const;
     const DayOkProgressDTO& day_ok_progress() const;
     const std::map<std::pair<uint16_t, uint16_t>, TileRuntimeInfo>& dynamic_tiles() const;
+    const GiftOfferDTO* pending_gift() const;
+    void discard_pending_gift();
 };
 
 #endif  // CLIENT_GAME_STATE_H_
