@@ -1,6 +1,5 @@
 #include "game/game.h"
 
-#include <iostream>
 #include <variant>
 
 #include "game/dynamic_tile_renderer.h"
@@ -269,14 +268,20 @@ std::string Game::describe_action_result(ActionResult status) {
 }
 
 void Game::on_mouse_click(const SDL_MouseButtonEvent& click) {
-    const uint16_t tile_x = (click.x + camera.x()) / ZoneRenderer::TILE_SIZE;
-    const uint16_t tile_y = (click.y + camera.y()) / ZoneRenderer::TILE_SIZE;
+    const int world_x = click.x + camera.x();
+    const int world_y = click.y + camera.y();
+    const uint16_t tile_x = world_x / ZoneRenderer::TILE_SIZE;
+    const uint16_t tile_y = world_y / ZoneRenderer::TILE_SIZE;
 
     if (click.button == SDL_BUTTON_LEFT) {
         const auto slot = static_cast<ClientOp::SlotIDX>(state.inventory().selected_slot());
         connection.send_request(UseItemDTO(slot, tile_x, tile_y));
     } else if (click.button == SDL_BUTTON_RIGHT) {
-        connection.send_request(InteractTileDTO(tile_x, tile_y));
+        if (const auto entity = state.entity_at(world_x, world_y)) {
+            connection.send_request(InteractEntityDTO(*entity));
+        } else {
+            connection.send_request(InteractTileDTO(tile_x, tile_y));
+        }
     }
 }
 

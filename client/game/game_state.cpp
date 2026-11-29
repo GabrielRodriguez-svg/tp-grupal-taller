@@ -45,6 +45,28 @@ const std::unordered_map<EntityID, AllEntityInfo>& GameState::all_entities() con
     return entities;
 }
 
+std::optional<EntityID> GameState::entity_at(int pixel_x, int pixel_y) const {
+    std::optional<EntityID> nearest;
+    int nearest_distance = PICK_RADIUS * PICK_RADIUS;
+
+    for (const auto& entry: entities) {
+        const AllEntityInfo& entity = entry.second;
+
+        if (entity.kind != EntityKind::NPC && entity.kind != EntityKind::ANIMAL) {
+            continue;
+        }
+
+        const int dx = to_pixels(entity.x_position + 0.5f) - pixel_x;
+        const int dy = to_pixels(entity.y_position + 0.5f) - pixel_y;
+        const int distance = dx * dx + dy * dy;
+        if (distance <= nearest_distance) {
+            nearest = entity.entity;
+            nearest_distance = distance;
+        }
+    }
+    return nearest;
+}
+
 std::optional<EntityID> GameState::player_id() const { return own_id; }
 
 int GameState::player_x() const {

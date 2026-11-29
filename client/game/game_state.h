@@ -22,6 +22,7 @@
 class GameState {
 private:
     static constexpr int BODY_HALF_SIZE = ZoneRenderer::TILE_SIZE / 6;
+    static constexpr int PICK_RADIUS = ZoneRenderer::TILE_SIZE * 3 / 4;
 
     std::optional<ZoneRenderer> current_zone;
     std::unordered_map<EntityID, AllEntityInfo> entities;
@@ -70,6 +71,7 @@ public:
     void move_player(int dx, int dy);
     const std::optional<ZoneRenderer>& zone() const;
     const std::unordered_map<EntityID, AllEntityInfo>& all_entities() const;
+    std::optional<EntityID> entity_at(int pixel_x, int pixel_y) const;
     std::optional<EntityID> player_id() const;
     int player_x() const;
     int player_y() const;
