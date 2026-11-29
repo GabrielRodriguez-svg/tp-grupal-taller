@@ -32,7 +32,7 @@ bool isFullyTransparent(const QPixmap& pixmap) {
 }
 }  // namespace
 
-MapScene::MapScene(int subZoneId, QObject* parent):
+MapScene::MapScene(SubZone& subZone, QObject* parent):
         QGraphicsScene(parent),
         m_currentLayer(0),
         m_brushMode(BrushMode::None),
@@ -41,7 +41,7 @@ MapScene::MapScene(int subZoneId, QObject* parent):
         m_placementPreviewOutline(nullptr),
         m_hasMousePosition(false),
         m_areaSelectionTool(new AreaSelectionTool(this)),
-        m_subZone(std::make_unique<SubZone>(subZoneId, EditorConfig::MAP_SIZE)) {
+        m_subZone(&subZone) {
     resetTileItems();
 
     connect(m_areaSelectionTool, &AreaSelectionTool::areaSelected, this, &MapScene::areaSelected);
@@ -460,9 +460,9 @@ bool MapScene::loadSubZoneJson(const QJsonObject& subZoneObject, int width, int 
         return false;
     }
 
-    // Everything is read into a new subzone first, so this scene is only changed if the whole
-    // subzone is valid
-    auto loadedSubZone = std::make_unique<SubZone>(m_subZone->id(), EditorConfig::MAP_SIZE);
+    // Everything is read into a new subzone first, so the current one is only changed if the
+    // whole subzone is valid
+    SubZone loadedSubZone(m_subZone->id(), EditorConfig::MAP_SIZE);
     QVector<bool> foundLayers(EditorConfig::LAYER_COUNT, false);
 
     for (const QJsonValue& layerValue: layersArray) {
@@ -525,7 +525,7 @@ bool MapScene::loadSubZoneJson(const QJsonObject& subZoneObject, int width, int 
                     continue;
                 }
 
-                loadedSubZone->paintTile(layerIndex, QPoint(x, y), *tileRef);
+                loadedSubZone.paintTile(layerIndex, QPoint(x, y), *tileRef);
             }
         }
         foundLayers[layerIndex] = true;
@@ -563,14 +563,14 @@ bool MapScene::loadSubZoneJson(const QJsonObject& subZoneObject, int width, int 
         if (tilesetId.isEmpty() || prefabId.isEmpty() || prefab.id.isEmpty() || originX < 0 ||
             originY < 0 || originX + prefab.widthTiles > width ||
             originY + prefab.heightTiles > height ||
-            !loadedSubZone->restorePrefabPlacement(layer, area, tilesetId, prefabId)) {
+            !loadedSubZone.restorePrefabPlacement(layer, area, tilesetId, prefabId)) {
             errorMessage = "A prefab placement has an invalid ID, layer, or position.";
             return false;
         }
     }
 
-    // The whole subzone is valid: replace the current one and draw it
-    m_subZone = std::move(loadedSubZone);
+    // The whole subzone is valid: replace the current contents and draw them
+    *m_subZone = std::move(loadedSubZone);
     resetTileItems();
 
     const QSize size = m_subZone->size();

@@ -11,6 +11,7 @@
 #include <QSaveFile>
 #include <QSet>
 #include <optional>
+#include <utility>
 
 #include "core/editor_config.h"
 #include "core/tile_ref.h"
@@ -197,6 +198,7 @@ bool MapSerializer::loadMap(const QString& mapFilePath,
     const QHash<QString, QPixmap> tileImages = buildTileImageLookup(assetCatalog);
     const QHash<QString, PrefabDefinition> prefabs = buildPrefabLookup(assetCatalog);
 
+    MapDocument document;
     QVector<LoadedZoneData> loadedZones;
     QSet<int> seenZoneTypes;
     int unresolvedTileCount = 0;
@@ -279,7 +281,9 @@ bool MapSerializer::loadMap(const QString& mapFilePath,
                 return false;
             }
 
-            MapScene* scene = new MapScene(subZoneId, sceneParent);
+            // Ids have to be consecutive from 1, so the new subzone gets this same id
+            SubZone& subZone = document.zone(*zoneType).addSubZone(EditorConfig::MAP_SIZE);
+            MapScene* scene = new MapScene(subZone, sceneParent);
             LoadedSubZoneData subZoneData;
             subZoneData.id = subZoneId;
             subZoneData.scene = scene;
@@ -303,7 +307,8 @@ bool MapSerializer::loadMap(const QString& mapFilePath,
     //     return false;
     // }
 
-    outData.mapName = mapObject.value("name").toString("Mapa sin nombre");
+    document.setName(mapObject.value("name").toString("Mapa sin nombre"));
+    outData.document = std::move(document);
     outData.mapDirectory = mapDirectory.absolutePath();
     outData.zones = loadedZones;
     outData.unresolvedTileCount = unresolvedTileCount;

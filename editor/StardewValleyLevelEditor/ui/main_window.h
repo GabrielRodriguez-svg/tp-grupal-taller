@@ -2,6 +2,7 @@
 #define MAIN_WINDOW_H
 
 #include <QEasingCurve>
+#include <QHash>
 #include <QMainWindow>
 #include <QPoint>
 #include <QPropertyAnimation>
@@ -12,6 +13,7 @@
 #include "catalog/asset_catalog.h"
 #include "core/zone_type.h"
 #include "io/map_serializer.h"
+#include "model/map_document.h"
 
 QT_BEGIN_NAMESPACE
 class MapScene;
@@ -76,6 +78,12 @@ private:
 
     void createSubZone(int zoneIndex, bool activate = true);
     void selectSubZone(int zoneIndex, int subZoneId);
+    // Connects a new scene to the asset browser and the trigger manager and keeps it by id
+    void attachScene(int zoneIndex, int subZoneId, MapScene* scene);
+    Zone& documentZone(int zoneIndex);
+    const Zone& documentZone(int zoneIndex) const;
+    MapScene* sceneFor(int zoneIndex,
+                       int subZoneId) const;  // nullptr if there is no subzone doesn't exist
 
     void populateSubZoneButtons(int zoneIndex);
     void showSubZoneDrawer(int zoneIndex);
@@ -96,16 +104,17 @@ private:
     TriggerManager* m_triggerManager;
     AssetCatalog::CategoryMap m_assetCatalog;
 
-    struct SubZone {
-        int id;
-        MapScene* scene;
-    };
-    struct Zone {
+    // The map being edited. The scenes in m_zones draw its subzones
+    MapDocument m_document;
+
+    // What the window keeps for each zone: its button and the scene that draws each subzone.
+    // The subzones themselves (and their order) come from m_document.
+    struct ZoneView {
         ZoneType type;
         QPushButton* button;
-        QVector<SubZone> subZones;
+        QHash<int, MapScene*> scenes;  // Subzone id -> scene
     };
-    QVector<Zone> m_zones;
+    QVector<ZoneView> m_zones;
     int m_activeZoneIndex;
 
     int m_activeSubZoneId;
@@ -113,7 +122,6 @@ private:
     bool m_isSubZoneDrawerOpen;
     QPropertyAnimation* m_subZoneDrawerAnimation;
     QTimer* m_subZoneDrawerCloseTimer;
-    QString m_mapName;
     QString m_lastMapSaveDirectory;
 
     // Asset-browser state

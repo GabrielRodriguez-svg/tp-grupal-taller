@@ -19,7 +19,10 @@
 #include <QVBoxLayout>
 #include <QWheelEvent>
 #include <algorithm>
+#include <memory>
 #include <optional>
+#include <utility>
+#include <vector>
 
 #include "core/editor_config.h"
 #include "scene/asset_browser_scene.h"
@@ -41,7 +44,6 @@ MainWindow::MainWindow(const QString& mapName, bool createDefaultSubZones, QWidg
         m_isSubZoneDrawerOpen(false),
         m_subZoneDrawerAnimation(nullptr),
         m_subZoneDrawerCloseTimer(nullptr),
-        m_mapName(mapName.trimmed().isEmpty() ? QString("Nuevo mapa") : mapName.trimmed()),
         m_lastMapSaveDirectory(),
         m_isAssetBrowserOpen(false),
         m_currentAssetCategory(),
@@ -52,6 +54,7 @@ MainWindow::MainWindow(const QString& mapName, bool createDefaultSubZones, QWidg
         m_lastMapPanPosition() {
 
     ui->setupUi(this);
+    m_document.setName(mapName.trimmed().isEmpty() ? QString("Nuevo mapa") : mapName.trimmed());
 
     m_triggerManager = new TriggerManager(this);
 
@@ -274,7 +277,7 @@ void MainWindow::showEvent(QShowEvent* event) {
 }
 
 void MainWindow::updateWindowTitle() {
-    setWindowTitle(QString("Editor de Niveles - %1").arg(m_mapName));
+    setWindowTitle(QString("Editor de Niveles - %1").arg(m_document.name()));
 }
 
 void MainWindow::returnToMainMenu() {
@@ -315,18 +318,17 @@ void MainWindow::saveMap() {
     QVector<QVector<QPair<int, MapScene*>>> zoneSubZones;
     zoneTypes.reserve(m_zones.size());
     zoneSubZones.reserve(m_zones.size());
-    for (const Zone& zone: m_zones) {
-        zoneTypes.append(zone.type);
+    for (int zoneIndex = 0; zoneIndex < m_zones.size(); ++zoneIndex) {
+        zoneTypes.append(m_zones.at(zoneIndex).type);
         QVector<QPair<int, MapScene*>> subZones;
-        subZones.reserve(zone.subZones.size());
-        for (const SubZone& subZone: zone.subZones) {
-            subZones.append({subZone.id, subZone.scene});
+        for (const std::unique_ptr<SubZone>& subZone: documentZone(zoneIndex).subZones()) {
+            subZones.append({subZone->id(), sceneFor(zoneIndex, subZone->id())});
         }
         zoneSubZones.append(subZones);
     }
 
     QString errorMessage;
-    if (!MapSerializer::saveMap(outputDirectory, m_mapName, zoneTypes, zoneSubZones,
+    if (!MapSerializer::saveMap(outputDirectory, m_document.name(), zoneTypes, zoneSubZones,
                                 m_triggerManager, errorMessage)) {
         QMessageBox::critical(this, "Error",
                               QString("No se pudo guardar el mapa: %1").arg(errorMessage));
@@ -334,8 +336,9 @@ void MainWindow::saveMap() {
     }
 
     m_lastMapSaveDirectory = outputDirectory;
-    QMessageBox::information(this, "Éxito",
-                             QString("El mapa \"%1\" se guardó correctamente.").arg(m_mapName));
+    QMessageBox::information(
+            this, "Éxito",
+            QString("El mapa \"%1\" se guardó correctamente.").arg(m_document.name()));
 }
 
 bool MainWindow::loadMapFromFile(const QString& mapFilePath, QString& errorMessage) {
@@ -356,20 +359,15 @@ bool MainWindow::loadMapFromFile(const QString& mapFilePath, QString& errorMessa
             continue;
         }
 
-        Zone& zone = m_zones[zoneIndex];
         for (const LoadedSubZoneData& loadedSubZone: loadedZone.subZones) {
-            zone.subZones.append({loadedSubZone.id, loadedSubZone.scene});
-            connect(m_assetBrowserScene, &AssetBrowserScene::tileSelected, loadedSubZone.scene,
-                    &MapScene::setCurrentBrush);
-            connect(m_assetBrowserScene, &AssetBrowserScene::prefabSelected, loadedSubZone.scene,
-                    &MapScene::setCurrentPrefabBrush);
-            m_triggerManager->registerScene(loadedSubZone.scene);
+            attachScene(zoneIndex, loadedSubZone.id, loadedSubZone.scene);
         }
     }
 
+    m_document = std::move(loadedData.document);
+
     restoreTriggersFromLoadedMap(loadedData);
 
-    m_mapName = loadedData.mapName;
     m_lastMapSaveDirectory = loadedData.mapDirectory;
     updateWindowTitle();
     selectZone(0);
@@ -381,7 +379,7 @@ bool MainWindow::loadMapFromFile(const QString& mapFilePath, QString& errorMessa
         QMessageBox::warning(
                 this, "Mapa cargado parcialmente",
                 QString("El mapa \"%1\" se cargó, pero %2 tiles no pudieron resolverse.")
-                        .arg(m_mapName)
+                        .arg(m_document.name())
                         .arg(loadedData.unresolvedTileCount));
     }
 
@@ -411,15 +409,14 @@ void MainWindow::restoreTriggersFromLoadedMap(const LoadedMapData& loadedData) {
 
     auto findEndpoint = [this](ZoneType zoneType, int subZoneId, TriggerEndpoint& outEndpoint) {
         for (int zoneIndex = 0; zoneIndex < m_zones.size(); ++zoneIndex) {
-            const Zone& zone = m_zones.at(zoneIndex);
-            if (zone.type != zoneType) {
+            if (m_zones.at(zoneIndex).type != zoneType) {
                 continue;
             }
-            const int subIndex = subZoneId - 1;
-            if (subIndex < 0 || subIndex >= zone.subZones.size()) {
+            MapScene* scene = sceneFor(zoneIndex, subZoneId);
+            if (!scene) {
                 return false;
             }
-            outEndpoint = {zone.subZones.at(subIndex).scene, zoneIndex, zone.type, subZoneId,
+            outEndpoint = {scene, zoneIndex, zoneType, subZoneId,
                            subZoneLabel(zoneIndex, subZoneId)};
             return true;
         }
@@ -549,7 +546,7 @@ void MainWindow::selectZone(int index) {
         return;
     }
 
-    selectSubZone(index, m_zones[index].subZones.first().id);
+    selectSubZone(index, subZones.front()->id());
 }
 
 void MainWindow::createSubZone(int zoneIndex, bool activate) {
@@ -557,16 +554,9 @@ void MainWindow::createSubZone(int zoneIndex, bool activate) {
         return;
     }
 
-    Zone& zone = m_zones[zoneIndex];
-    int id = zone.subZones.isEmpty() ? 1 : zone.subZones.last().id + 1;
-    MapScene* scene = new MapScene(id, this);
-    connect(m_assetBrowserScene, &AssetBrowserScene::tileSelected, scene,
-            &MapScene::setCurrentBrush);
-    connect(m_assetBrowserScene, &AssetBrowserScene::prefabSelected, scene,
-            &MapScene::setCurrentPrefabBrush);
-    m_triggerManager->registerScene(scene);
-    zone.subZones.append({id, scene});
-
+    SubZone& subZone = documentZone(zoneIndex).addSubZone(EditorConfig::MAP_SIZE);
+    const int id = subZone.id();
+    attachScene(zoneIndex, id, new MapScene(subZone, this));
 
     if (m_subZoneDrawerZoneIndex == zoneIndex) {
         populateSubZoneButtons(zoneIndex);
@@ -576,21 +566,43 @@ void MainWindow::createSubZone(int zoneIndex, bool activate) {
     }
 }
 
+void MainWindow::attachScene(int zoneIndex, int subZoneId, MapScene* scene) {
+    connect(m_assetBrowserScene, &AssetBrowserScene::tileSelected, scene,
+            &MapScene::setCurrentBrush);
+    connect(m_assetBrowserScene, &AssetBrowserScene::prefabSelected, scene,
+            &MapScene::setCurrentPrefabBrush);
+    m_triggerManager->registerScene(scene);
+    m_zones[zoneIndex].scenes.insert(subZoneId, scene);
+}
+
+Zone& MainWindow::documentZone(int zoneIndex) {
+    return m_document.zone(m_zones.at(zoneIndex).type);
+}
+
+const Zone& MainWindow::documentZone(int zoneIndex) const {
+    return m_document.zone(m_zones.at(zoneIndex).type);
+}
+
+MapScene* MainWindow::sceneFor(int zoneIndex, int subZoneId) const {
+    if (zoneIndex < 0 || zoneIndex >= m_zones.size()) {
+        return nullptr;
+    }
+    return m_zones.at(zoneIndex).scenes.value(subZoneId, nullptr);
+}
+
 void MainWindow::selectSubZone(int zoneIndex, int subZoneId) {
     if (zoneIndex < 0 || zoneIndex >= m_zones.size()) {
         return;
     }
 
-    const Zone& zone = m_zones[zoneIndex];
-    int subZoneIndex = subZoneId - 1;
-    if (subZoneIndex < 0 || subZoneIndex >= zone.subZones.size()) {
+    MapScene* scene = sceneFor(zoneIndex, subZoneId);
+    if (!scene) {
         return;
     }
 
-    const SubZone& subZone = zone.subZones.at(subZoneIndex);
     m_activeZoneIndex = zoneIndex;
     m_activeSubZoneId = subZoneId;
-    m_mapScene = subZone.scene;
+    m_mapScene = scene;
     ui->mapView->setScene(m_mapScene);
     m_mapScene->setCurrentLayer(ui->layerComboBox->currentIndex());
 
@@ -618,7 +630,8 @@ void MainWindow::populateSubZoneButtons(int zoneIndex) {
         return;
     }
 
-    const Zone& zone = m_zones[zoneIndex];
+    const std::vector<std::unique_ptr<SubZone>>& subZones = documentZone(zoneIndex).subZones();
+    const int subZoneCount = static_cast<int>(subZones.size());
     QVBoxLayout* layout = qobject_cast<QVBoxLayout*>(ui->subZonesSelectionButtonsWidget->layout());
     while (QLayoutItem* item = layout->takeAt(0)) {
         delete item->widget();
@@ -626,29 +639,30 @@ void MainWindow::populateSubZoneButtons(int zoneIndex) {
     }
 
     int subZoneRowHeight = 64;
-    for (int i = zone.subZones.size() - 1; i >= 0; --i) {
-        const SubZone& subZone = zone.subZones.at(i);
+
+    for (int i = subZoneCount - 1; i >= 0; --i) {
+        const int subZoneId = subZones.at(i)->id();
         QWidget* row = new QWidget(ui->subZonesSelectionButtonsWidget);
         QHBoxLayout* rowLayout = new QHBoxLayout(row);
         rowLayout->setContentsMargins(0, 0, 0, 0);
         rowLayout->setSpacing(4);
 
         // SubZone select button
-        QPushButton* button = new QPushButton(QString("Subzona %1").arg(subZone.id), row);
+        QPushButton* button = new QPushButton(QString("Subzona %1").arg(subZoneId), row);
 
         button->setCheckable(true);
         button->setFixedHeight(subZoneRowHeight);
 
-        button->setProperty("subZoneId", subZone.id);
+        button->setProperty("subZoneId", subZoneId);
         button->setProperty("subZoneSelectButton", true);
         button->setProperty("class", "HomesteadButton");
 
         button->setStyleSheet("font-size: 10pt;");
 
-        button->setChecked(zoneIndex == m_activeZoneIndex && subZone.id == m_activeSubZoneId);
+        button->setChecked(zoneIndex == m_activeZoneIndex && subZoneId == m_activeSubZoneId);
         button->installEventFilter(this);
 
-        connect(button, &QPushButton::clicked, this, [this, zoneIndex, id = subZone.id]() {
+        connect(button, &QPushButton::clicked, this, [this, zoneIndex, id = subZoneId]() {
             if (!ensureTriggerPlacementInactive()) {
                 return;
             }
@@ -672,28 +686,28 @@ void MainWindow::populateSubZoneButtons(int zoneIndex) {
         // Trigger add button
         QPushButton* triggerButton = new QPushButton(row);
         triggerButton->setFixedSize(30, 30);
-        triggerButton->setProperty("subZoneId", subZone.id);
+        triggerButton->setProperty("subZoneId", subZoneId);
         triggerButton->setProperty("class", "EntryTriggerButton");
         triggerButton->setToolTip(QString("Crear trigger desde la subzona activa hacia %1")
-                                          .arg(subZoneLabel(zoneIndex, subZone.id)));
+                                          .arg(subZoneLabel(zoneIndex, subZoneId)));
         triggerButton->setAccessibleName(triggerButton->toolTip());
         triggerButton->installEventFilter(this);
 
         connect(triggerButton, &QPushButton::clicked, this,
-                [this, zoneIndex, id = subZone.id]() { startTriggerPlacement(zoneIndex, id); });
+                [this, zoneIndex, id = subZoneId]() { startTriggerPlacement(zoneIndex, id); });
         leftButtonsLayout->addWidget(triggerButton);
 
         // Modify dimmensions button
         QPushButton* dimensionsButton = new QPushButton(row);
         dimensionsButton->setFixedSize(30, 30);
-        dimensionsButton->setProperty("subZoneId", subZone.id);
+        dimensionsButton->setProperty("subZoneId", subZoneId);
         dimensionsButton->setProperty("class", "DimensionsButton");
         dimensionsButton->setToolTip(
-                QString("Modificar dimensiones de %1").arg(subZoneLabel(zoneIndex, subZone.id)));
+                QString("Modificar dimensiones de %1").arg(subZoneLabel(zoneIndex, subZoneId)));
         dimensionsButton->setAccessibleName(dimensionsButton->toolTip());
         dimensionsButton->installEventFilter(this);
         // connect(dimensionsButton, &QPushButton::clicked, this, [this, zoneIndex, id =
-        // subZone.id]() { showDimensionsDialog(zoneIndex, id); });
+        // subZoneId]() { showDimensionsDialog(zoneIndex, id); });
         leftButtonsLayout->addWidget(dimensionsButton);
 
         subZoneButtonsLayout->addLayout(leftButtonsLayout);
@@ -702,14 +716,14 @@ void MainWindow::populateSubZoneButtons(int zoneIndex) {
         QPushButton* deleteSubZoneButton = new QPushButton(row);
         deleteSubZoneButton->setFixedHeight(64);
         deleteSubZoneButton->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
-        deleteSubZoneButton->setProperty("subZoneId", subZone.id);
+        deleteSubZoneButton->setProperty("subZoneId", subZoneId);
         deleteSubZoneButton->setProperty("class", "DeleteButton");
         deleteSubZoneButton->setToolTip(
-                QString("Eliminar %1").arg(subZoneLabel(zoneIndex, subZone.id)));
+                QString("Eliminar %1").arg(subZoneLabel(zoneIndex, subZoneId)));
         deleteSubZoneButton->setAccessibleName(deleteSubZoneButton->toolTip());
         deleteSubZoneButton->installEventFilter(this);
         // connect(deleteSubZoneButton, &QPushButton::clicked, this, [this, zoneIndex, id =
-        // subZone.id]() { showDeleteSubZoneConfirmation(zoneIndex, id); });
+        // subZoneId]() { showDeleteSubZoneConfirmation(zoneIndex, id); });
         subZoneButtonsLayout->addWidget(deleteSubZoneButton);
 
         rowLayout->addLayout(subZoneButtonsLayout);
@@ -718,8 +732,8 @@ void MainWindow::populateSubZoneButtons(int zoneIndex) {
         layout->addWidget(row);
     }
 
-    int calculatedHeight = (zone.subZones.size() + 1) * subZoneRowHeight +
-                           zone.subZones.size() * layout->spacing() +
+    int calculatedHeight = (subZoneCount + 1) * subZoneRowHeight +
+                           subZoneCount * layout->spacing() +
                            ui->subZoneDrawerLayout->contentsMargins().top() +
                            ui->subZoneDrawerLayout->contentsMargins().bottom() +
                            ui->subZoneDrawerLayout->spacing();
@@ -752,21 +766,17 @@ void MainWindow::startTriggerPlacement(int targetZoneIndex, int targetSubZoneId)
         return;
     }
 
-    const Zone& sourceZone = m_zones.at(m_activeZoneIndex);
-    int sourceIndex = m_activeSubZoneId - 1;
-    const Zone& targetZone = m_zones.at(targetZoneIndex);
-    int targetIndex = targetSubZoneId - 1;
-    if (sourceIndex < 0 || sourceIndex >= sourceZone.subZones.size() || targetIndex < 0 ||
-        targetIndex >= targetZone.subZones.size()) {
+    MapScene* sourceScene = sceneFor(m_activeZoneIndex, m_activeSubZoneId);
+    MapScene* targetScene = sceneFor(targetZoneIndex, targetSubZoneId);
+    if (!sourceScene || !targetScene) {
         return;
     }
 
     hideSubZoneDrawer();
-    TriggerEndpoint source{m_mapScene, m_activeZoneIndex, sourceZone.type, m_activeSubZoneId,
-                           subZoneLabel(m_activeZoneIndex, m_activeSubZoneId)};
-    TriggerEndpoint target{targetZone.subZones.at(targetIndex).scene, targetZoneIndex,
-                           targetZone.type, targetSubZoneId,
-                           subZoneLabel(targetZoneIndex, targetSubZoneId)};
+    TriggerEndpoint source{sourceScene, m_activeZoneIndex, m_zones.at(m_activeZoneIndex).type,
+                           m_activeSubZoneId, subZoneLabel(m_activeZoneIndex, m_activeSubZoneId)};
+    TriggerEndpoint target{targetScene, targetZoneIndex, m_zones.at(targetZoneIndex).type,
+                           targetSubZoneId, subZoneLabel(targetZoneIndex, targetSubZoneId)};
 
     m_triggerManager->startPlacement(source, target);
 }

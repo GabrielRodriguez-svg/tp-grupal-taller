@@ -7,6 +7,7 @@
 
 #include "catalog/asset_catalog.h"
 #include "core/zone_type.h"
+#include "model/map_document.h"
 
 class MapScene;
 class QObject;
@@ -25,7 +26,7 @@ struct LoadedZoneData {
 };
 
 struct LoadedMapData {
-    QString mapName;
+    MapDocument document;  // The scenes in `zones` draw the subzones of this document
     QString mapDirectory;
     QVector<LoadedZoneData> zones;
     int unresolvedTileCount = 0;

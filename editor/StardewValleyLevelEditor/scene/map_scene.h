@@ -16,7 +16,6 @@
 #include <QSize>
 #include <QVector>
 #include <array>
-#include <memory>
 
 #include "catalog/asset_definitions.h"
 #include "core/editor_config.h"
@@ -32,8 +31,8 @@ class MapScene: public QGraphicsScene {
     Q_OBJECT
 
 public:
-    explicit MapScene(QObject* parent = nullptr);
-    
+    explicit MapScene(SubZone& subZone, QObject* parent = nullptr);
+
 
     const SubZone& subZone() const;
 
@@ -98,7 +97,7 @@ private:
     bool m_hasMousePosition;
     AreaSelectionTool* m_areaSelectionTool;
 
-    std::unique_ptr<SubZone> m_subZone;
+    SubZone* m_subZone;
 
     // Graphic item drawn for each cell of each layer (nullptr where nothing is drawn)
     // Indexed: [layer][y][x] like the cells in subzone

@@ -56,6 +56,9 @@ public:
     const QVector<PrefabPlacement>& prefabPlacements() const;
 
 private:
+    friend class Zone;  // Friend class so Zone can modify the subzone id (when deleting other
+                        // subzones)
+
     struct Cell {
         TileRef tile;
         int placementId = 0;

@@ -25,6 +25,8 @@ set(EDITOR_CATALOG_SOURCES
 set(EDITOR_MODEL_SOURCES
     model/prefab_placement.h
     model/sub_zone.h model/sub_zone.cpp
+    model/zone.h model/zone.cpp
+    model/map_document.h model/map_document.cpp
 )
 
 set(EDITOR_IO_SOURCES
