@@ -18,6 +18,7 @@
 #include "game/enemy_sprites.h"
 #include "game/entity_sprites.h"
 #include "game/frame_limiter.h"
+#include "game/game_completed_screen.h"
 #include "game/game_state.h"
 #include "game/gift_offer_window.h"
 #include "game/inventory_window.h"
@@ -60,6 +61,7 @@ private:
     InventoryWindow inventory_window;
     GiftOfferWindow gift_window;
     CommunityCenterWindow center_window;
+    GameCompletedScreen completed_screen;
     DayEndOverlay day_end;
     MovementInput movement;
     FrameLimiter frame_limiter;
@@ -95,6 +97,7 @@ private:
     void give_gift_to(EntityID receiver);
     void sync_gift_offer();
     void open_center();
+    void open_completed();
 
 public:
     Game(const CharacterRenderer& character_renderer, const Appearance& appearance,

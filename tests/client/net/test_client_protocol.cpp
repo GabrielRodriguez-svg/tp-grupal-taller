@@ -344,3 +344,11 @@ TEST_F(ClientProtocolTest, CenterStateSeDecodificaConCadaSetYSuEstado) {
     EXPECT_EQ(center->all_sets[1].first, SetType::FIGHT_SET);
     EXPECT_FALSE(center->all_sets[1].second);
 }
+
+TEST_F(ClientProtocolTest, GameCompletedSeDecodificaSoloConSuOpcode) {
+    to_read = {0x94};  // GAME_COMPLETED no lleva datos
+
+    const ServerMessage message = protocol.recv_message();
+
+    EXPECT_NE(std::get_if<GameCompletedDTO>(&message.message), nullptr);
+}

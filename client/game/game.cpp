@@ -41,6 +41,7 @@ Game::Game(const CharacterRenderer& character_renderer, const Appearance& appear
         inventory_window(renderer),
         gift_window(renderer, audio),
         center_window(renderer, audio),
+        completed_screen(renderer, audio),
         day_end(renderer, audio),
         movement(),
         frame_limiter(),
@@ -113,6 +114,10 @@ void Game::handle_events() {
         } else if (day_end.is_open()) {
             if (day_end.handle_event(event)) {
                 connection.send_request(DayOkDTO{});
+            }
+        } else if (completed_screen.is_open()) {
+            if (completed_screen.handle_event(event)) {
+                completed_screen.close();
             }
         } else if (gift_window.is_open()) {
             handle_gift_event(event);
@@ -239,6 +244,8 @@ void Game::receive_messages() {
             chat.add_system(describe_action_result(result->status));
         } else if (const auto* gift_result = std::get_if<GiftResultDTO>(&message->message)) {
             chat.add_system(describe_gift_result(gift_result->result));
+        } else if (std::get_if<GameCompletedDTO>(&message->message) != nullptr) {
+            open_completed();
         }
         state.apply(*message);
     }
@@ -315,6 +322,10 @@ void Game::draw() {
 
     if (day_end.is_open()) {
         day_end.draw();
+    }
+
+    if (completed_screen.is_open()) {
+        completed_screen.draw();
     }
 
     renderer.Present();
@@ -450,4 +461,11 @@ void Game::open_center() {
         on_direction_changed();
     }
     center_window.open();
+}
+
+void Game::open_completed() {
+    if (movement.release_all()) {
+        on_direction_changed();
+    }
+    completed_screen.open();
 }
