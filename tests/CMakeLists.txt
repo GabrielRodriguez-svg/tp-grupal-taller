@@ -17,6 +17,7 @@ target_sources(taller_tests
     server/game/market/product_names_test.cpp
     server/game/market/market_prices_test.cpp
     server/game/market/market_test.cpp
+    server/game/market/market_chat_test.cpp
 
     ${CMAKE_SOURCE_DIR}/server/game/plant/plant.cpp
     ${CMAKE_SOURCE_DIR}/server/game/entity/player/vitals.cpp
@@ -27,7 +28,8 @@ target_sources(taller_tests
     ${CMAKE_SOURCE_DIR}/server/game/market/product_names.cpp
     ${CMAKE_SOURCE_DIR}/server/game/market/market_prices.cpp
     ${CMAKE_SOURCE_DIR}/server/game/market/market.cpp
-
+    ${CMAKE_SOURCE_DIR}/server/game/market/market_chat.cpp
+    
     main.cpp
     PUBLIC
     # .h files

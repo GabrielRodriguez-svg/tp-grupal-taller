@@ -187,11 +187,3 @@ TEST(MarketSell, ToolsCannotBeSold) {
     EXPECT_EQ(result, TransactionResult::UNKNOWN_PRODUCT);
     EXPECT_EQ(wallet.get_amount(), 0u);
 }
-
-// TEST(MarketSell, ClintBuysOres) {
-//     Market market(test_prices(), QualityConfig{1.0, 1.25, 2.0, 4.0, 8.0});
-//     Wallet wallet(0);
-//     Inventory inventory;
-//     // el item de mineral se crea con la clase correspondiente cuando exista; si todavía no
-//     // existe, este test se agrega apenas esté disponible
-// }
