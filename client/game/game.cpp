@@ -40,6 +40,7 @@ Game::Game(const CharacterRenderer& character_renderer, const Appearance& appear
         menu(renderer, audio),
         inventory_window(renderer),
         gift_window(renderer, audio),
+        center_window(renderer, audio),
         day_end(renderer, audio),
         movement(),
         frame_limiter(),
@@ -115,7 +116,8 @@ void Game::handle_events() {
             }
         } else if (gift_window.is_open()) {
             handle_gift_event(event);
-            continue;
+        } else if (center_window.is_open()) {
+            handle_center_event(event);
         } else if (inventory_window.is_open()) {
             handle_inventory_event(event);
         } else if (menu.is_open()) {
@@ -137,6 +139,8 @@ void Game::handle_game_event(const SDL_Event& event) {
                 open_chat();
             } else if (event.key.keysym.sym == SDLK_e && event.key.repeat == 0) {
                 open_inventory();
+            } else if (event.key.keysym.sym == SDLK_c && event.key.repeat == 0) {
+                open_center();
             } else if (event.key.repeat == 0 && movement.key_down(event.key.keysym.sym)) {
                 on_direction_changed();
             } else if (event.key.repeat == 0) {
@@ -197,6 +201,14 @@ void Game::handle_gift_event(const SDL_Event& event) {
     connection.send_request(AnswerGiftDTO(answer->gift_id, answer->answer));
     state.discard_pending_gift();
     gift_window.close();
+}
+
+void Game::handle_center_event(const SDL_Event& event) {
+    const auto donation = center_window.handle_event(event, state);
+    if (!donation) {
+        return;
+    }
+    std::visit([this](const auto& request) { connection.send_request(request); }, *donation);
 }
 
 void Game::open_chat() {
@@ -286,6 +298,9 @@ void Game::draw() {
 
         if (inventory_window.is_open()) {
             inventory_window.draw(state.inventory());
+        }
+        if (center_window.is_open()) {
+            center_window.draw(state);
         }
         chat.draw();
     }
@@ -428,4 +443,11 @@ void Game::sync_gift_offer() {
     if (!gift_window.is_open() || gift_window.gift_id() != offer->gift_id) {
         gift_window.open(*offer);
     }
+}
+
+void Game::open_center() {
+    if (movement.release_all()) {
+        on_direction_changed();
+    }
+    center_window.open();
 }

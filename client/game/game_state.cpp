@@ -115,6 +115,19 @@ const std::map<std::pair<uint16_t, uint16_t>, TileRuntimeInfo>& GameState::dynam
     return runtime_tiles;
 }
 
+const GiftOfferDTO* GameState::pending_gift() const {
+    if (pending_gifts.empty()) {
+        return nullptr;
+    }
+    return &pending_gifts.front();
+}
+
+void GameState::discard_pending_gift() {
+    if (!pending_gifts.empty()) {
+        pending_gifts.pop_front();
+    }
+}
+
 // private methods
 
 void GameState::handle(const WelcomeDTO& welcome) { own_id = welcome.entity; }
@@ -195,6 +208,12 @@ void GameState::handle(const GiftResultDTO& result) {
                         pending_gifts.end());
 }
 
+void GameState::handle(const CenterStateDTO& center) {
+    for (const auto& set: center.all_sets) {
+        center_sets[set.first] = set.second;
+    }
+}
+
 void GameState::set_clock(uint16_t day, uint16_t minutes) {
     player_status.day = day;
     player_status.minutes = minutes;
@@ -237,15 +256,7 @@ void GameState::store_tile(const TileRuntimeInfo& tile) {
     }
 }
 
-const GiftOfferDTO* GameState::pending_gift() const {
-    if (pending_gifts.empty()) {
-        return nullptr;
-    }
-    return &pending_gifts.front();
-}
-
-void GameState::discard_pending_gift() {
-    if (!pending_gifts.empty()) {
-        pending_gifts.pop_front();
-    }
+bool GameState::is_set_completed(SetType set) const {
+    const auto found = center_sets.find(set);
+    return found != center_sets.end() && found->second;
 }

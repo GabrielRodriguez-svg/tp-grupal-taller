@@ -9,6 +9,7 @@
 #include <unordered_map>
 #include <utility>
 
+#include "common/center_state/game_sets.h"
 #include "common/map/tile_info.h"
 #include "common/protocol/game/server_to_client/gift_offer.h"
 #include "common/protocol/game/server_to_client/gift_result.h"
@@ -41,6 +42,7 @@ private:
     DayOkProgressDTO day_progress{0, 0};
     std::map<std::pair<uint16_t, uint16_t>, TileRuntimeInfo> runtime_tiles;
     std::deque<GiftOfferDTO> pending_gifts;
+    std::map<SetType, bool> center_sets;
 
     // Mensajes que el cliente todavía no usa: se ignoran hasta que haya algo que mostrar.
     template <typename T>
@@ -61,6 +63,7 @@ private:
     void handle(const TilesChangedDTO& msg);
     void handle(const GiftOfferDTO& offer);
     void handle(const GiftResultDTO& result);
+    void handle(const CenterStateDTO& center);
     void set_clock(uint16_t day, uint16_t minutes);
     void set_stats(uint16_t health, uint16_t max_health, uint16_t energy, uint16_t max_energy,
                    uint32_t coins);
@@ -91,6 +94,7 @@ public:
     const std::map<std::pair<uint16_t, uint16_t>, TileRuntimeInfo>& dynamic_tiles() const;
     const GiftOfferDTO* pending_gift() const;
     void discard_pending_gift();
+    bool is_set_completed(SetType set) const;
 };
 
 #endif  // CLIENT_GAME_STATE_H_

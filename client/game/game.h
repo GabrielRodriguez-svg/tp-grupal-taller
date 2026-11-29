@@ -10,6 +10,7 @@
 #include "game/animated_character.h"
 #include "game/camera.h"
 #include "game/chat_box.h"
+#include "game/community_center_window.h"
 #include "game/day_end_overlay.h"
 #include "game/draw_queue.h"
 #include "game/dropped_item_sprites.h"
@@ -58,6 +59,7 @@ private:
     SettingsMenu menu;
     InventoryWindow inventory_window;
     GiftOfferWindow gift_window;
+    CommunityCenterWindow center_window;
     DayEndOverlay day_end;
     MovementInput movement;
     FrameLimiter frame_limiter;
@@ -75,6 +77,7 @@ private:
     void handle_chat_event(const SDL_Event& event);
     void handle_inventory_event(const SDL_Event& event);
     void handle_gift_event(const SDL_Event& event);
+    void handle_center_event(const SDL_Event& event);
     void open_chat();
     void open_menu();
     void on_direction_changed();
@@ -91,6 +94,7 @@ private:
     static bool lies_on_floor(EntityKind kind);
     void give_gift_to(EntityID receiver);
     void sync_gift_offer();
+    void open_center();
 
 public:
     Game(const CharacterRenderer& character_renderer, const Appearance& appearance,
