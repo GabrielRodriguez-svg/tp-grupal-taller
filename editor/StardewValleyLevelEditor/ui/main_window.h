@@ -10,7 +10,7 @@
 #include <QString>
 #include <QVector>
 
-#include "catalog/asset_catalog.h"
+#include "catalog/asset_library.h"
 #include "core/zone_type.h"
 #include "io/map_serializer.h"
 #include "model/map_document.h"
@@ -102,7 +102,7 @@ private:
     MapScene* m_mapScene;
     AssetBrowserScene* m_assetBrowserScene;
     TriggerManager* m_triggerManager;
-    AssetCatalog::CategoryMap m_assetCatalog;
+    AssetLibrary m_assets;
 
     // The map being edited. The scenes in m_zones draw its subzones
     MapDocument m_document;

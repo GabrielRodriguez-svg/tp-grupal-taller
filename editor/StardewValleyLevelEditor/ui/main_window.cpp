@@ -11,7 +11,6 @@
 #include <QMessageBox>
 #include <QMouseEvent>
 #include <QPair>
-#include <QPixmap>
 #include <QPushButton>
 #include <QScrollBar>
 #include <QSet>
@@ -120,7 +119,7 @@ void MainWindow::configureAssetBrowser() {
     ui->assetCategoryFrame->setMinimumWidth(360);
 
     QString errorMessage;
-    if (!AssetCatalog::loadDefault(m_assetCatalog, errorMessage)) {
+    if (!m_assets.loadDefault(errorMessage)) {
         QMessageBox::critical(this, "Asset catalog error", errorMessage);
     }
 
@@ -329,19 +328,17 @@ void MainWindow::saveMap() {
 
 bool MainWindow::loadMapFromFile(const QString& mapFilePath, QString& errorMessage) {
     LoadedMapData loadedData;
-    if (!MapSerializer::loadMap(mapFilePath, AssetCatalog::buildPrefabLookup(m_assetCatalog),
-                                loadedData, errorMessage)) {
+    if (!MapSerializer::loadMap(mapFilePath, m_assets, loadedData, errorMessage)) {
         return false;
     }
     m_document = std::move(loadedData.document);
 
     // One scene for every loaded subzone
-    const QHash<QString, QPixmap> tileImages = AssetCatalog::buildTileImageLookup(m_assetCatalog);
     int unresolvedTileCount = 0;
     for (int zoneIndex = 0; zoneIndex < m_zones.size(); ++zoneIndex) {
         for (const std::unique_ptr<SubZone>& subZone: documentZone(zoneIndex).subZones()) {
             MapScene* scene = new MapScene(*subZone, this);
-            scene->redrawFromSubZone(tileImages, unresolvedTileCount);
+            scene->redrawFromSubZone(m_assets, unresolvedTileCount);
             attachScene(zoneIndex, subZone->id(), scene);
         }
     }
@@ -868,45 +865,13 @@ void MainWindow::closeAssetBrowser() {
 
 
 void MainWindow::displayCategoryTilesets(const QString& categoryName) {
-    QList<AssetCatalog::TilesetRow> categoryRows = m_assetCatalog.value(categoryName);
+    // The library already validated every tileset and prefab when reading the manifest
     QList<QList<TilesetViewData>> viewRows;
-    for (AssetCatalog::TilesetRow& categoryRow: categoryRows) {
-
-        // Create a list of TilesetViewData for each row in the category
+    for (const TilesetRow& categoryRow: m_assets.categories().value(categoryName)) {
         QList<TilesetViewData> tilesets;
-        for (TilesetDefinition& definition: categoryRow) {
-
-            // Load the spritesheet image
-            QPixmap spritesheet(definition.imagePath);
-            if (spritesheet.isNull() || spritesheet.width() < EditorConfig::TILE_SIZE ||
-                spritesheet.height() < EditorConfig::TILE_SIZE) {
-                QMessageBox::warning(this, "Tileset no disponible",
-                                     QString("No se pudo cargar una hoja de sprites válida: %1")
-                                             .arg(definition.imagePath));
-                continue;
-            }
-
-            // Validate prefab bounds
-            QList<PrefabDefinition> validPrefabs;
-            for (PrefabDefinition& prefab: definition.prefabs) {
-                bool validBounds = prefab.sourceX >= 0 && prefab.sourceY >= 0 &&
-                                   prefab.widthTiles > 0 && prefab.heightTiles > 0 &&
-                                   prefab.sourceX + prefab.widthTiles <=
-                                           spritesheet.width() / EditorConfig::TILE_SIZE &&
-                                   prefab.sourceY + prefab.heightTiles <=
-                                           spritesheet.height() / EditorConfig::TILE_SIZE;
-                if (!validBounds) {
-                    QMessageBox::warning(this, "Prefab no disponible",
-                                         QString("La definición del prefab \"%1\" no es válida.")
-                                                 .arg(prefab.name));
-                    continue;
-                }
-                validPrefabs.append(prefab);
-            }
-
-            // Add this tileset to the asset browser row.
-            tilesets.append(
-                    {definition.id, definition.type, definition.name, spritesheet, validPrefabs});
+        for (const TilesetDefinition& definition: categoryRow) {
+            tilesets.append({definition.id, definition.type, definition.name,
+                             m_assets.spritesheet(definition.id), definition.prefabs});
         }
         if (!tilesets.isEmpty()) {
             viewRows.append(tilesets);

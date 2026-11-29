@@ -1,12 +1,11 @@
 #ifndef MAP_SERIALIZER_H
 #define MAP_SERIALIZER_H
 
-#include <QHash>
 #include <QJsonArray>
 #include <QString>
 #include <QVector>
 
-#include "catalog/asset_definitions.h"
+#include "catalog/asset_library.h"
 #include "core/zone_type.h"
 #include "model/map_document.h"
 
@@ -32,9 +31,9 @@ namespace MapSerializer {
 bool saveMap(const QString& outputDirectory, const MapDocument& document,
              const TriggerManager& triggerManager, QString& errorMessage);
 
-// `prefabs` hash is indexed by prefabKey(). Only if the whole map is valid `outData` is changed
-bool loadMap(const QString& mapFilePath, const QHash<QString, PrefabDefinition>& prefabs,
-             LoadedMapData& outData, QString& errorMessage);
+// Prefabs are looked up in `assets`. Only if the whole map is valid `outData` is changed
+bool loadMap(const QString& mapFilePath, const AssetLibrary& assets, LoadedMapData& outData,
+             QString& errorMessage);
 }  // namespace MapSerializer
 
 #endif  // MAP_SERIALIZER_H

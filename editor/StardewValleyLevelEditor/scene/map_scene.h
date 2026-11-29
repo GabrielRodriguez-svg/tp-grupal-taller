@@ -6,7 +6,6 @@
 #include <QGraphicsRectItem>
 #include <QGraphicsScene>
 #include <QGraphicsSceneMouseEvent>
-#include <QHash>
 #include <QPainter>
 #include <QPixmap>
 #include <QPoint>
@@ -20,6 +19,7 @@
 #include "core/editor_config.h"
 
 class AreaSelectionTool;
+class AssetLibrary;
 class QKeyEvent;
 class SubZone;
 
@@ -35,10 +35,9 @@ public:
 
     const SubZone& subZone() const;
 
-    // Rebuilds every graphic item from the subzone data. Tiles whose image is not in
-    // `tileImages` (indexed by TileRef::toString()) are not drawn and counted in
-    // `unresolvedTileCount`
-    void redrawFromSubZone(const QHash<QString, QPixmap>& tileImages, int& unresolvedTileCount);
+    // Rebuilds every graphic item from the subzone data. Tiles without an image in `assets` are not
+    // drawn and are counted in `unresolvedTileCount`
+    void redrawFromSubZone(const AssetLibrary& assets, int& unresolvedTileCount);
     void updatePlacementPreview(const QPointF scenePos);
     int currentLayer() const;
 

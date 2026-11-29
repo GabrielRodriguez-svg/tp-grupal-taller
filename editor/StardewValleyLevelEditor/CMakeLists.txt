@@ -18,7 +18,7 @@ set(EDITOR_CORE_SOURCES
 )
 
 set(EDITOR_CATALOG_SOURCES
-    catalog/asset_catalog.h catalog/asset_catalog.cpp
+    catalog/asset_library.h catalog/asset_library.cpp
     catalog/asset_definitions.h
 )
 
@@ -32,6 +32,7 @@ set(EDITOR_MODEL_SOURCES
 set(EDITOR_IO_SOURCES
     io/map_serializer.h io/map_serializer.cpp
     io/sub_zone_json.h io/sub_zone_json.cpp
+    io/tileset_manifest.h io/tileset_manifest.cpp
 )
 
 set(EDITOR_SCENE_SOURCES

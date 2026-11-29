@@ -6,6 +6,7 @@
 #include <QPainter>
 #include <QPen>
 
+#include "catalog/asset_library.h"
 #include "core/grid.h"
 #include "core/tile_ref.h"
 #include "model/sub_zone.h"
@@ -403,8 +404,7 @@ void MapScene::drawBackground(QPainter* painter, const QRectF& rect) {
                       Qt::gray);  // Fill the map area with a lighter gray color
 }
 
-void MapScene::redrawFromSubZone(const QHash<QString, QPixmap>& tileImages,
-                                 int& unresolvedTileCount) {
+void MapScene::redrawFromSubZone(const AssetLibrary& assets, int& unresolvedTileCount) {
     resetTileItems();
 
     const QSize size = m_subZone->size();
@@ -415,7 +415,7 @@ void MapScene::redrawFromSubZone(const QHash<QString, QPixmap>& tileImages,
                 if (tile.isEmpty()) {
                     continue;
                 }
-                const QPixmap tileImage = tileImages.value(tile.toString());
+                const QPixmap tileImage = assets.tileImage(tile);
                 if (tileImage.isNull()) {
                     ++unresolvedTileCount;
                     continue;

@@ -2,6 +2,7 @@
 #define ASSET_DEFINITIONS_H
 
 #include <QList>
+#include <QMap>
 #include <QPixmap>
 #include <QString>
 
@@ -26,11 +27,17 @@ struct TilesetDefinition {
     QString type;
     QString name;
     QString imagePath;
+    QPixmap image;  // The tileset image, loaded once when reading the manifest
     int tileSize = 0;
     int columns = 0;
     int rows = 0;
     QList<PrefabDefinition> prefabs;
 };
+
+// Tilesets shown together in one row of the asset browser
+using TilesetRow = QList<TilesetDefinition>;
+// Editor category name -> its rows of tilesets
+using CategoryMap = QMap<QString, QList<TilesetRow>>;
 
 // Struct used for displaying tilesets in the asset browser view
 struct TilesetViewData {

@@ -78,10 +78,9 @@ QJsonObject zoneToJson(const Zone& zone, const TriggerManager& triggerManager) {
 }
 
 // Reads one zone file into its zone of `document`. Its triggers are appended to `outTriggers`
-bool loadZone(const QString& zoneFilePath, const QString& zoneFileName,
-              const QHash<QString, PrefabDefinition>& prefabs, QSet<int>& seenZoneTypes,
-              MapDocument& document, QVector<LoadedSubZoneTriggers>& outTriggers,
-              QString& errorMessage) {
+bool loadZone(const QString& zoneFilePath, const QString& zoneFileName, const AssetLibrary& assets,
+              QSet<int>& seenZoneTypes, MapDocument& document,
+              QVector<LoadedSubZoneTriggers>& outTriggers, QString& errorMessage) {
     QJsonObject zoneObject;
     if (!readJsonObject(zoneFilePath, zoneObject, errorMessage)) {
         return false;
@@ -136,7 +135,7 @@ bool loadZone(const QString& zoneFilePath, const QString& zoneFileName,
 
         // Ids have to be consecutive from 1, so the new subzone gets this same id
         SubZone& subZone = zone.addSubZone(EditorConfig::MAP_SIZE);
-        if (!SubZoneJson::fromJson(subZoneObject, QSize(width, height), prefabs, subZone,
+        if (!SubZoneJson::fromJson(subZoneObject, QSize(width, height), assets, subZone,
                                    errorMessage)) {
             return false;
         }
@@ -190,9 +189,8 @@ bool MapSerializer::saveMap(const QString& outputDirectory, const MapDocument& d
     return true;
 }
 
-bool MapSerializer::loadMap(const QString& mapFilePath,
-                            const QHash<QString, PrefabDefinition>& prefabs, LoadedMapData& outData,
-                            QString& errorMessage) {
+bool MapSerializer::loadMap(const QString& mapFilePath, const AssetLibrary& assets,
+                            LoadedMapData& outData, QString& errorMessage) {
     QJsonObject mapObject;
     if (!readJsonObject(mapFilePath, mapObject, errorMessage)) {
         return false;
@@ -228,7 +226,7 @@ bool MapSerializer::loadMap(const QString& mapFilePath,
             return false;
         }
 
-        if (!loadZone(mapDirectory.filePath(zoneFileName), zoneFileName, prefabs, seenZoneTypes,
+        if (!loadZone(mapDirectory.filePath(zoneFileName), zoneFileName, assets, seenZoneTypes,
                       document, triggers, errorMessage)) {
             return false;
         }

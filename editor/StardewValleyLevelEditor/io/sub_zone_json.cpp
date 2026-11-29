@@ -51,8 +51,7 @@ QJsonObject SubZoneJson::toJson(const SubZone& subZone) {
 }
 
 bool SubZoneJson::fromJson(const QJsonObject& subZoneObject, QSize dataSize,
-                           const QHash<QString, PrefabDefinition>& prefabs, SubZone& outSubZone,
-                           QString& errorMessage) {
+                           const AssetLibrary& assets, SubZone& outSubZone, QString& errorMessage) {
     const int width = dataSize.width();
     const int height = dataSize.height();
     if (width < 1 || width > outSubZone.size().width() || height < 1 ||
@@ -165,11 +164,11 @@ bool SubZoneJson::fromJson(const QJsonObject& subZoneObject, QSize dataSize,
         const int layer = placement.value("layer").toInt(-1);
         const int originX = placement.value("x").toInt(-1);
         const int originY = placement.value("y").toInt(-1);
-        const PrefabDefinition prefab = prefabs.value(prefabKey(tilesetId, prefabId));
-        const QRect area(originX, originY, prefab.widthTiles, prefab.heightTiles);
-        if (tilesetId.isEmpty() || prefabId.isEmpty() || prefab.id.isEmpty() || originX < 0 ||
-            originY < 0 || originX + prefab.widthTiles > width ||
-            originY + prefab.heightTiles > height ||
+        const PrefabDefinition* prefab = assets.prefab(tilesetId, prefabId);
+        const QRect area =
+                prefab ? QRect(originX, originY, prefab->widthTiles, prefab->heightTiles) : QRect();
+        if (!prefab || originX < 0 || originY < 0 || area.right() >= width ||
+            area.bottom() >= height ||
             !loadedSubZone.restorePrefabPlacement(layer, area, tilesetId, prefabId)) {
             errorMessage = "A prefab placement has an invalid ID, layer, or position.";
             return false;
