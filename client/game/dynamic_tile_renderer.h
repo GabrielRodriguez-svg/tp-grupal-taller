@@ -1,0 +1,49 @@
+#ifndef CLIENT_DYNAMIC_TILE_RENDERER_H_
+#define CLIENT_DYNAMIC_TILE_RENDERER_H_
+
+#include <cstdint>
+#include <map>
+#include <utility>
+
+#include <SDL2pp/SDL2pp.hh>
+
+#include "common/map/tile_info.h"
+#include "game/camera.h"
+
+/*
+    Dibuja encima del suelo lo que el servidor modifica en runtime: tierra arada, plantas,
+    minerales y decoraciones.
+*/
+class DynamicTileRenderer {
+private:
+    static constexpr SDL_Color DRY_SOIL{125, 85, 50, 255};
+    static constexpr SDL_Color WET_SOIL{70, 45, 25, 255};
+    static constexpr SDL_Color THIRSTY_MARK{80, 150, 255, 255};
+    static constexpr SDL_Color DECORATION{120, 190, 220, 255};
+
+    SDL2pp::Texture crops;
+    SDL2pp::Texture ores;
+
+    static void fill(SDL2pp::Renderer& renderer, SDL_Color color, const SDL2pp::Rect& area);
+    static int ore_row_of(uint8_t sub_type);
+    static int crop_column_of(const TileRuntimeInfo& tile);
+    static bool is_visible(const SDL2pp::Rect& cell, const Camera& camera);
+
+    void draw_soil(SDL2pp::Renderer& renderer, const TileRuntimeInfo& tile,
+                   const SDL2pp::Rect& cell);
+    void draw_plant(SDL2pp::Renderer& renderer, const TileRuntimeInfo& tile,
+                    const SDL2pp::Rect& cell);
+    void draw_ore(SDL2pp::Renderer& renderer, const TileRuntimeInfo& tile,
+                  const SDL2pp::Rect& cell);
+    void draw_content(SDL2pp::Renderer& renderer, const TileRuntimeInfo& tile,
+                      const SDL2pp::Rect& cell);
+
+public:
+    explicit DynamicTileRenderer(SDL2pp::Renderer& renderer);
+
+    void draw(SDL2pp::Renderer& renderer,
+              const std::map<std::pair<uint16_t, uint16_t>, TileRuntimeInfo>& tiles,
+              const Camera& camera);
+};
+
+#endif  // CLIENT_DYNAMIC_TILE_RENDERER_H_

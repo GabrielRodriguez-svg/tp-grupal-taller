@@ -5,6 +5,8 @@
 #include <variant>
 #include <vector>
 
+#include "game/tile_status.h"
+
 GameState::GameState(int feet_offset):
         current_zone(),
         entities(),
@@ -67,19 +69,26 @@ const std::optional<DayEndedReason>& GameState::day_ended() const { return day_e
 
 const DayOkProgressDTO& GameState::day_ok_progress() const { return day_progress; }
 
+const std::map<std::pair<uint16_t, uint16_t>, TileRuntimeInfo>& GameState::dynamic_tiles() const {
+    return runtime_tiles;
+}
+
 // private methods
 
 void GameState::handle(const WelcomeDTO& welcome) { own_id = welcome.entity; }
 
 void GameState::handle(const ZoneInfoDTO& info) {
     current_zone.emplace(info);
-    entities.clear();  // las entidades de la zona anterior ya no existen; own_id se conserva
+    entities.clear();
     player_pos_x = current_zone->pixel_width() / 2;
     player_pos_y = current_zone->pixel_height() / 2;
 }
 
-void GameState::handle(const ZoneStateDTO&) {
-    // TODO(server): plantas, decoraciones y cofres se dibujan cuando haya sprites.
+void GameState::handle(const ZoneStateDTO& status) {
+    runtime_tiles.clear();
+    for (const TileRuntimeInfo& tile: status.tiles) {
+        store_tile(tile);
+    }
 }
 
 void GameState::handle(const EntityAddedDTO& added) {
@@ -128,6 +137,12 @@ void GameState::handle(const DayEndedDTO& ended) {
 
 void GameState::handle(const DayOkProgressDTO& progress) { day_progress = progress; }
 
+void GameState::handle(const TilesChangedDTO& msg) {
+    for (const TileRuntimeInfo& tile: msg.all_tiles_changed) {
+        store_tile(tile);
+    }
+}
+
 void GameState::set_clock(uint16_t day, uint16_t minutes) {
     player_status.day = day;
     player_status.minutes = minutes;
@@ -159,4 +174,13 @@ bool GameState::is_free(int center_x, int center_y) const {
 
     return !current_zone->is_blocked(left, top) && !current_zone->is_blocked(right, top) &&
            !current_zone->is_blocked(left, bottom) && !current_zone->is_blocked(right, bottom);
+}
+
+void GameState::store_tile(const TileRuntimeInfo& tile) {
+    const std::pair<uint16_t, uint16_t> position(tile.x_tile_position, tile.y_tile_position);
+    if (tile.type == ContentType::NONE && !TileStatus(tile.flags).any()) {
+        runtime_tiles.erase(position);
+    } else {
+        runtime_tiles[position] = tile;
+    }
 }

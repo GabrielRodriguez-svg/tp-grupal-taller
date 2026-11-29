@@ -2,6 +2,8 @@
 
 #include <variant>
 
+#include "game/dynamic_tile_renderer.h"
+
 #include "window_size.h"
 
 namespace {
@@ -17,6 +19,7 @@ Game::Game(const CharacterRenderer& character_renderer, const Appearance& appear
         window("Stardew Valley", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, WINDOW_WIDTH,
                WINDOW_HEIGHT, SDL_WINDOW_SHOWN),
         renderer(window, -1, SDL_RENDERER_ACCELERATED),
+        dynamic_tile_renderer(renderer),
         hud(renderer),
         loader(renderer),
         catalog(renderer, REPO_ROOT "/common/tilesets.json", REPO_ROOT),
@@ -174,6 +177,8 @@ void Game::update() {
             break;
         case Direction::NONE:
             break;
+        case Direction::COUNT:
+            break;
     }
     camera.center_on(state.player_x(), state.player_y(), zone->pixel_width(), zone->pixel_height());
 }
@@ -184,6 +189,7 @@ void Game::draw() {
 
     if (const auto& zone = state.zone()) {
         zone->draw(renderer, loader, camera);
+        dynamic_tile_renderer.draw(renderer, state.dynamic_tiles(), camera);
         remote_players.draw(state, camera, CHARACTER_SCALE);
 
         const int own_x = state.player_x() - camera.x();

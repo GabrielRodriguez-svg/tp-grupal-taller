@@ -11,6 +11,7 @@
 #include "game/camera.h"
 #include "game/chat_box.h"
 #include "game/day_end_overlay.h"
+#include "game/dynamic_tile_renderer.h"
 #include "game/frame_limiter.h"
 #include "game/game_state.h"
 #include "game/movement_input.h"
@@ -32,6 +33,7 @@ class Game {
 private:
     SDL2pp::Window window;
     SDL2pp::Renderer renderer;
+    DynamicTileRenderer dynamic_tile_renderer;
     Hud hud;
     TileLoader loader;
     TilesetCatalog catalog;

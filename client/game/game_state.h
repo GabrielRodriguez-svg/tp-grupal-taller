@@ -2,10 +2,13 @@
 #define CLIENT_GAME_STATE_H_
 
 #include <cstdint>
+#include <map>
 #include <optional>
 #include <string>
 #include <unordered_map>
+#include <utility>
 
+#include "common/map/tile_info.h"
 #include "common/protocol/game/server_to_client/server_msg.h"
 #include "game/inventory.h"
 #include "game/player_status.h"
@@ -32,6 +35,7 @@ private:
     std::optional<std::string> code;
     std::optional<DayEndedReason> day_end_reason;
     DayOkProgressDTO day_progress{0, 0};
+    std::map<std::pair<uint16_t, uint16_t>, TileRuntimeInfo> runtime_tiles;
 
     // Mensajes que el cliente todavía no usa: se ignoran hasta que haya algo que mostrar.
     template <typename T>
@@ -49,11 +53,13 @@ private:
     void handle(const InventoryDTO& inventory);
     void handle(const DayEndedDTO& ended);
     void handle(const DayOkProgressDTO& progress);
+    void handle(const TilesChangedDTO& msg);
     void set_clock(uint16_t day, uint16_t minutes);
     void set_stats(uint16_t health, uint16_t max_health, uint16_t energy, uint16_t max_energy,
                    uint32_t coins);
     const AllEntityInfo* own_entity() const;
     bool is_free(int center_x, int center_y) const;
+    void store_tile(const TileRuntimeInfo& tile);
 
 public:
     explicit GameState(int feet_offset);
@@ -73,6 +79,7 @@ public:
     void select_slot(int slot);
     const std::optional<DayEndedReason>& day_ended() const;
     const DayOkProgressDTO& day_ok_progress() const;
+    const std::map<std::pair<uint16_t, uint16_t>, TileRuntimeInfo>& dynamic_tiles() const;
 };
 
 #endif  // CLIENT_GAME_STATE_H_
