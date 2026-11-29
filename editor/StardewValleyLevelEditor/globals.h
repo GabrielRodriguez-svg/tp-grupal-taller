@@ -13,8 +13,8 @@ constexpr int MARGIN_SIZE = 10;
 
 constexpr double UI_ZOOM = 3.0;
 
-const QString LAYER_NAMES[3] = {"ground", "structures", "objects"};
 inline const QString TILESETS_MANIFEST_PATH = QStringLiteral("common/tilesets.json");
+
 }  // namespace EditorConfig
 
 #endif  // GLOBALS_H
