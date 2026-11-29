@@ -7,7 +7,8 @@
 #include "core/zone_type.h"
 #include "model/zone.h"
 
-// The whole map being edited: its name and one Zone for every entry of ALL_ZONES (from editor_config)
+// The whole map being edited: its name and one Zone for every entry of ALL_ZONES (from
+// editor_config)
 class MapDocument {
 public:
     MapDocument();
