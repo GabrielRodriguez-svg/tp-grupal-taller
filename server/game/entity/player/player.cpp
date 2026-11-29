@@ -50,6 +50,10 @@ Wallet& Player::get_wallet() { return wallet; }
 
 const Wallet& Player::get_wallet() const { return wallet; }
 
+Inventory& Player::get_inventory() { return inventory; }
+
+const Inventory& Player::get_inventory() const { return inventory; }
+
 Vitals& Player::get_vitals() {
     return vitals;
 }

@@ -12,6 +12,8 @@
 #include "common/protocol/game/server_to_client/server_msg.h"
 #include "entity/player/vitals.h"
 #include "entity/position.h"
+#include "market/market_chat.h"
+#include "market/merchant_names.h"
 
 Game::Game(const std::string& name, const std::string& creator_name, const GameMap& game_map,
            RuntimeMap&& run_map, CodeGenerator& code_generator, Configuration& configuration):
@@ -20,6 +22,7 @@ Game::Game(const std::string& name, const std::string& creator_name, const GameM
         creator_name(creator_name),
         code_generator(code_generator),
         configuration(configuration),
+        market(configuration.prices_config, configuration.quality_config),
         world(game_map, std::move(run_map)) {}
 
 
@@ -95,6 +98,12 @@ void Game::chest_transfer(const std::string& name, const uint16_t x_tile_pos,
 
 void Game::send_chat(const std::string& player_name, const std::string& text,
                      const KindMessage& kind, const std::optional<std::string>& recipient) {
+    
+    if (kind == KindMessage::NPC_COMMAND) {
+        send_npc_command(player_name, text, recipient);
+        return;
+    }
+    
     auto chat_message = ServerMessage(ChatMessageDTO(kind, player_name, text));
 
     if (recipient.has_value()) {
@@ -111,9 +120,9 @@ void Game::send_chat(const std::string& player_name, const std::string& text,
         // si es de tipo cheat, debemos procesarlo y devolver el resultado
         // to do; procesar el cheat y devolver el resultado
 
-    } else if (kind == KindMessage::NPC_COMMAND) {
-        // procesamos lo que el npc nos pide y le devolvemos el resultado
-        // to do; procesar el comando del npc y devolver el resultado
+    // } else if (kind == KindMessage::NPC_COMMAND) {
+    //     // procesamos lo que el npc nos pide y le devolvemos el resultado
+    //     // to do; procesar el comando del npc y devolver el resultado
 
     } else if (kind == KindMessage::SYSTEM) {
         // éste caso nunca debería llegar al server, ya que system solo manda el server
@@ -122,6 +131,32 @@ void Game::send_chat(const std::string& player_name, const std::string& text,
     } else {
         // si no hay destinatario, le mandamos el mensaje a todos los jugadores
         broadcast(chat_message, [](const Player&) { return true; });
+    }
+}
+
+void Game::send_npc_command(const std::string& player_name, const std::string& text,
+                            const std::optional<std::string>& merchant_name) {
+    const auto& it = players.find(player_name);
+    if (it == players.end()) {
+        return;
+    }
+
+    std::string answer;
+    auto merchant = merchant_from_name(merchant_name.value_or(""));
+    if (!merchant.has_value()) {
+        answer = "No sé con quién estás hablando.";
+    } else {
+        auto& player = it->second.second;
+        answer = run_market_command(market, merchant.value(), text, player.get_wallet(),
+                                    player.get_inventory());
+    }
+
+    try {
+        it->second.first->push(ServerMessage(ChatMessageDTO(KindMessage::NPC_COMMAND,
+                                                            merchant_name.value_or("npc"),
+                                                            answer)));
+    } catch (const ClosedQueue&) {
+        disconnect(player_name);
     }
 }
 

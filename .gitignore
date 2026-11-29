@@ -15,6 +15,7 @@
 
 # Build dirs
 build/
+build*/
 bin/
 obj/
 out/
