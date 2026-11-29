@@ -18,10 +18,10 @@ static constexpr StateFile STATE_FILES[] = {
 };
 
 static constexpr EnemyInfo ENEMIES[] = {
-        {"skeleton", 2, 3},
-        {"skull", 1, 2},
-        {"orc", 5, 43},
-        {"vampire", 2, 3},
+        {"skeleton", 2, 3},    {"orc", 5, 43}, {"vampire", 2, 3},  // vampira
+        {"vampire", 2, 3},                                         // vampiro
+        {"skull", 1, 2},                                           // calavera azul
+        {"skull_green", 1, 2},                                     // calavera verde
 };
 
 EnemySprites::Animation::Animation(SDL2pp::Renderer& renderer, const std::string& path,

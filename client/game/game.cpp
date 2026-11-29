@@ -21,6 +21,7 @@ Game::Game(const CharacterRenderer& character_renderer, const Appearance& appear
         renderer(window, -1, SDL_RENDERER_ACCELERATED),
         entity_sprites(renderer),
         enemy_sprites(renderer),
+        projectile_sprites(renderer),
         dynamic_tile_renderer(renderer),
         hud(renderer),
         loader(renderer),
@@ -332,6 +333,11 @@ void Game::enqueue_world_entities(DrawQueue& queue) {
 }
 
 void Game::draw_entity(const AllEntityInfo& entity, int x, int y) {
+    if (entity.kind == EntityKind::PROJECTILE) {
+        projectile_sprites.draw(renderer, entity.sub_type, entity.direction, x, y);
+        return;
+    }
+
     if (entity.kind == EntityKind::ENEMY) {
         enemy_sprites.draw(renderer, entity.sub_type, entity.state, entity.direction, x, y);
         return;

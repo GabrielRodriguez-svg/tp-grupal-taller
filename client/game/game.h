@@ -19,6 +19,7 @@
 #include "game/game_state.h"
 #include "game/inventory_window.h"
 #include "game/movement_input.h"
+#include "game/projectile_sprites.h"
 #include "game/remote_players.h"
 #include "game/settings_menu.h"
 #include "game/tile_loader.h"
@@ -39,6 +40,7 @@ private:
     SDL2pp::Renderer renderer;
     EntitySprites entity_sprites;
     EnemySprites enemy_sprites;
+    ProjectileSprites projectile_sprites;
     DynamicTileRenderer dynamic_tile_renderer;
     Hud hud;
     TileLoader loader;
