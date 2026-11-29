@@ -559,7 +559,7 @@ void MainWindow::createSubZone(int zoneIndex, bool activate) {
 
     Zone& zone = m_zones[zoneIndex];
     int id = zone.subZones.isEmpty() ? 1 : zone.subZones.last().id + 1;
-    MapScene* scene = new MapScene(this);
+    MapScene* scene = new MapScene(id, this);
     connect(m_assetBrowserScene, &AssetBrowserScene::tileSelected, scene,
             &MapScene::setCurrentBrush);
     connect(m_assetBrowserScene, &AssetBrowserScene::prefabSelected, scene,

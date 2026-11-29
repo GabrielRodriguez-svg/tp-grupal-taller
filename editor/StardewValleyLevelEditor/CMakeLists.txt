@@ -22,6 +22,11 @@ set(EDITOR_CATALOG_SOURCES
     catalog/asset_definitions.h
 )
 
+set(EDITOR_MODEL_SOURCES
+    model/prefab_placement.h
+    model/sub_zone.h model/sub_zone.cpp
+)
+
 set(EDITOR_IO_SOURCES
     io/map_serializer.h io/map_serializer.cpp
 )
@@ -46,6 +51,7 @@ qt_add_executable(StardewValleyLevelEditor
     main.cpp
     ${EDITOR_CORE_SOURCES}
     ${EDITOR_CATALOG_SOURCES}
+    ${EDITOR_MODEL_SOURCES}
     ${EDITOR_IO_SOURCES}
     ${EDITOR_SCENE_SOURCES}
     ${EDITOR_TOOLS_SOURCES}

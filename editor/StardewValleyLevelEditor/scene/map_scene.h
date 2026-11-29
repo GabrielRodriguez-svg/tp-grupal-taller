@@ -14,31 +14,30 @@
 #include <QRect>
 #include <QRectF>
 #include <QSize>
+#include <QVector>
+#include <array>
+#include <memory>
 
 #include "catalog/asset_definitions.h"
 #include "core/editor_config.h"
 
 class AreaSelectionTool;
 class QKeyEvent;
+class SubZone;
 
-struct TileData {
-    QGraphicsPixmapItem* visualItem = nullptr;
-    // -1 indicates no tile present
-    int srcX = -1;
-    int srcY = -1;
-    QString tilesetId;
-    int prefabPlacementId = 0;  // Used for identifying tiles that are part of a prefab placement
-    QString prefabId;
-    int prefabOriginX = -1;
-    int prefabOriginY = -1;
-};
-
+// Draws ONE subzone and manages the user's mouse input, transforming them to subzone edit (The tile
+// data and the editing rules live in SubZone) This class only keeps the graphic items (SubZone
+// outlives the scene)
 class MapScene: public QGraphicsScene {
     Q_OBJECT
 
 public:
     explicit MapScene(QObject* parent = nullptr);
-    QJsonObject generateSubZoneJson(int subZoneId) const;
+    
+
+    const SubZone& subZone() const;
+
+    QJsonObject generateSubZoneJson() const;
     bool loadSubZoneJson(const QJsonObject& subZoneObject, int width, int height,
                          const QHash<QString, QPixmap>& tileImages,
                          const QHash<QString, PrefabDefinition>& prefabs, int& unresolvedTileCount,
@@ -91,7 +90,6 @@ private:
 
     // Used only by prefab brushes.
     PrefabDefinition m_currentPrefab;
-    int m_nextPrefabPlacementId;
 
     QGraphicsPixmapItem* m_placementPreview;
     QGraphicsRectItem* m_placementPreviewOutline;
@@ -100,19 +98,21 @@ private:
     bool m_hasMousePosition;
     AreaSelectionTool* m_areaSelectionTool;
 
-    // Drawn tiles matrix
-    TileData m_tiles[EditorConfig::LAYER_COUNT][EditorConfig::MAP_WIDTH][EditorConfig::MAP_HEIGHT];
+    std::unique_ptr<SubZone> m_subZone;
 
-
-    void replaceTileIfExists(int gridX, int gridY);
-    void removePrefabPlacement(int placementId);
+    // Graphic item drawn for each cell of each layer (nullptr where nothing is drawn)
+    // Indexed: [layer][y][x] like the cells in subzone
+    std::array<QVector<QVector<QGraphicsPixmapItem*>>, EditorConfig::LAYER_COUNT> m_tileItems;
 
     void paintTile(QPointF scenePos);
     void placePrefab(QPointF scenePos);
     void eraseTile(QPointF scenePos);
-    void prefabPlacementOrigin(QPointF scenePos, int& originX, int& originY) const;
-    bool isTileOccupied(int gridX, int gridY) const;
-    bool canPlacePrefab(int originX, int originY) const;
+    QPoint prefabPlacementOrigin(QPointF scenePos) const;
+
+    void resetTileItems();
+    QGraphicsPixmapItem*& tileItemAt(int layer, QPoint tile);
+    void setTileItem(int layer, QPoint tile, const QPixmap& image);
+    void clearTileItem(int layer, QPoint tile);
 };
 
 #endif  // MAP_SCENE_H

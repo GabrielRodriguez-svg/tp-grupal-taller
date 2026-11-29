@@ -143,7 +143,7 @@ bool MapSerializer::saveMap(const QString& outputDirectory, const QString& mapNa
 
         QJsonArray subZonesArray;
         for (const QPair<int, MapScene*>& subZone: subZones) {
-            QJsonObject subZoneObject = subZone.second->generateSubZoneJson(subZone.first);
+            QJsonObject subZoneObject = subZone.second->generateSubZoneJson();
             subZoneObject["triggers"] = triggerManager->triggersForSubZone(zoneType, subZone.first);
             subZonesArray.append(subZoneObject);
         }
@@ -279,7 +279,7 @@ bool MapSerializer::loadMap(const QString& mapFilePath,
                 return false;
             }
 
-            MapScene* scene = new MapScene(sceneParent);
+            MapScene* scene = new MapScene(subZoneId, sceneParent);
             LoadedSubZoneData subZoneData;
             subZoneData.id = subZoneId;
             subZoneData.scene = scene;

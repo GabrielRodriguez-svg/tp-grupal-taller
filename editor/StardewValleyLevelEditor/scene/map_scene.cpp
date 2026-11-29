@@ -6,11 +6,12 @@
 #include <QKeyEvent>
 #include <QPainter>
 #include <QPen>
-#include <QSet>
 #include <optional>
+#include <utility>
 
 #include "core/grid.h"
 #include "core/tile_ref.h"
+#include "model/sub_zone.h"
 #include "tools/area_selection_tool.h"
 
 namespace {
@@ -31,16 +32,17 @@ bool isFullyTransparent(const QPixmap& pixmap) {
 }
 }  // namespace
 
-MapScene::MapScene(QObject* parent):
+MapScene::MapScene(int subZoneId, QObject* parent):
         QGraphicsScene(parent),
         m_currentLayer(0),
         m_brushMode(BrushMode::None),
         m_currentTileSource(-1, -1),
-        m_nextPrefabPlacementId(1),
         m_placementPreview(nullptr),
         m_placementPreviewOutline(nullptr),
         m_hasMousePosition(false),
-        m_areaSelectionTool(new AreaSelectionTool(this)) {
+        m_areaSelectionTool(new AreaSelectionTool(this)),
+        m_subZone(std::make_unique<SubZone>(subZoneId, EditorConfig::MAP_SIZE)) {
+    resetTileItems();
 
     connect(m_areaSelectionTool, &AreaSelectionTool::areaSelected, this, &MapScene::areaSelected);
     connect(m_areaSelectionTool, &AreaSelectionTool::selectionCancelled, this,
@@ -69,8 +71,10 @@ MapScene::MapScene(QObject* parent):
     m_placementPreviewOutline->hide();
 }
 
+const SubZone& MapScene::subZone() const { return *m_subZone; }
+
 QRectF MapScene::mapBounds() const {
-    return Grid::tileAreaToScene(QRect(QPoint(0, 0), EditorConfig::MAP_SIZE));
+    return Grid::tileAreaToScene(QRect(QPoint(0, 0), m_subZone->size()));
 }
 
 void MapScene::setCurrentBrush(const QPixmap& brush, const int srcX, const int srcY,
@@ -133,36 +137,40 @@ void MapScene::beginAreaSelection(const QString& label, const QColor& color,
 void MapScene::cancelAreaSelection() { m_areaSelectionTool->cancelSelection(); }
 
 
-void MapScene::replaceTileIfExists(int gridX, int gridY) {
+QGraphicsPixmapItem*& MapScene::tileItemAt(int layer, QPoint tile) {
+    return m_tileItems[layer][tile.y()][tile.x()];
+}
 
-    // Prefab replacement takes precedence over tile replacement!
-    int placementId = m_tiles[m_currentLayer][gridX][gridY].prefabPlacementId;
-    if (placementId != 0) {
-        removePrefabPlacement(placementId);
-        return;
-    }
-
-    // Tile replacement
-    if (m_tiles[m_currentLayer][gridX][gridY].visualItem != nullptr) {
-        removeItem(m_tiles[m_currentLayer][gridX][gridY].visualItem);
-        delete m_tiles[m_currentLayer][gridX][gridY].visualItem;
-        m_tiles[m_currentLayer][gridX][gridY] = TileData{};
+void MapScene::resetTileItems() {
+    const QSize size = m_subZone->size();
+    for (int layer = 0; layer < EditorConfig::LAYER_COUNT; ++layer) {
+        for (const QVector<QGraphicsPixmapItem*>& row: m_tileItems[layer]) {
+            for (QGraphicsPixmapItem* item: row) {
+                if (item) {
+                    removeItem(item);
+                    delete item;
+                }
+            }
+        }
+        m_tileItems[layer] = QVector<QVector<QGraphicsPixmapItem*>>(
+                size.height(), QVector<QGraphicsPixmapItem*>(size.width(), nullptr));
     }
 }
 
-void MapScene::removePrefabPlacement(int placementId) {
-    for (int x = 0; x < EditorConfig::MAP_WIDTH; ++x) {
-        for (int y = 0; y < EditorConfig::MAP_HEIGHT; ++y) {
-            TileData& tile = m_tiles[m_currentLayer][x][y];
-            if (tile.prefabPlacementId != placementId) {
-                continue;
-            }
-            if (tile.visualItem) {
-                removeItem(tile.visualItem);
-                delete tile.visualItem;
-            }
-            tile = TileData{};
-        }
+void MapScene::setTileItem(int layer, QPoint tile, const QPixmap& image) {
+    clearTileItem(layer, tile);
+    QGraphicsPixmapItem* item = addPixmap(image);
+    item->setPos(Grid::tileToScene(tile));
+    item->setZValue(layer);
+    tileItemAt(layer, tile) = item;
+}
+
+void MapScene::clearTileItem(int layer, QPoint tile) {
+    QGraphicsPixmapItem*& item = tileItemAt(layer, tile);
+    if (item) {
+        removeItem(item);
+        delete item;
+        item = nullptr;
     }
 }
 
@@ -171,68 +179,26 @@ void MapScene::paintTile(QPointF scenePos) {
         m_currentBrushImage.isNull())
         return;
 
-    const QPoint tilePosition = Grid::sceneToTile(scenePos);
-    if (!Grid::contains(EditorConfig::MAP_SIZE, tilePosition))
-        return;
-
-    const int gridX = tilePosition.x();
-    const int gridY = tilePosition.y();
-    if (m_tiles[m_currentLayer][gridX][gridY].prefabPlacementId != 0) {
+    // The subzone decides if the tile can be painted there (inside the map, not over a prefab)
+    const QPoint tile = Grid::sceneToTile(scenePos);
+    const TileRef brushTile{m_currentTilesetId, m_currentTileSource.x(), m_currentTileSource.y()};
+    if (!m_subZone->paintTile(m_currentLayer, tile, brushTile)) {
         return;
     }
 
-    // Replace existing tile if present
-    replaceTileIfExists(gridX, gridY);
-
-    // Create a new tile at the grid position
-    QGraphicsPixmapItem* newTile = new QGraphicsPixmapItem(m_currentBrushImage);
-
-    newTile->setPos(Grid::tileToScene(tilePosition));
-    newTile->setZValue(m_currentLayer);
-
-    addItem(newTile);
-
-    TileData& tile = m_tiles[m_currentLayer][gridX][gridY];
-    tile.visualItem = newTile;
-    tile.srcX = m_currentTileSource.x();
-    tile.srcY = m_currentTileSource.y();
-    tile.tilesetId = m_currentTilesetId;
-
+    setTileItem(m_currentLayer, tile, m_currentBrushImage);
     updatePlacementPreview(scenePos);
 }
 
-void MapScene::prefabPlacementOrigin(QPointF scenePos) const {
+QPoint MapScene::prefabPlacementOrigin(QPointF scenePos) const {
     // Prefabs are anchored at the middle of their bottom row or the leftmost tile of their bottom
     // row if they have an even width
     const QPoint anchor = Grid::sceneToTile(scenePos);
-    if (m_brushMode == BrushMode::Prefab) {
-        originX = anchor.x() - (m_currentPrefab.widthTiles - 1) / 2;
-        originY = anchor.y() - (m_currentPrefab.heightTiles - 1);
-    } else {
-        originX = anchor.x();
-        originY = anchor.y();
+    if (m_brushMode != BrushMode::Prefab) {
+        return anchor;
     }
-}
-
-bool MapScene::canPlacePrefab(int originX, int originY) const {
-
-    // Check if the prefab placement is within the map bounds
-    const QRect prefabArea(originX, originY, m_currentPrefab.widthTiles,
-                           m_currentPrefab.heightTiles);
-    if (!Grid::contains(EditorConfig::MAP_SIZE, prefabArea)) {
-        return false;
-    }
-
-    // Check if any of the tiles in the prefab placement area are already occupied by a tile or
-    // another prefab
-    for (int x = originX; x < originX + m_currentPrefab.widthTiles; ++x) {
-        for (int y = originY; y < originY + m_currentPrefab.heightTiles; ++y) {
-            if (isTileOccupied(x, y)) {
-                return false;
-            }
-        }
-    }
-    return true;
+    return QPoint(anchor.x() - (m_currentPrefab.widthTiles - 1) / 2,
+                  anchor.y() - (m_currentPrefab.heightTiles - 1));
 }
 
 void MapScene::updatePlacementPreview(const QPointF scenePos) {
@@ -246,31 +212,25 @@ void MapScene::updatePlacementPreview(const QPointF scenePos) {
         return;
     }
 
-    int originX;
-    int originY;
-    prefabPlacementOrigin(scenePos, originX, originY);
-
+    const QPoint origin = prefabPlacementOrigin(scenePos);
     const int widthTiles = m_brushMode == BrushMode::Prefab ? m_currentPrefab.widthTiles : 1;
     const int heightTiles = m_brushMode == BrushMode::Prefab ? m_currentPrefab.heightTiles : 1;
     const bool valid =
             m_brushMode == BrushMode::Prefab ?
-                    canPlacePrefab(originX, originY) :
-                    Grid::contains(EditorConfig::MAP_SIZE, QPoint(originX, originY)) &&
-                            m_tiles[m_currentLayer][originX][originY].prefabPlacementId == 0;
+                    m_subZone->canPlacePrefab(m_currentLayer,
+                                              QRect(origin, QSize(widthTiles, heightTiles))) :
+                    m_subZone->canPaintTile(m_currentLayer, origin);
+
+    // Tint in red the cells of the prefab that are already occupied
     QPixmap previewImage = m_currentBrushImage;
     if (m_brushMode == BrushMode::Prefab) {
         QPainter previewPainter(&previewImage);
         const QColor blockedTileTint(255, 40, 40, 110);
         for (int x = 0; x < m_currentPrefab.widthTiles; ++x) {
             for (int y = 0; y < m_currentPrefab.heightTiles; ++y) {
-                const int gridX = originX + x;
-                const int gridY = originY + y;
-                if (!Grid::contains(EditorConfig::MAP_SIZE, QPoint(gridX, gridY)) ||
-                    !isTileOccupied(gridX, gridY)) {
-                    continue;
+                if (m_subZone->isOccupied(m_currentLayer, origin + QPoint(x, y))) {
+                    previewPainter.fillRect(Grid::tileAreaToPixels(x, y), blockedTileTint);
                 }
-
-                previewPainter.fillRect(Grid::tileAreaToPixels(x, y), blockedTileTint);
             }
         }
     }
@@ -278,7 +238,7 @@ void MapScene::updatePlacementPreview(const QPointF scenePos) {
     m_placementPreview->setPixmap(previewImage);
     m_placementPreview->setToolTip(m_brushMode == BrushMode::Prefab ? m_currentPrefab.name :
                                                                       QString());
-    const QPointF originScenePos = Grid::tileToScene(QPoint(originX, originY));
+    const QPointF originScenePos = Grid::tileToScene(origin);
     m_placementPreview->setPos(originScenePos);
     m_placementPreviewOutline->setRect(Grid::tileAreaToScene(QRect(0, 0, widthTiles, heightTiles)));
     m_placementPreviewOutline->setPos(originScenePos);
@@ -287,35 +247,21 @@ void MapScene::updatePlacementPreview(const QPointF scenePos) {
     m_placementPreviewOutline->show();
 }
 
-bool MapScene::isTileOccupied(int gridX, int gridY) const {
-    const TileData& tile = m_tiles[m_currentLayer][gridX][gridY];
-    return tile.visualItem || tile.prefabPlacementId != 0;
-}
-
 void MapScene::placePrefab(QPointF scenePos) {
     if (m_currentLayer >= EditorConfig::LAYER_COUNT || m_brushMode != BrushMode::Prefab ||
         m_currentBrushImage.isNull()) {
         return;
     }
 
-    int originX;
-    int originY;
-    prefabPlacementOrigin(scenePos, originX, originY);
-    if (!canPlacePrefab(originX, originY)) {
+    const QPoint origin = prefabPlacementOrigin(scenePos);
+    if (!m_subZone->placePrefab(m_currentLayer, origin, m_currentTilesetId, m_currentPrefab)) {
         return;
     }
 
-    int placementId = m_nextPrefabPlacementId++;
+    // Draw each cell with its piece of the prefab image
     for (int x = 0; x < m_currentPrefab.widthTiles; ++x) {
         for (int y = 0; y < m_currentPrefab.heightTiles; ++y) {
-            int sourceX = m_currentPrefab.sourceX + x;
-            int sourceY = m_currentPrefab.sourceY + y;
-            QPixmap tileImage = m_currentBrushImage.copy(Grid::tileAreaToPixels(x, y));
-            TileData& tile = m_tiles[m_currentLayer][originX + x][originY + y];
-            tile.prefabPlacementId = placementId;
-            tile.prefabId = m_currentPrefab.id;
-            tile.prefabOriginX = originX;
-            tile.prefabOriginY = originY;
+            const QPixmap tileImage = m_currentBrushImage.copy(Grid::tileAreaToPixels(x, y));
 
             // bool isTransparent = isFullyTransparent(tileImage);
             // TODO: Consider whether we want to allow placing fully transparent tiles as part of a
@@ -325,15 +271,7 @@ void MapScene::placePrefab(QPointF scenePos) {
             //     continue;
             // }
 
-            QGraphicsPixmapItem* visualItem = new QGraphicsPixmapItem(tileImage);
-            visualItem->setPos(Grid::tileToScene(QPoint(originX + x, originY + y)));
-            visualItem->setZValue(m_currentLayer);
-            addItem(visualItem);
-
-            tile.visualItem = visualItem;
-            tile.srcX = sourceX;
-            tile.srcY = sourceY;
-            tile.tilesetId = m_currentTilesetId;
+            setTileItem(m_currentLayer, origin + QPoint(x, y), tileImage);
         }
     }
     updatePlacementPreview(scenePos);
@@ -344,11 +282,12 @@ void MapScene::eraseTile(QPointF scenePos) {
         return;
     }
 
-    const QPoint tilePosition = Grid::sceneToTile(scenePos);
-    if (!Grid::contains(EditorConfig::MAP_SIZE, tilePosition))
-        return;
-
-    replaceTileIfExists(tilePosition.x(), tilePosition.y());
+    // Erasing a cell of a prefab erases the whole prefab, so redraw every cell that changed
+    const QVector<QPoint> erasedCells =
+            m_subZone->erase(m_currentLayer, Grid::sceneToTile(scenePos));
+    for (const QPoint& cell: erasedCells) {
+        clearTileItem(m_currentLayer, cell);
+    }
     updatePlacementPreview(scenePos);
 }
 
@@ -361,7 +300,7 @@ void MapScene::mousePressEvent(QGraphicsSceneMouseEvent* event) {
     if (m_currentLayer >= EditorConfig::LAYER_COUNT) {
         if (event->button() == Qt::RightButton) {
             const QPoint position = Grid::sceneToTile(event->scenePos());
-            if (Grid::contains(EditorConfig::MAP_SIZE, position)) {
+            if (m_subZone->contains(position)) {
                 emit tileRightClicked(position);
             }
         }
@@ -467,46 +406,37 @@ void MapScene::drawBackground(QPainter* painter, const QRectF& rect) {
                       Qt::gray);  // Fill the map area with a lighter gray color
 }
 
-QJsonObject MapScene::generateSubZoneJson(int subZoneId) const {
+QJsonObject MapScene::generateSubZoneJson() const {
     QJsonObject subZoneObject;
-    subZoneObject["subzone"] = subZoneId;
+    subZoneObject["subzone"] = m_subZone->id();
 
+    const QSize size = m_subZone->size();
     QJsonArray layersArray;
-    QJsonArray prefabPlacementsArray;
-    QSet<int> savedPrefabPlacementIds;
-
-    for (int l = 0; l < EditorConfig::LAYER_COUNT; ++l) {
-        QJsonObject layerObject;
-        layerObject["type"] = l;
-
+    for (int layer = 0; layer < EditorConfig::LAYER_COUNT; ++layer) {
         QJsonArray tiles2DArray;
-
-        for (int y = 0; y < EditorConfig::MAP_HEIGHT; ++y) {
+        for (int y = 0; y < size.height(); ++y) {
             QJsonArray rowArray;
-
-            for (int x = 0; x < EditorConfig::MAP_WIDTH; ++x) {
-                const TileData& tile = m_tiles[l][x][y];
-
-                const TileRef tileRef{tile.tilesetId, tile.srcX, tile.srcY};
-                rowArray.append(tileRef.toString());
-                // Append prefab placement data once per placement
-                if (!tileRef.isEmpty() && tile.prefabPlacementId != 0 &&
-                    !savedPrefabPlacementIds.contains(tile.prefabPlacementId)) {
-                    QJsonObject prefabPlacement;
-                    prefabPlacement["tilesetId"] = tile.tilesetId;
-                    prefabPlacement["prefabId"] = tile.prefabId;
-                    prefabPlacement["layer"] = l;
-                    prefabPlacement["x"] = tile.prefabOriginX;
-                    prefabPlacement["y"] = tile.prefabOriginY;
-                    prefabPlacementsArray.append(prefabPlacement);
-                    savedPrefabPlacementIds.insert(tile.prefabPlacementId);
-                }
+            for (int x = 0; x < size.width(); ++x) {
+                rowArray.append(m_subZone->tileAt(layer, QPoint(x, y)).toString());
             }
             tiles2DArray.append(rowArray);
         }
 
+        QJsonObject layerObject;
+        layerObject["type"] = layer;
         layerObject["tiles"] = tiles2DArray;
         layersArray.append(layerObject);
+    }
+
+    QJsonArray prefabPlacementsArray;
+    for (const PrefabPlacement& placement: m_subZone->prefabPlacements()) {
+        QJsonObject prefabPlacement;
+        prefabPlacement["tilesetId"] = placement.tilesetId;
+        prefabPlacement["prefabId"] = placement.prefabId;
+        prefabPlacement["layer"] = placement.layer;
+        prefabPlacement["x"] = placement.area.x();
+        prefabPlacement["y"] = placement.area.y();
+        prefabPlacementsArray.append(prefabPlacement);
     }
 
     subZoneObject["layers"] = layersArray;
@@ -530,8 +460,10 @@ bool MapScene::loadSubZoneJson(const QJsonObject& subZoneObject, int width, int 
         return false;
     }
 
+    // Everything is read into a new subzone first, so this scene is only changed if the whole
+    // subzone is valid
+    auto loadedSubZone = std::make_unique<SubZone>(m_subZone->id(), EditorConfig::MAP_SIZE);
     QVector<bool> foundLayers(EditorConfig::LAYER_COUNT, false);
-    int unresolvedCount = 0;
 
     for (const QJsonValue& layerValue: layersArray) {
 
@@ -593,22 +525,7 @@ bool MapScene::loadSubZoneJson(const QJsonObject& subZoneObject, int width, int 
                     continue;
                 }
 
-                TileData& tile = m_tiles[layerIndex][x][y];
-                tile.tilesetId = tileRef->tilesetId;
-                tile.srcX = tileRef->x;
-                tile.srcY = tileRef->y;
-
-                const QPixmap tileImage = tileImages.value(tileString);
-                if (tileImage.isNull()) {
-                    ++unresolvedCount;
-                    continue;
-                }
-
-                QGraphicsPixmapItem* visualItem = addPixmap(tileImage);
-                visualItem->setPos(Grid::tileToScene(QPoint(x, y)));
-                visualItem->setZValue(layerIndex);
-
-                tile.visualItem = visualItem;
+                loadedSubZone->paintTile(layerIndex, QPoint(x, y), *tileRef);
             }
         }
         foundLayers[layerIndex] = true;
@@ -642,25 +559,36 @@ bool MapScene::loadSubZoneJson(const QJsonObject& subZoneObject, int width, int 
         const int originX = placement.value("x").toInt(-1);
         const int originY = placement.value("y").toInt(-1);
         const PrefabDefinition prefab = prefabs.value(prefabKey(tilesetId, prefabId));
-        if (tilesetId.isEmpty() || prefabId.isEmpty() || prefab.id.isEmpty() || layer < 0 ||
-            layer >= EditorConfig::LAYER_COUNT || originX < 0 || originY < 0 ||
-            originX + prefab.widthTiles > width || originY + prefab.heightTiles > height) {
+        const QRect area(originX, originY, prefab.widthTiles, prefab.heightTiles);
+        if (tilesetId.isEmpty() || prefabId.isEmpty() || prefab.id.isEmpty() || originX < 0 ||
+            originY < 0 || originX + prefab.widthTiles > width ||
+            originY + prefab.heightTiles > height ||
+            !loadedSubZone->restorePrefabPlacement(layer, area, tilesetId, prefabId)) {
             errorMessage = "A prefab placement has an invalid ID, layer, or position.";
             return false;
         }
+    }
 
-        const int placementId = m_nextPrefabPlacementId++;
-        for (int x = 0; x < prefab.widthTiles; ++x) {
-            for (int y = 0; y < prefab.heightTiles; ++y) {
-                TileData& tile = m_tiles[layer][originX + x][originY + y];
-                tile.prefabPlacementId = placementId;
-                tile.prefabId = prefabId;
-                tile.prefabOriginX = originX;
-                tile.prefabOriginY = originY;
+    // The whole subzone is valid: replace the current one and draw it
+    m_subZone = std::move(loadedSubZone);
+    resetTileItems();
+
+    const QSize size = m_subZone->size();
+    for (int layer = 0; layer < EditorConfig::LAYER_COUNT; ++layer) {
+        for (int y = 0; y < size.height(); ++y) {
+            for (int x = 0; x < size.width(); ++x) {
+                const TileRef& tile = m_subZone->tileAt(layer, QPoint(x, y));
+                if (tile.isEmpty()) {
+                    continue;
+                }
+                const QPixmap tileImage = tileImages.value(tile.toString());
+                if (tileImage.isNull()) {
+                    ++unresolvedTileCount;
+                    continue;
+                }
+                setTileItem(layer, QPoint(x, y), tileImage);
             }
         }
     }
-
-    unresolvedTileCount += unresolvedCount;
     return true;
 }
