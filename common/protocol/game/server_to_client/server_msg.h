@@ -14,6 +14,7 @@
 #include "common/protocol/game/server_to_client/day_started.h"
 #include "common/protocol/game/server_to_client/entity_added.h"
 #include "common/protocol/game/server_to_client/entity_removed.h"
+#include "common/protocol/game/server_to_client/game_completed.h"
 #include "common/protocol/game/server_to_client/gift_offer.h"
 #include "common/protocol/game/server_to_client/gift_result.h"
 #include "common/protocol/game/server_to_client/inventory_dto.h"
@@ -35,7 +36,7 @@ using ServerVariant =
                      EntityAddedDTO, EntityRemovedDTO, SnapshotDTO, SelfStatsDTO, InventoryDTO,
                      ChestContentDTO, ClockDTO, DayEndedDTO, DayOkProgressDTO, DayStartedDTO,
                      ChatMessageDTO, GiftOfferDTO, GiftResultDTO, PlayersOnMapDTO, CenterStateDTO,
-                     ServerOp::MultiplayerCodeDTO, ActionResultDTO>;
+                     ServerOp::MultiplayerCodeDTO, ActionResultDTO, GameCompletedDTO>;
 
 struct ServerMessage {
     ServerVariant message;

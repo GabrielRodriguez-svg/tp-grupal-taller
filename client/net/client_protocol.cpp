@@ -138,8 +138,8 @@ ServerMessage ClientProtocol::recv_message() {
             return ServerMessage(recv_world_map());
         case ServerOp::GameOperations::PLAYERS_ON_MAP:
             return ServerMessage(recv_players_on_map());
-        // case ServerOp::GameOperations::GAME_COMPLETED:
-        //     return ServerMessage(GameCompletedDTO());
+        case ServerOp::GameOperations::GAME_COMPLETED:
+            return ServerMessage(GameCompletedDTO());
         default:
             throw std::runtime_error("Opcode del servidor no soportado por el cliente");
     }
