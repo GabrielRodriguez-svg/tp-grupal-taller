@@ -66,5 +66,9 @@ std::string run_market_command(const Market& market, NpcType merchant, const std
         return "No entendí lo que pediste.";
     }
 
-    return "";  // falta consultar_catalogo
+    if (command.kind == MarketCommandKind::CONSULT_CATALOG) {
+        return market.catalog(merchant);
+    }
+
+    return "";
 }

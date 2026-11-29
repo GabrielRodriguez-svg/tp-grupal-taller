@@ -32,6 +32,9 @@ public:
 
     TransactionResult sell(NpcType merchant, const std::string& product, uint32_t amount,
                            Wallet& wallet, Inventory& inventory) const;
+
+    std::string catalog(NpcType merchant) const;
+
 };
 
 #endif

@@ -83,3 +83,19 @@ std::optional<CatalogEntry> product_to_sell(const std::string& name) {
     }
     return it->second;
 }
+
+std::vector<std::string> buyable_product_names() {
+    std::vector<std::string> names;
+    for (const auto& [name, _]: BUYABLE_PRODUCTS) {
+        names.push_back(name);
+    }
+    return names;
+}
+
+std::vector<std::string> sellable_product_names() {
+    std::vector<std::string> names;
+    for (const auto& [name, _]: SELLABLE_PRODUCTS) {
+        names.push_back(name);
+    }
+    return names;
+}

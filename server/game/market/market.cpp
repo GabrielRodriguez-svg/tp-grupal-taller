@@ -8,6 +8,32 @@
 #include "market_prices.h"
 #include "product_names.h"
 
+namespace {
+
+std::string merchant_display_name(NpcType merchant) {
+    switch (merchant) {
+        case NpcType::PIERRE:
+            return "Pierre";
+        case NpcType::CLINT:
+            return "Clint";
+        case NpcType::MARNIE:
+            return "Marnie";
+        case NpcType::ROBIN:
+            return "Robin";
+    }
+    return "";
+}
+
+void add_to_list(std::string& list, const std::string& name, uint16_t price) {
+    if (!list.empty()) {
+        list += ", ";
+    }
+    list += name + " " + std::to_string(price);
+}
+
+}
+
+
 Market::Market(PricesConfig prices, QualityConfig qualities):
         prices(std::move(prices)), qualities(qualities) {}
 
@@ -94,4 +120,44 @@ TransactionResult Market::sell(NpcType merchant, const std::string& product, uin
 
     wallet.add_amount(static_cast<uint32_t>(earned));
     return TransactionResult::OK;
+}
+
+std::string Market::catalog(NpcType merchant) const {
+    std::string sells;
+    for (const auto& name: buyable_product_names()) {
+        auto entry = product_to_buy(name).value();
+
+        // por ahora solo se pueden comprar semillas (Market::buy)
+        if (entry.type != ItemType::SEED || !merchant_sells(merchant, entry)) {
+            continue;
+        }
+        add_to_list(sells, name, unit_buy_price(entry, prices).value());
+    }
+
+    std::string buys;
+    for (const auto& name: sellable_product_names()) {
+        auto entry = product_to_sell(name).value();
+
+        // por ahora solo se pueden vender cultivos (Market::sell)
+        if (entry.type != ItemType::CROP || !merchant_buys(merchant, entry)) {
+            continue;
+        }
+        add_to_list(buys, name, unit_sell_price(entry, Quality::Base, prices, qualities).value());
+    }
+
+    auto who = merchant_display_name(merchant);
+    std::string text;
+    
+    if (!sells.empty()) {
+        text += who + " vende: " + sells + ".";
+    }
+
+    if (!buys.empty()) {
+        text += (text.empty() ? "" : " ") + who + " compra: " + buys + ".";
+    }
+    
+    if (text.empty()) {
+        return who + " no tiene nada para ofrecerte.";
+    }
+    return text;;
 }
