@@ -68,7 +68,7 @@ QPushButton[class=&quot;PlusButton&quot;]:hover {
     image: url(:/icons/PlusButtonHover.png);
 }
 QPushButton[class=&quot;PlusButton&quot;]:pressed {
-    image: url(:/icons/PlusButtonHoverPressed.png);
+    image: url(:/icons/PlusButtonPressed.png);
 }
 
 /* MINUS BUTTON */
