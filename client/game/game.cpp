@@ -26,6 +26,7 @@ Game::Game(const CharacterRenderer& character_renderer, const Appearance& appear
         enemy_sprites(renderer),
         projectile_sprites(renderer),
         trap_sprites(renderer),
+        dropped_item_sprites(renderer),
         dynamic_tile_renderer(renderer),
         hud(renderer),
         loader(renderer),
@@ -330,7 +331,10 @@ void Game::enqueue_world_entities(DrawQueue& queue) {
         const AllEntityInfo& entity = entry.second;
         const int screen_x = GameState::to_pixels(entity.x_position + 0.5f) - camera.x();
         const int screen_y = GameState::to_pixels(entity.y_position + 0.5f) - camera.y();
-        const int sort_key = entity.kind == EntityKind::TRAP ? FLOOR_LEVEL : screen_y;
+        int sort_key = screen_y;
+        if (lies_on_floor(entity.kind)) {
+            sort_key = FLOOR_LEVEL;
+        }
         queue.add(sort_key, [this, &entity, screen_x, screen_y]() {
             draw_entity(entity, screen_x, screen_y);
         });
@@ -348,8 +352,17 @@ void Game::draw_entity(const AllEntityInfo& entity, int x, int y) {
         case EntityKind::ENEMY:
             enemy_sprites.draw(renderer, entity.sub_type, entity.state, entity.direction, x, y);
             break;
+        case EntityKind::DROPPED_ITEM:
+            if (entity.slot_info) {
+                dropped_item_sprites.draw(renderer, *entity.slot_info, x, y);
+            }
+            break;
     }
 
     const bool moving = entity.state == EntityState::WALKING;
     entity_sprites.draw(renderer, entity.kind, entity.sub_type, entity.direction, moving, x, y);
+}
+
+bool Game::lies_on_floor(EntityKind kind) {
+    return kind == EntityKind::TRAP || kind == EntityKind::DROPPED_ITEM;
 }
