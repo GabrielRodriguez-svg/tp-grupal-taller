@@ -4,6 +4,8 @@
 
 ServerProtocol::ServerProtocol(Socket&& skt): SVYProtocol(std::move(skt)) {}
 
+ServerProtocol::ServerProtocol(std::unique_ptr<ByteStream> stream):
+        SVYProtocol(std::move(stream)) {}
 
 uint16_t ServerProtocol::encode_position(float tiles) {
     const float scaled = std::round(tiles * POSITION_SCALE);

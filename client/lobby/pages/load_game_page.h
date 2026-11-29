@@ -25,7 +25,7 @@ signals:
 public:
     explicit LoadGamePage(const CharacterRenderer& renderer, QWidget* parent = nullptr);
 
-    void set_games(const std::vector<SavedGame>& saved, const std::vector<GameInfo>& infos);
+    void set_games(const std::vector<SavedGame>& saved, const std::vector<GameEntry>& infos);
 };
 
 #endif  // CLIENT_LOAD_GAME_PAGE_H_

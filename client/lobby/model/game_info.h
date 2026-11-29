@@ -6,7 +6,7 @@
 
 #include "common/constants.h"
 
-struct GameInfo {
+struct GameEntry {
     GameID id;
     std::string name;
     bool multiplayer;

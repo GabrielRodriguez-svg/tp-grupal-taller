@@ -30,7 +30,7 @@ LobbyStatus Connection::resume_game(const ResumeRequestDTO& request) {
     return protocol.resume_game(request);
 }
 
-std::vector<GameInfo> Connection::list_games() {
+std::vector<GameEntry> Connection::list_games() {
     require_lobby_phase();
     return protocol.list_games();
 }

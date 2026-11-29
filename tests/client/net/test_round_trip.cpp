@@ -1,0 +1,177 @@
+#include <deque>
+#include <memory>
+#include <vector>
+
+#include <gtest/gtest.h>
+
+#include "client/net/client_protocol.h"
+#include "server/net/server_protocol.h"
+
+#include "fake_stream.h"
+
+class RoundTripTest: public ::testing::Test {
+private:
+    static void deliver(std::vector<uint8_t>& from, std::deque<uint8_t>& to) {
+        to.insert(to.end(), from.begin(), from.end());
+        from.clear();
+    }
+
+protected:
+    std::vector<uint8_t> client_written;
+    std::deque<uint8_t> client_to_read;
+    std::vector<uint8_t> server_written;
+    std::deque<uint8_t> server_to_read;
+    ClientProtocol client;
+    ServerProtocol server;
+
+    RoundTripTest():
+            client(std::make_unique<FakeStream>(client_written, client_to_read)),
+            server(std::make_unique<FakeStream>(server_written, server_to_read)) {}
+
+    void send_to_server() { deliver(client_written, server_to_read); }
+    void send_to_client() { deliver(server_written, client_to_read); }
+};
+
+// ---- servidor -> cliente ----
+
+TEST_F(RoundTripTest, ZoneStateLlegaIgualAlCliente) {
+    server.send_zone_state(ZoneStateDTO(
+            std::vector<TileRuntimeInfo>{TileRuntimeInfo{5, 7, ContentType::PLANT, 2, 3, 0x09},
+                                         TileRuntimeInfo{256, 2, ContentType::ORE, 1, 0, 0}}));
+    send_to_client();
+
+    const ServerMessage message = client.recv_message();
+
+    const auto* state = std::get_if<ZoneStateDTO>(&message.message);
+    ASSERT_NE(state, nullptr);
+    ASSERT_EQ(state->tiles.size(), 2u);
+    EXPECT_EQ(state->tiles[0].x_tile_position, 5);
+    EXPECT_EQ(state->tiles[0].y_tile_position, 7);
+    EXPECT_EQ(state->tiles[0].type, ContentType::PLANT);
+    EXPECT_EQ(state->tiles[0].sub_type, 2);
+    EXPECT_EQ(state->tiles[0].grow_state, 3);
+    EXPECT_EQ(state->tiles[0].flags, 0x09);
+    EXPECT_EQ(state->tiles[1].x_tile_position, 256);
+    EXPECT_EQ(state->tiles[1].type, ContentType::ORE);
+}
+
+TEST_F(RoundTripTest, ZoneInfoLlegaConSusCapas) {
+    // Los valores de tipo de zona, de capa y de tile se arman con casts: lo que se prueba es que
+    // viajen sin alterarse, no su significado.
+    std::vector<LayerInfo> layers;
+    layers.push_back(LayerInfo{
+            static_cast<LayerType>(0),
+            {TileMapInfo{static_cast<TileType>(1)}, TileMapInfo{static_cast<TileType>(3)},
+             TileMapInfo{static_cast<TileType>(2)}, TileMapInfo{static_cast<TileType>(1)}}});
+    layers.push_back(LayerInfo{
+            static_cast<LayerType>(1),
+            {TileMapInfo{static_cast<TileType>(0)}, TileMapInfo{static_cast<TileType>(12)},
+             TileMapInfo{static_cast<TileType>(0)}, TileMapInfo{static_cast<TileType>(0)}}});
+    server.send_zone_info(ZoneInfoDTO(static_cast<ZoneType>(0), 2, 2, 2, std::move(layers)));
+    send_to_client();
+
+    const ServerMessage message = client.recv_message();
+
+    const auto* zone = std::get_if<ZoneInfoDTO>(&message.message);
+    ASSERT_NE(zone, nullptr);
+    EXPECT_EQ(zone->subzone, 2);
+    EXPECT_EQ(zone->width, 2);
+    EXPECT_EQ(zone->height, 2);
+    ASSERT_EQ(zone->layers.size(), 2u);
+    ASSERT_EQ(zone->layers[0].tiles.size(), 4u);
+    EXPECT_EQ(static_cast<uint8_t>(zone->layers[0].tiles[1].type), 3);
+    EXPECT_EQ(static_cast<uint8_t>(zone->layers[1].tiles[1].type), 12);
+    EXPECT_EQ(static_cast<uint8_t>(zone->layers[1].layer_type), 1);
+}
+
+TEST_F(RoundTripTest, ClockLlegaConDiaYMinutos) {
+    server.send_clock(ClockDTO(3, 300));
+    send_to_client();
+
+    const ServerMessage message = client.recv_message();
+
+    const auto* clock = std::get_if<ClockDTO>(&message.message);
+    ASSERT_NE(clock, nullptr);
+    EXPECT_EQ(clock->day, 3);
+    EXPECT_EQ(clock->minutes, 300);
+}
+
+TEST_F(RoundTripTest, SelfStatsLlegaConTodosSusCampos) {
+    server.send_self_stats(SelfStatsDTO(80, 100, 30, 70, 256));
+    send_to_client();
+
+    const ServerMessage message = client.recv_message();
+
+    const auto* stats = std::get_if<SelfStatsDTO>(&message.message);
+    ASSERT_NE(stats, nullptr);
+    EXPECT_EQ(stats->actual_health, 80);
+    EXPECT_EQ(stats->max_health, 100);
+    EXPECT_EQ(stats->actual_energy, 30);
+    EXPECT_EQ(stats->max_energy, 70);
+    EXPECT_EQ(stats->actual_coins, 256u);
+}
+
+TEST_F(RoundTripTest, EntityRemovedLlegaConEntidadYMotivo) {
+    server.send_entity_removed(EntityRemovedDTO{7, EntityRemovedReason::DIED});
+    send_to_client();
+
+    const ServerMessage message = client.recv_message();
+
+    const auto* removed = std::get_if<EntityRemovedDTO>(&message.message);
+    ASSERT_NE(removed, nullptr);
+    EXPECT_EQ(removed->entity, 7);
+    EXPECT_EQ(removed->reason, EntityRemovedReason::DIED);
+}
+
+TEST_F(RoundTripTest, SnapshotConservaLasPosicionesEnTiles) {
+    std::vector<BaseEntityInfo> entities;
+    entities.emplace_back(7, 5.0f, 2.5f, Direction::DOWN, EntityState::HURT, 0);
+    server.send_snapshot(SnapshotDTO(std::move(entities)));
+    send_to_client();
+
+    const ServerMessage message = client.recv_message();
+
+    const auto* snapshot = std::get_if<SnapshotDTO>(&message.message);
+    ASSERT_NE(snapshot, nullptr);
+    ASSERT_EQ(snapshot->entities.size(), 1u);
+    EXPECT_EQ(snapshot->entities[0].entity, 7);
+    EXPECT_FLOAT_EQ(snapshot->entities[0].x_position, 5.0f);
+    EXPECT_FLOAT_EQ(snapshot->entities[0].y_position, 2.5f);
+    EXPECT_EQ(snapshot->entities[0].direction, Direction::DOWN);
+    EXPECT_EQ(snapshot->entities[0].state, EntityState::HURT);
+}
+
+// ---- cliente -> servidor ----
+
+TEST_F(RoundTripTest, UseItemLlegaAlServidorIgual) {
+    client.send_request(UseItemDTO(2, 5, 7));
+    send_to_server();
+
+    ASSERT_TRUE(server.recv_game_operation().has_value());
+    const UseItemDTO use = server.recv_use_item_request();
+
+    EXPECT_EQ(use.slot, 2);
+    EXPECT_EQ(use.x_tile_position, 5);
+    EXPECT_EQ(use.y_tile_position, 7);
+}
+
+TEST_F(RoundTripTest, InteractTileLlegaAlServidorIgual) {
+    client.send_request(InteractTileDTO(300, 4));
+    send_to_server();
+
+    ASSERT_TRUE(server.recv_game_operation().has_value());
+    const InteractTileDTO interact = server.recv_interact_tile_request();
+
+    EXPECT_EQ(interact.x_tile_position, 300);
+    EXPECT_EQ(interact.y_tile_position, 4);
+}
+
+TEST_F(RoundTripTest, InteractEntityLlegaAlServidorIgual) {
+    client.send_request(InteractEntityDTO(9));
+    send_to_server();
+
+    ASSERT_TRUE(server.recv_game_operation().has_value());
+    const InteractEntityDTO interact = server.recv_interact_entity_request();
+
+    EXPECT_EQ(interact.entity, 9);
+}

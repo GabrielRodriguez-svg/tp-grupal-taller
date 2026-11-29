@@ -160,7 +160,7 @@ void Lobby::on_new_game_confirmed(const QString& game_name, MapID map_id) {
 void Lobby::on_load_game_requested() {
     Connection* conn = server_link.get();
     const std::vector<SavedGame> saved = saved_games.load();
-    const auto games = std::make_shared<std::vector<GameInfo>>();
+    const auto games = std::make_shared<std::vector<GameEntry>>();
 
     async_runner.run([conn, games]() { *games = conn->list_games(); },
                      [this, saved, games]() {
@@ -197,7 +197,7 @@ void Lobby::on_load_game_selected(GameID game_id) {
 
 void Lobby::on_list_games_requested() {
     Connection* conn = server_link.get();
-    const auto games = std::make_shared<std::vector<GameInfo>>();
+    const auto games = std::make_shared<std::vector<GameEntry>>();
 
     async_runner.run([conn, games]() { *games = conn->list_games(); },
                      [this, games]() {

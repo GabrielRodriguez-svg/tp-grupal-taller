@@ -36,7 +36,7 @@ public:
     void stop();
     LobbyStatus create_game(const CreateRequestDTO& request, GameID& game_id);
     LobbyStatus resume_game(const ResumeRequestDTO& request);
-    std::vector<GameInfo> list_games();
+    std::vector<GameEntry> list_games();
     std::vector<MapInfo> list_maps();
     LobbyStatus join_game(const JoinRequestDTO& request, GameID& game_id);
     LobbyStatus check_code(const std::string& code);

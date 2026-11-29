@@ -86,7 +86,7 @@ public:
         LOBBY OPERATIONS
 
     */
-    std::vector<GameInfo> list_games();
+    std::vector<GameEntry> list_games();
     std::vector<MapInfo> list_maps();
     LobbyStatus create_game(const CreateRequestDTO& request, GameID& game_id);
     LobbyStatus join_game(const JoinRequestDTO& request, GameID& game_id);

@@ -48,7 +48,7 @@ GameListPage::GameListPage(QWidget* parent):
     connect(refresh_button, &ImageButton::clicked, this, &GameListPage::refresh_requested);
 }
 
-void GameListPage::set_games(const std::vector<GameInfo>& games) {
+void GameListPage::set_games(const std::vector<GameEntry>& games) {
     list->clear();
 
     if (games.empty()) {
@@ -57,7 +57,7 @@ void GameListPage::set_games(const std::vector<GameInfo>& games) {
         return;
     }
 
-    for (const GameInfo& game: games) {
+    for (const GameEntry& game: games) {
         const QString text = QString("%1   -   %2/%3 jugadores")
                                      .arg(QString::fromStdString(game.name))
                                      .arg(static_cast<int>(game.players))

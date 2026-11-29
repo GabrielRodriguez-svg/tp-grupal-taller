@@ -42,11 +42,11 @@ LoadGamePage::LoadGamePage(const CharacterRenderer& renderer, QWidget* parent):
 }
 
 void LoadGamePage::set_games(const std::vector<SavedGame>& saved,
-                             const std::vector<GameInfo>& infos) {
+                             const std::vector<GameEntry>& infos) {
     list->clear();
 
     for (const SavedGame& save: saved) {
-        const auto info = std::find_if(infos.begin(), infos.end(), [&save](const GameInfo& game) {
+        const auto info = std::find_if(infos.begin(), infos.end(), [&save](const GameEntry& game) {
             return game.id == save.game_id;
         });
         if (info == infos.end()) {

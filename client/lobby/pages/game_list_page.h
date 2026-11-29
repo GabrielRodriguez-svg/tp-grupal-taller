@@ -29,7 +29,7 @@ signals:
 public:
     explicit GameListPage(QWidget* parent = nullptr);
 
-    void set_games(const std::vector<GameInfo>& games);
+    void set_games(const std::vector<GameEntry>& games);
     void set_busy(bool busy);
 };
 

@@ -12,11 +12,11 @@ ClientProtocol::ClientProtocol(std::unique_ptr<ByteStream> stream):
 
 // lobby operations
 
-std::vector<GameInfo> ClientProtocol::list_games() {
+std::vector<GameEntry> ClientProtocol::list_games() {
     send_operation(LobbyOperation::LIST_GAMES);
 
     const uint16_t count = recv_uint16_t();
-    std::vector<GameInfo> games;
+    std::vector<GameEntry> games;
     games.reserve(count);
     for (uint16_t i = 0; i < count; ++i) {
         const GameID id = recv_uint16_t();

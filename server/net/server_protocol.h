@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <string>
 #include <utility>
@@ -90,6 +91,7 @@ private:
 
 public:
     explicit ServerProtocol(Socket&& skt);
+    explicit ServerProtocol(std::unique_ptr<ByteStream> stream);
 
     /*
 
