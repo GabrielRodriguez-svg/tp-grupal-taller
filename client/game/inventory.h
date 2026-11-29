@@ -23,6 +23,7 @@ public:
     void select(int slot);
     int selected_slot() const;
     SlotInfo slot(int index) const;
+    int slot_count() const;
 };
 
 #endif  // CLIENT_GAME_INVENTORY_H_

@@ -14,6 +14,7 @@
 #include "game/dynamic_tile_renderer.h"
 #include "game/frame_limiter.h"
 #include "game/game_state.h"
+#include "game/inventory_window.h"
 #include "game/movement_input.h"
 #include "game/remote_players.h"
 #include "game/settings_menu.h"
@@ -43,6 +44,7 @@ private:
     NameTag own_name;
     ChatBox chat;
     SettingsMenu menu;
+    InventoryWindow inventory_window;
     DayEndOverlay day_end;
     MovementInput movement;
     FrameLimiter frame_limiter;
@@ -56,6 +58,7 @@ private:
     void handle_game_event(const SDL_Event& event);
     void handle_menu_action(SettingsMenu::Action action);
     void handle_chat_event(const SDL_Event& event);
+    void handle_inventory_event(const SDL_Event& event);
     void open_chat();
     void open_menu();
     void on_direction_changed();
@@ -67,6 +70,7 @@ private:
     void on_mouse_click(const SDL_MouseButtonEvent& click);
     void sync_day_end();
     void toggle_fullscreen();
+    void open_inventory();
 
 public:
     Game(const CharacterRenderer& character_renderer, const Appearance& appearance,

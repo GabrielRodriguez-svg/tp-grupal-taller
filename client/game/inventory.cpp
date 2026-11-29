@@ -21,3 +21,5 @@ SlotInfo Inventory::slot(int index) const {
     }
     return all_slots[static_cast<std::size_t>(index)];
 }
+
+int Inventory::slot_count() const { return static_cast<int>(all_slots.size()); }

@@ -30,6 +30,7 @@ Game::Game(const CharacterRenderer& character_renderer, const Appearance& appear
         own_name(renderer, name_text, player_name),
         chat(renderer),
         menu(renderer, audio),
+        inventory_window(renderer),
         day_end(renderer, audio),
         movement(),
         frame_limiter(),
@@ -65,6 +66,8 @@ void Game::handle_events() {
             if (day_end.handle_event(event)) {
                 connection.send_request(DayOkDTO{});
             }
+        } else if (inventory_window.is_open()) {
+            handle_inventory_event(event);
         } else if (menu.is_open()) {
             handle_menu_action(menu.handle_event(event));
         } else if (chat.is_typing()) {
@@ -82,6 +85,8 @@ void Game::handle_game_event(const SDL_Event& event) {
                 open_menu();
             } else if (event.key.keysym.sym == SDLK_RETURN && event.key.repeat == 0) {
                 open_chat();
+            } else if (event.key.keysym.sym == SDLK_e && event.key.repeat == 0) {
+                open_inventory();
             } else if (event.key.repeat == 0 && movement.key_down(event.key.keysym.sym)) {
                 on_direction_changed();
             } else if (event.key.repeat == 0) {
@@ -125,6 +130,12 @@ void Game::handle_menu_action(SettingsMenu::Action action) {
 void Game::handle_chat_event(const SDL_Event& event) {
     if (const auto message = chat.handle_event(event)) {
         connection.send_request(*message);
+    }
+}
+
+void Game::handle_inventory_event(const SDL_Event& event) {
+    if (const auto swap = inventory_window.handle_event(event, state.inventory())) {
+        connection.send_request(*swap);
     }
 }
 
@@ -204,12 +215,17 @@ void Game::draw() {
         own_name.draw(own_x, AnimatedCharacter::top_of(own_y, CHARACTER_SCALE));
 
         hud.draw(state.status(), state.inventory());
+
+        if (inventory_window.is_open()) {
+            inventory_window.draw(state.inventory());
+        }
         chat.draw();
     }
 
     if (menu.is_open()) {
         menu.draw();
     }
+
 
     if (day_end.is_open()) {
         day_end.draw();
@@ -283,4 +299,11 @@ void Game::sync_day_end() {
 void Game::toggle_fullscreen() {
     const bool is_fullscreen = (window.GetFlags() & SDL_WINDOW_FULLSCREEN_DESKTOP) != 0;
     window.SetFullscreen(is_fullscreen ? 0 : SDL_WINDOW_FULLSCREEN_DESKTOP);
+}
+
+void Game::open_inventory() {
+    if (movement.release_all()) {
+        on_direction_changed();
+    }
+    inventory_window.open();
 }
