@@ -175,3 +175,67 @@ TEST_F(RoundTripTest, InteractEntityLlegaAlServidorIgual) {
 
     EXPECT_EQ(interact.entity, 9);
 }
+
+// ---- regalos ----
+
+TEST_F(RoundTripTest, GiveGiftLlegaAlServidorIgual) {
+    client.send_request(GiveGiftDTO(2, 3, 300));
+    send_to_server();
+
+    ASSERT_TRUE(server.recv_game_operation().has_value());
+    const GiveGiftDTO gift = server.recv_give_gift_request();
+
+    EXPECT_EQ(gift.slot_idx, 2);
+    EXPECT_EQ(gift.amount, 3);
+    EXPECT_EQ(gift.entity, 300);
+}
+
+TEST_F(RoundTripTest, AnswerGiftAceptarLlegaAlServidorIgual) {
+    client.send_request(AnswerGiftDTO(7, AnswerType::ACCEPT));
+    send_to_server();
+
+    ASSERT_TRUE(server.recv_game_operation().has_value());
+    const AnswerGiftDTO answer = server.recv_answer_gift_request();
+
+    EXPECT_EQ(answer.gift_id, 7);
+    EXPECT_EQ(answer.answer, AnswerType::ACCEPT);
+}
+
+TEST_F(RoundTripTest, AnswerGiftRechazarLlegaAlServidorIgual) {
+    client.send_request(AnswerGiftDTO(7, AnswerType::REFUSE));
+    send_to_server();
+
+    ASSERT_TRUE(server.recv_game_operation().has_value());
+    const AnswerGiftDTO answer = server.recv_answer_gift_request();
+
+    EXPECT_EQ(answer.gift_id, 7);
+    EXPECT_EQ(answer.answer, AnswerType::REFUSE);
+}
+
+TEST_F(RoundTripTest, GiftOfferLlegaIgualAlCliente) {
+    server.send_gift_offer(GiftOfferDTO(7, "Pepe", SlotInfo{ItemInfo{2, 0, 1}, 3}));
+    send_to_client();
+
+    const ServerMessage message = client.recv_message();
+
+    const auto* offer = std::get_if<GiftOfferDTO>(&message.message);
+    ASSERT_NE(offer, nullptr);
+    EXPECT_EQ(offer->gift_id, 7);
+    EXPECT_EQ(offer->from, "Pepe");
+    EXPECT_EQ(offer->item.info.item_type, 2);
+    EXPECT_EQ(offer->item.info.subtype, 0);
+    EXPECT_EQ(offer->item.info.quality, 1);
+    EXPECT_EQ(offer->item.amount, 3);
+}
+
+TEST_F(RoundTripTest, GiftResultLlegaIgualAlCliente) {
+    server.send_gift_result(GiftResultDTO(9, GiftResult::EXPIRED));
+    send_to_client();
+
+    const ServerMessage message = client.recv_message();
+
+    const auto* result = std::get_if<GiftResultDTO>(&message.message);
+    ASSERT_NE(result, nullptr);
+    EXPECT_EQ(result->gift_id, 9);
+    EXPECT_EQ(result->result, GiftResult::EXPIRED);
+}

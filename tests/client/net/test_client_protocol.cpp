@@ -1,5 +1,6 @@
 #include <deque>
 #include <memory>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -250,4 +251,64 @@ TEST_F(ClientProtocolTest, SnapshotConvierteLasPosicionesATiles) {
     EXPECT_FLOAT_EQ(entity.y_position, 2.5f);
     EXPECT_EQ(entity.direction, Direction::DOWN);
     EXPECT_EQ(static_cast<uint8_t>(entity.state), 0x01);
+}
+
+// ---- regalos ----
+
+TEST_F(ClientProtocolTest, GiveGiftSeEnviaConSlotCantidadYDestinatario) {
+    protocol.send_request(GiveGiftDTO(2, 3, 300));
+
+    // opcode 0x17, slot (1 byte), cantidad (2 bytes), entidad (2 bytes); 300 = 0x012C
+    const std::vector<uint8_t> expected = {0x17, 0x02, 0x00, 0x03, 0x01, 0x2C};
+    EXPECT_EQ(written, expected);
+}
+
+TEST_F(ClientProtocolTest, AnswerGiftAceptarSeEnviaConElIdDelRegaloYUno) {
+    protocol.send_request(AnswerGiftDTO(7, AnswerType::ACCEPT));
+
+    const std::vector<uint8_t> expected = {0x18, 0x00, 0x07, 0x01};
+    EXPECT_EQ(written, expected);
+}
+
+TEST_F(ClientProtocolTest, AnswerGiftRechazarSeEnviaConElIdDelRegaloYCero) {
+    protocol.send_request(AnswerGiftDTO(7, AnswerType::REFUSE));
+
+    const std::vector<uint8_t> expected = {0x18, 0x00, 0x07, 0x00};
+    EXPECT_EQ(written, expected);
+}
+
+TEST_F(ClientProtocolTest, GiftOfferSeDecodificaConRemitenteEItem) {
+    // opcode 0x8F, gift_id 7, nombre "Pepe" (2 bytes de largo + texto),
+    // ítem: tipo 2 (CROP), subtipo 0, calidad 1, cantidad 3
+    to_read = {0x8F, 0x00, 0x07, 0x00, 0x04, 'P', 'e', 'p', 'e', 0x02, 0x00, 0x01, 0x03};
+
+    const ServerMessage message = protocol.recv_message();
+
+    const auto* offer = std::get_if<GiftOfferDTO>(&message.message);
+    ASSERT_NE(offer, nullptr);
+    EXPECT_EQ(offer->gift_id, 7);
+    EXPECT_EQ(offer->from, "Pepe");
+    EXPECT_EQ(offer->item.info.item_type, 2);
+    EXPECT_EQ(offer->item.info.subtype, 0);
+    EXPECT_EQ(offer->item.info.quality, 1);
+    EXPECT_EQ(offer->item.amount, 3);
+}
+
+TEST_F(ClientProtocolTest, GiftResultSeDecodificaConCadaUnoDeSusResultados) {
+    const std::vector<std::pair<uint8_t, GiftResult>> cases = {
+            {0x00, GiftResult::ACCEPTED},
+            {0x01, GiftResult::REFUSED},
+            {0x02, GiftResult::EXPIRED},
+    };
+
+    for (const auto& [byte, expected]: cases) {
+        to_read = {0x90, 0x00, 0x09, byte};
+
+        const ServerMessage message = protocol.recv_message();
+
+        const auto* result = std::get_if<GiftResultDTO>(&message.message);
+        ASSERT_NE(result, nullptr);
+        EXPECT_EQ(result->gift_id, 9);
+        EXPECT_EQ(result->result, expected);
+    }
 }
