@@ -3,30 +3,43 @@
 #include <random>
 #include <variant>
 
+#include "common/constants.h"
 #include "common/entity/entity_info.h"
 #include "common/entity/entity_kind.h"
 #include "common/entity/entity_removed_reason.h"
 #include "common/protocol/game/client_to_server/leave_game.h"
 #include "common/protocol/game/game_operations.h"
+#include "common/protocol/game/server_to_client/action_result.h"
 #include "common/protocol/game/server_to_client/chat_message.h"
 #include "common/protocol/game/server_to_client/entity_added.h"
 #include "common/protocol/game/server_to_client/entity_removed.h"
+#include "common/protocol/game/server_to_client/inventory_dto.h"
 #include "common/protocol/game/server_to_client/self_stats.h"
 #include "common/protocol/game/server_to_client/server_msg.h"
 #include "common/protocol/lobby/appearance_dto.h"
+#include "common/queue.h"
 #include "entity/player/vitals.h"
 #include "entity/position.h"
 #include "server/events/zone_event.h"
+#include "server/game/action_result_game.h"
 #include "server/game/entity/collision_checker.h"
+#include "server/game/inventory/inventory.h"
+#include "server/game/inventory/inventory_status.h"
+#include "server/game/inventory/item/tool/pickaxe.h"
+#include "server/game/inventory/item/tool/shovel.h"
+#include "server/game/inventory/item/tool/sword.h"
+#include "server/game/inventory/item/tool/watering_can.h"
+#include "server/game/map/tile_position.h"
 
 Game::Game(const std::string& name, const std::string& creator_name, const GameMap& game_map,
            RuntimeMap&& run_map, CodeGenerator& code_generator, Configuration& configuration):
         receiver(std::make_shared<Queue<ClientMessage>>()),
-        name(name),
+        game_name(name),
         creator_name(creator_name),
         code_generator(code_generator),
         configuration(configuration),
-        world(game_map, std::move(run_map)),
+        clock(configuration.game_config.game_speed_seconds * TICKS_PER_SECOND / DAY_LENGTH_MINUTES),
+        world(game_map, std::move(run_map), clock),
         collision_checker(world),
         events() {}
 
@@ -42,7 +55,10 @@ Game::Game(const std::string& name, const std::string& creator_name, const GameM
 
 Inventory Game::make_default_inventory() {
     auto&& inventory = Inventory();
-    // to do --> agregar las 4 herramientas
+    inventory.add_item(std::make_unique<Sword>(), ONE_UNIT);
+    inventory.add_item(std::make_unique<Shovel>(), ONE_UNIT);
+    inventory.add_item(std::make_unique<Pickaxe>(), ONE_UNIT);
+    inventory.add_item(std::make_unique<WateringCan>(), ONE_UNIT);
     return inventory;
 }
 
@@ -80,14 +96,14 @@ void Game::process_switched_zone(const std::string& player_name, Player& player)
     //             });
 
     events.push_back(ZoneEvent{.type = ZoneEvent::Type::PLAYER_LEFT,
-                               .player_name = name,
+                               .player_name = player_name,
                                .player = &player,
                                .location = location});
 
     player.change_zone(target);
 
     events.push_back(ZoneEvent{.type = ZoneEvent::Type::PLAYER_JOINED,
-                               .player_name = name,
+                               .player_name = player_name,
                                .player = &player,
                                .location = location});
 
@@ -133,6 +149,21 @@ void Game::broadcast(const ServerMessage& message,
     }
 }
 
+void Game::send_to(const std::string& name, ServerMessage&& msg) {
+    const auto& it = players.find(name);
+    if (it != players.end()) {
+        auto& player = it->second.second;
+        if (!player.connected()) {
+            return;
+        }
+        try {
+            it->second.first->push(msg);
+        } catch (const ClosedQueue&) {
+            disconnect(name);
+        }
+    }
+}
+
 /* COMMANDS TO PROCESS  */
 
 void Game::move(const std::string& name, const Direction& direction) {
@@ -144,7 +175,26 @@ void Game::move(const std::string& name, const Direction& direction) {
 }
 
 void Game::use_item(const std::string& name, const uint8_t slot_idx, const uint16_t x_tile_pos,
-                    const uint16_t y_tile_pos) {}
+                    const uint16_t y_tile_pos) {
+
+    const auto& it = players.find(name);
+    if (it != players.end()) {
+        auto tile_pos = TilePosition(x_tile_pos, y_tile_pos);
+
+        auto res = it->second.second.use_item(slot_idx, tile_pos, world);
+        if (res != ActionResultGame::OK) {
+            // appendear el evento resultante si no es ok para avisar al jugador
+        } else {
+            auto& player = it->second.second;
+            auto& vitals = player.get_vitals();
+            send_to(name, ServerMessage(SelfStatsDTO(vitals.get_life(), vitals.get_max_life(),
+                                                     vitals.get_energy(), vitals.get_max_energy(),
+                                                     player.get_actual_coins())));
+            send_to(name, ServerMessage(InventoryDTO(player.inventory_slots())));
+            send_to(name, ServerMessage(TilesChangedDTO(world.tiles_changed())));
+        }
+    }
+}
 
 void Game::interact_tile(const std::string& name, const uint16_t x_tile_pos,
                          const uint16_t y_tile_pos) {}
@@ -152,6 +202,16 @@ void Game::interact_tile(const std::string& name, const uint16_t x_tile_pos,
 void Game::interact_entity(const std::string& name, const EntityID entity_id) {}
 
 void Game::swap_slots(const std::string& name, const uint8_t slot_idx_1, const uint8_t slot_idx_2) {
+    const auto& it = players.find(name);
+    if (it != players.end()) {
+        auto res = it->second.second.swap_slots(slot_idx_1, slot_idx_2);
+        if (res == InventoryResponse::OK) {
+            send_to(name, ServerMessage(InventoryDTO(it->second.second.inventory_slots())));
+        } else {
+            send_to(name, ServerMessage(ActionResultDTO(ClientOp::GameOperations::SWAP_SLOTS,
+                                                        ActionResult::INVALID_SLOT)));
+        }
+    }
 }
 
 void Game::chest_transfer(const std::string& name, const uint16_t x_tile_pos,
@@ -164,14 +224,7 @@ void Game::send_chat(const std::string& player_name, const std::string& text,
 
     if (recipient.has_value()) {
         // si hay destinatario, le mandamos el mensaje solo a él
-        const auto& it = players.find(recipient.value());
-        if (it != players.end()) {
-            try {
-                it->second.first->push(chat_message);
-            } catch (const ClosedQueue&) {
-                disconnect(recipient.value());
-            }
-        }
+        send_to(recipient.value(), std::move(chat_message));
     } else if (kind == KindMessage::CHEAT) {
         // si es de tipo cheat, debemos procesarlo y devolver el resultado
         // to do; procesar el cheat y devolver el resultado
@@ -193,8 +246,6 @@ void Game::send_chat(const std::string& player_name, const std::string& text,
 void Game::give_gift() {}
 
 void Game::answer_gift() {}
-
-void Game::day_ok(const std::string& name) {}
 
 void Game::donate_item(const std::string& name, const uint8_t slot_idx, const uint8_t amount) {}
 
@@ -263,6 +314,18 @@ void Game::disconnect(const std::string& name) {
         broadcast(ServerMessage(ChatMessageDTO(KindMessage::SYSTEM, "SERVER",
                                                name + " se ha desconectado.")),
                   [](const Player&) { return true; });
+
+        day_cycle.untrack_player(name);
+
+        if (clock.is_day_ended() && day_cycle.tracked_count() > 0) {
+            broadcast(ServerMessage(
+                              DayOkProgressDTO(static_cast<uint8_t>(day_cycle.ok_count()),
+                                               static_cast<uint8_t>(day_cycle.tracked_count()))),
+                      [](const Player&) { return true; });
+            if (day_cycle.all_ok()) {
+                start_next_day();
+            }
+        }
     }
 }
 
@@ -281,7 +344,8 @@ void Game::send_zone_info(const ZoneLocation& location, ClientQueue queue) {
 }
 
 void Game::send_zone_state(const ZoneLocation& location, ClientQueue queue) {
-    auto info_run_tiles = world.get_runtime_zone(location.zone, location.subzone, minute_of_day);
+    auto info_run_tiles =
+            world.get_runtime_zone(location.zone, location.subzone, clock.minutes_of_day());
     auto info_state = ZoneStateDTO(std::move(info_run_tiles));
 
     queue->push(ServerMessage(std::move(info_state)));
@@ -452,18 +516,7 @@ void Game::notify_players() {
     }
 }
 
-void Game::advance_clock() {
-
-    uint64_t ticks = ++total_ticks;  // ++ suma 1 al valor guardado y lo asigna a la variable ticks
-
-    if (ticks % TICKS_PER_GAME_MINUTE == 0) {
-
-        // el reloj se queda en el ultimo minuto, todavía no reinicia ni actualiza el día
-        if (minute_of_day < DAY_LENGTH_MINUTES) {
-            minute_of_day += 1;
-        }
-    }
-}
+void Game::advance_clock() { clock.tick(); }
 
 /*
 
@@ -471,17 +524,15 @@ void Game::advance_clock() {
 
 */
 
-const std::string& Game::get_name() const { return name; }
+const std::string& Game::get_name() const { return game_name; }
 
 uint8_t Game::get_max() const { return configuration.game_config.size_per_game; }
 
-uint64_t Game::get_ticks() const { return total_ticks.load(); }
-
 std::string Game::get_code() const { return code.value(); }
 
-int Game::get_minute_of_day() const { return minute_of_day.load(); }
+int Game::get_minute_of_day() const { return clock.minutes_of_day(); }
 
-int Game::get_day_counting() const { return day_counting.load(); }
+int Game::get_day_counting() const { return clock.day(); }
 
 bool Game::has_code() const { return code.has_value(); }
 
@@ -515,6 +566,7 @@ AddPlayerResult Game::add_player(const std::string& name, ClientQueue client_que
 
             send_first_join(new_player, client_queue);
             players.emplace(name, std::make_pair(client_queue, std::move(new_player)));
+            day_cycle.track_player(name);
 
             // guardamos el entity en el map
             const auto& it = players.find(name);
@@ -547,6 +599,10 @@ ReconnectPlayerResult Game::reconnect_player(const std::string& name, ClientQueu
 
             // lo reconectamos
             player.connect();
+            day_cycle.track_player(name);
+            if (player.is_unconscious()) {
+                day_cycle.set_unconscious(name);
+            }
             queue = client_queue;
 
             // conectamos la entidad
@@ -585,6 +641,8 @@ void Game::tick() {
     process_commands();
     update_players();
     advance_clock();
+    update_unconscious_players();
+    check_day_end();
     send_snapshots();
 }
 
@@ -608,6 +666,66 @@ void Game::run() {
         std::this_thread::sleep_until(next);
     }
     receiver->close();
+}
+
+void Game::update_unconscious_players() {
+    for (auto& [player_name, client]: players) {
+        if (client.second.connected() && client.second.is_unconscious()) {
+            day_cycle.set_unconscious(player_name);
+        }
+    }
+}
+
+void Game::check_day_end() {
+    if (day_ended) {
+        return;
+    }
+    if (day_cycle.day_over(minute_of_day)) {
+        day_ended = true;
+        auto reason = (minute_of_day >= DAY_LENGTH_MINUTES) ? DayEndedReason::CLOCK_ENDED :
+                                                              DayEndedReason::PLAYERS_UNCONSCIOUS;
+        broadcast(ServerMessage(DayEndedDTO(reason)), [](const Player&) { return true; });
+    }
+}
+
+void Game::start_next_day() {
+    for (auto& [player_name, client]: players) {
+        auto& player = client.second;
+        if (!player.connected()) {
+            continue;
+        }
+        // antes de start_new_day, que es el que borra quién durmió en cama
+        player.wake_up(day_cycle.slept_in_bed(player_name));
+
+        // to do: reposicionar en la cama si durmió ahí, o en la granja si se desmayó
+    }
+
+    world.advance_day();
+    day_cycle.start_new_day();
+    clock.start_new_day();
+
+    broadcast(ServerMessage(DayStartedDTO(static_cast<uint16_t>(clock.day()))),
+              [](const Player&) { return true; });
+}
+
+void Game::day_ok(const std::string& name) {
+    if (!clock.is_day_ended()) {
+        return;
+    }
+
+    const auto& pair = players.find(name);
+    if (pair == players.end() || !pair->second.second.connected()) {
+        return;
+    }
+
+    day_cycle.give_ok(name);
+    broadcast(ServerMessage(DayOkProgressDTO(static_cast<uint8_t>(day_cycle.ok_count()),
+                                             static_cast<uint8_t>(day_cycle.tracked_count()))),
+              [](const Player&) { return true; });
+
+    if (day_cycle.all_ok()) {
+        start_next_day();
+    }
 }
 
 Game::~Game() {

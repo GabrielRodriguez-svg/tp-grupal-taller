@@ -47,6 +47,8 @@ public:
 
     bool needs_water(int now) const;
 
+    bool is_watered(int now) const;
+
     bool water(int now);
 
     int get_water_delay() const;

@@ -2,8 +2,10 @@
 #define __PLAYER_H__
 
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "../../../../common/constants.h"
 #include "../../../../common/entity/entity_flags.h"
@@ -15,9 +17,14 @@
 #include "../../map/zone_location.h"
 #include "../entity.h"
 #include "../position.h"
+#include "common/protocol/inventory/item_info.h"
+#include "common/protocol/inventory/quality.h"
+#include "server/game/action_result_game.h"
 #include "server/game/entity/collision_checker.h"
 #include "server/game/entity/player/movement.h"
 #include "server/game/entity/rectangle.h"
+#include "server/game/inventory/inventory_status.h"
+#include "server/game/inventory/item/item.h"
 
 #include "appearance.h"
 #include "vitals.h"
@@ -35,11 +42,12 @@ private:
     Movement movement;
 
     uint32_t actual_state_duration = 0;
-    uint32_t attack_cooldown = PLAYER_ATTACK_COOLDOWN;
+    uint32_t attack_cooldown = 0;
 
     bool is_connected = false;  // por default cada jugador está desconectado
     bool subscribed = false;    // por default cada jugador no está suscripto al world map
 
+    bool has_energy_for(uint16_t amount) const;
 
     void hurt();
 
@@ -79,14 +87,25 @@ public:
     bool subscribed_to_world_map() const;
 
     // booleano que indica si puede atacar o no.
-    bool can_attack() const;
+    bool can_attack(uint16_t energy_cost) const;
 
     // atacó a un enemigo. Empieza el estado de ataque en el player.
+    // pre-condición: Se tuvo que verificar que realmente se podía atacar con can_attack()
     void start_attack();
+
+    // booleano que indica si puede usar la herramienta o no
+    bool can_use_tool(uint16_t energy_cost) const;
+
+    // está usando una herramienta. Empieza el estado de usando herramienta en el player
+    // pre-condición: Se tuvo que verificar que realmente se podía empezar a usar la herramienta
+    // con can_use_tool()
+    void start_using_tool();
 
     // si está inconsciente. Es para que el world luego sepa ejecutar
     // si recover_from_unconscious() o recover_from_sleep() y comenzar el día.
     bool is_unconscious() const;
+
+    void wake_up(bool slept_in_bed);
 
     // gasta energía al realizar una acción
     void spend_energy(uint16_t amount);
@@ -106,6 +125,18 @@ public:
 
     // recupera toda la energia y vida luego de haber dormido
     void recover_from_sleep();
+
+    bool is_inventory_full() const;
+
+    bool can_put_in(const ItemType type, const uint8_t subtype, const Quality quality);
+
+    InventoryResponse add_item(std::unique_ptr<Item>&& item, uint32_t amount_to_stack);
+
+    ActionResultGame use_item(const uint8_t slow_idx, TilePosition& position, World& world);
+
+    InventoryResponse swap_slots(const uint8_t slot_a, const uint8_t slot_b);
+
+    std::vector<SlotInfo> inventory_slots();
 
     const Appearance& get_appearance() const;
 

@@ -130,6 +130,11 @@ constexpr float PLAYER_HEIGHT = 0.3f;
 
 /* ENEMIES HITBOX */
 
+constexpr float SKULL_OFFSET_X = 0.25f;
+constexpr float SKULL_OFFSET_Y = 0.25f;
+constexpr float SKULL_WIDTH = 0.50f;
+constexpr float SKULL_HEIGHT = 0.50f;
+
 
 /* TIME STATES */
 
@@ -154,11 +159,22 @@ constexpr uint32_t PLAYER_DEAD_DURATION = TICKS_PER_SECOND;  // 1 segundo
 
 /* ENEMIES */
 
+constexpr uint32_t SKULL_ATTACK_COOLDOWN = TICKS_PER_SECOND * 5 / 100;
+constexpr uint32_t SKULL_STOP_DISTANCE = 1;  // distancia de 1 tile; se puede modificar
 
 constexpr uint32_t SPIKES_TRAP_ACTIVE_TIME = 1 * TICKS_PER_SECOND; /* medido en segundos por tick */
 constexpr uint32_t SPIKES_TRAP_INACTIVE_TIME = 3 * TICKS_PER_SECOND; /* medido en segundos */
 
 constexpr uint32_t FLAMETHROWER_ACTIVE_TIME = 2 * TICKS_PER_SECOND;   /* medido en segundos */
 constexpr uint32_t FLAMETHROWER_INACTIVE_TIME = 4 * TICKS_PER_SECOND; /* medido en segundos */
+
+
+/* ENERGY CONSTANTS */
+
+constexpr uint16_t PICKAXE_ENERGY = 2;
+constexpr uint16_t SHOVEL_ENERGY = 2;
+constexpr uint16_t WATERING_CAN_ENERGY = 1;
+constexpr uint16_t SWORD_ENERGY = 1;
+
 
 #endif  // __CONSTANTS_H__

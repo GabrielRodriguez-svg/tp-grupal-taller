@@ -29,6 +29,9 @@ public:
     bool slept_in_bed(const std::string& name) const;  // durmió en la cama?
 
     void start_new_day();
+
+    int tracked_count() const;
+    int ok_count() const;
 };
 
 #endif  // __DAY_CYCLE_H__

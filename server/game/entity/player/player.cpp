@@ -5,8 +5,10 @@
 #include "common/constants.h"
 #include "common/entity/entity_state.h"
 #include "common/protocol/game/direction.h"
+#include "server/game/context.h"
 #include "server/game/entity/player/movement.h"
 #include "server/game/entity/rectangle.h"
+#include "server/game/inventory/inventory_status.h"
 
 #include "appearance.h"
 #include "vitals.h"
@@ -24,6 +26,7 @@ Player::Player(ZoneLocation&& location, EntityID id, Position&& position, Direct
         vitals(std::move(vitals)),
         movement() {}
 
+bool Player::has_energy_for(uint16_t amount) const { return vitals.get_energy() >= amount; }
 
 void Player::hurt() {
     actual_state_duration = 0;
@@ -99,19 +102,35 @@ void Player::unsubscribe() { subscribed = false; }
 
 bool Player::subscribed_to_world_map() const { return subscribed; }
 
-bool Player::can_attack() const {
-    return state == EntityState::IDLE || state == EntityState::WALKING;
+
+bool Player::can_attack(uint16_t energy_cost) const {
+    return (state == EntityState::IDLE || state == EntityState::WALKING) && attack_cooldown == 0 &&
+           has_energy_for(energy_cost);
 }
 
 void Player::start_attack() {
-    if (state != EntityState::IDLE && state != EntityState::WALKING) {
-        return;
-    }
     actual_state_duration = 0;
     set_new_state(EntityState::ATTACKING);
+    attack_cooldown = PLAYER_ATTACK_COOLDOWN;
 }
 
+bool Player::can_use_tool(uint16_t energy_cost) const {
+    return (state == EntityState::IDLE || state == EntityState::WALKING) &&
+           has_energy_for(energy_cost);
+}
+
+void Player::start_using_tool() {
+    actual_state_duration = 0;
+    set_new_state(EntityState::USING_TOOL);
+}
+
+
 bool Player::is_unconscious() const { return vitals.is_unconscious(); }
+
+void Player::wake_up(bool slept_in_bed) {
+    set_new_state(EntityState::IDLE);
+    vitals.wake_up(slept_in_bed);
+}
 
 void Player::spend_energy(uint16_t amount) { vitals.spend_energy(amount); }
 
@@ -147,6 +166,25 @@ void Player::recover_from_sleep() {
     set_new_state(EntityState::IDLE);
 }
 
+
+bool Player::is_inventory_full() const { return inventory.is_full(); }
+
+
+InventoryResponse Player::add_item(std::unique_ptr<Item>&& item, uint32_t amount_to_stack) {
+    return inventory.add_item(std::move(item), amount_to_stack);
+}
+
+ActionResultGame Player::use_item(const uint8_t slow_idx, TilePosition& position, World& world) {
+    auto context = Context(*this, world, position);
+    return inventory.use_item(slow_idx, context);
+}
+
+InventoryResponse Player::swap_slots(const uint8_t slot_a, const uint8_t slot_b) {
+    return inventory.swap_slots(slot_a, slot_b);
+}
+
+std::vector<SlotInfo> Player::inventory_slots() { return inventory.list_items(); }
+
 const Appearance& Player::get_appearance() const { return appearance; }
 
 const ZoneLocation& Player::get_actual_location() const { return location; }
@@ -172,6 +210,11 @@ Rectangle Player::hitbox_at(const Position& tentative_position) const {
 }
 
 void Player::update(const CollisionChecker& collision_checker) {
+    /* No importa en qué estado esté, su cooldown siempre baja*/
+    if (attack_cooldown > 0) {
+        attack_cooldown -= 1;
+    }
+
     /* Maneja todas las primeras acciones */
     if (vitals.is_unconscious()) {
         if (state != EntityState::UNCONSCIOUS) {

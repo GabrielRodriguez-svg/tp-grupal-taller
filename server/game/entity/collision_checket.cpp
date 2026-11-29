@@ -3,6 +3,8 @@
 #include <cstdint>
 
 #include "server/game/entity/position.h"
+#include "server/game/map/zone_location.h"
+#include "server/game/world.h"
 
 #include "collision_checker.h"
 #include "entity.h"
@@ -88,4 +90,10 @@ Position CollisionChecker::get_closest_valid_position(const Entity& entity,
             current_position.get_y() + (target_position.get_y() - current_position.get_y()) * low;
 
     return Position(x, y);
+}
+
+
+bool CollisionChecker::is_in_range(const Entity& entity, const Position& position) const {
+    auto location = entity.get_location();
+    return world.is_in_range(location.zone, position.get_x_tile(), position.get_y_tile());
 }

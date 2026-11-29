@@ -54,7 +54,7 @@ public:
     virtual Rectangle hitbox_at(const Position& position) const = 0;
 
     // vacío, no hace nada. Si update se necesita, entonces se reescribe en la clase heredada
-    virtual void update(const CollisionChecker& collision_checker) {}
+    virtual void update(const CollisionChecker& _) {}
 
     virtual EntityKind get_kind() const = 0;
 
@@ -62,7 +62,7 @@ public:
 
     virtual uint8_t flags() const = 0;
 
-    virtual ~Entity() = 0;
+    virtual ~Entity() = default;
 };
 
 #endif  // __ENTITY_H__

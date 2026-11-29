@@ -15,6 +15,10 @@ public:
 
     float get_y() const;
 
+    uint16_t get_x_tile() const;
+
+    uint16_t get_y_tile() const;
+
     bool operator==(const Position& other) const;
 
     bool operator<(const Position& other) const;
