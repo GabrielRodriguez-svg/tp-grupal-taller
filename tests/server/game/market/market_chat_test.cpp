@@ -129,3 +129,17 @@ TEST(MarketChat, AnUnknownProductIsReportedWhenSelling) {
     EXPECT_EQ(answer, "No conozco ese producto.");
     EXPECT_EQ(wallet.get_amount(), 0u);
 }
+
+TEST(MarketChat, ConsultingTheCatalogListsWhatTheMerchantTrades) {
+    Market market(full_test_prices(), QualityConfig{1.0, 1.25, 2.0, 4.0, 8.0});
+    Wallet wallet(100);
+    Inventory inventory;
+
+    auto answer = run_market_command(market, NpcType::PIERRE, "/consultar_catalogo", wallet,
+                                     inventory);
+
+    EXPECT_EQ(answer,
+              "Pierre vende: green_onion 10, potato 15, pumpkin 20, strawberry 12. "
+              "Pierre compra: green_onion 25, potato 40, pumpkin 50, strawberry 30.");
+    EXPECT_EQ(wallet.get_amount(), 100u);
+}
