@@ -1,4 +1,4 @@
-#include "catalog/assetcatalog.h"
+#include "catalog/asset_catalog.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -11,7 +11,7 @@
 #include <QPixmap>
 #include <QSet>
 
-#include "core/globals.h"
+#include "core/editor_config.h"
 
 namespace {
 bool hasProjectAssets(const QDir& dir) {

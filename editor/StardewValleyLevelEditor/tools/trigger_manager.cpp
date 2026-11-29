@@ -1,4 +1,4 @@
-#include "tools/triggermanager.h"
+#include "tools/trigger_manager.h"
 
 #include <QColor>
 #include <QFont>
@@ -8,8 +8,8 @@
 #include <QJsonObject>
 #include <QPen>
 
-#include "core/globals.h"
-#include "scene/mapscene.h"
+#include "core/editor_config.h"
+#include "scene/map_scene.h"
 
 TriggerManager::TriggerManager(QObject* parent):
         QObject(parent), m_placementStage(PlacementStage::None), m_nextTriggerId(1) {}

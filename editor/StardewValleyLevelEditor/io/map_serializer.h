@@ -1,11 +1,11 @@
-#ifndef MAPSERIALIZER_H
-#define MAPSERIALIZER_H
+#ifndef MAP_SERIALIZER_H
+#define MAP_SERIALIZER_H
 
 #include <QJsonArray>
 #include <QString>
 #include <QVector>
 
-#include "catalog/assetcatalog.h"
+#include "catalog/asset_catalog.h"
 
 class MapScene;
 class QObject;
@@ -47,4 +47,4 @@ bool loadMap(const QString& mapFilePath, const QVector<MapZoneSpec>& expectedZon
              LoadedMapData& outData, QString& errorMessage);
 }  // namespace MapSerializer
 
-#endif  // MAPSERIALIZER_H
+#endif  // MAP_SERIALIZER_H

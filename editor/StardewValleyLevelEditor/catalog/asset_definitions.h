@@ -1,5 +1,5 @@
-#ifndef ASSETDEFINITIONS_H
-#define ASSETDEFINITIONS_H
+#ifndef ASSET_DEFINITIONS_H
+#define ASSET_DEFINITIONS_H
 
 #include <QList>
 #include <QPixmap>
@@ -36,4 +36,4 @@ struct TilesetViewData {
     QList<PrefabDefinition> prefabs;
 };
 
-#endif  // ASSETDEFINITIONS_H
+#endif  // ASSET_DEFINITIONS_H

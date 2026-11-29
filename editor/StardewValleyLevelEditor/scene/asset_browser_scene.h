@@ -1,5 +1,5 @@
-#ifndef ASSETBROWSERSCENE_H
-#define ASSETBROWSERSCENE_H
+#ifndef ASSET_BROWSER_SCENE_H
+#define ASSET_BROWSER_SCENE_H
 
 #include <QGraphicsRectItem>
 #include <QGraphicsScene>
@@ -9,8 +9,8 @@
 #include <QPixmap>
 #include <QString>
 
-#include "catalog/assetdefinitions.h"
-#include "core/globals.h"
+#include "catalog/asset_definitions.h"
+#include "core/editor_config.h"
 
 class AssetBrowserScene: public QGraphicsScene {
     Q_OBJECT
@@ -40,4 +40,4 @@ private:
     void selectPrefab(int tilesetIndex, const PrefabDefinition& prefab);
 };
 
-#endif  // ASSETBROWSERSCENE_H
+#endif  // ASSET_BROWSER_SCENE_H

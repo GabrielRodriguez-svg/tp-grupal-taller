@@ -8,31 +8,31 @@ set(CMAKE_AUTORCC ON)
 
 # Sources grouped by module (one folder per module)
 set(EDITOR_CORE_SOURCES
-    core/globals.h
+    core/editor_config.h
 )
 
 set(EDITOR_CATALOG_SOURCES
-    catalog/assetcatalog.h catalog/assetcatalog.cpp
-    catalog/assetdefinitions.h
+    catalog/asset_catalog.h catalog/asset_catalog.cpp
+    catalog/asset_definitions.h
 )
 
 set(EDITOR_IO_SOURCES
-    io/mapserializer.h io/mapserializer.cpp
+    io/map_serializer.h io/map_serializer.cpp
 )
 
 set(EDITOR_SCENE_SOURCES
-    scene/mapscene.h scene/mapscene.cpp
-    scene/assetbrowserscene.h scene/assetbrowserscene.cpp
+    scene/map_scene.h scene/map_scene.cpp
+    scene/asset_browser_scene.h scene/asset_browser_scene.cpp
 )
 
 set(EDITOR_TOOLS_SOURCES
-    tools/areaselectiontool.h tools/areaselectiontool.cpp
-    tools/triggermanager.h tools/triggermanager.cpp
+    tools/area_selection_tool.h tools/area_selection_tool.cpp
+    tools/trigger_manager.h tools/trigger_manager.cpp
 )
 
 set(EDITOR_UI_SOURCES
-    ui/mainmenu.h ui/mainmenu.cpp ui/mainmenu.ui
-    ui/mainwindow.h ui/mainwindow.cpp ui/mainwindow.ui
+    ui/main_menu.h ui/main_menu.cpp ui/main_menu.ui
+    ui/main_window.h ui/main_window.cpp ui/main_window.ui
 )
 
 qt_add_executable(StardewValleyLevelEditor
@@ -47,7 +47,7 @@ qt_add_executable(StardewValleyLevelEditor
     resources/resources.qrc
 )
 
-# Includes are written relative to this folder (e.g. "scene/mapscene.h")
+# Includes are written relative to this folder (e.g. "scene/map_scene.h")
 target_include_directories(StardewValleyLevelEditor
     PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}

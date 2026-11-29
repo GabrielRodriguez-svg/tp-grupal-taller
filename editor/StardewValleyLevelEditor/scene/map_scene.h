@@ -1,5 +1,5 @@
-#ifndef MAPSCENE_H
-#define MAPSCENE_H
+#ifndef MAP_SCENE_H
+#define MAP_SCENE_H
 
 #include <QColor>
 #include <QGraphicsPixmapItem>
@@ -15,8 +15,8 @@
 #include <QRectF>
 #include <QSize>
 
-#include "catalog/assetdefinitions.h"
-#include "core/globals.h"
+#include "catalog/asset_definitions.h"
+#include "core/editor_config.h"
 
 class AreaSelectionTool;
 class QKeyEvent;
@@ -117,4 +117,4 @@ private:
     QPoint gridPosition(const QPointF& scenePos, bool clampToMap) const;
 };
 
-#endif  // MAPSCENE_H
+#endif  // MAP_SCENE_H

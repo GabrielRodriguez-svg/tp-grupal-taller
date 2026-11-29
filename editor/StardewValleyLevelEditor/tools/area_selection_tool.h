@@ -1,5 +1,5 @@
-#ifndef AREASELECTIONTOOL_H
-#define AREASELECTIONTOOL_H
+#ifndef AREA_SELECTION_TOOL_H
+#define AREA_SELECTION_TOOL_H
 
 #include <QColor>
 #include <QObject>
@@ -52,4 +52,4 @@ private:
     void destroyPreview();
 };
 
-#endif  // AREASELECTIONTOOL_H
+#endif  // AREA_SELECTION_TOOL_H

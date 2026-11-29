@@ -1,5 +1,5 @@
-#ifndef GLOBALS_H
-#define GLOBALS_H
+#ifndef EDITOR_CONFIG_H
+#define EDITOR_CONFIG_H
 
 #include <QString>
 
@@ -17,4 +17,4 @@ inline const QString TILESETS_MANIFEST_PATH = QStringLiteral("common/tilesets.js
 
 }  // namespace EditorConfig
 
-#endif  // GLOBALS_H
+#endif  // EDITOR_CONFIG_H

@@ -1,5 +1,5 @@
-#ifndef TRIGGERMANAGER_H
-#define TRIGGERMANAGER_H
+#ifndef TRIGGER_MANAGER_H
+#define TRIGGER_MANAGER_H
 
 #include <QJsonArray>
 #include <QObject>
@@ -84,4 +84,4 @@ private:
     void setOverlayVisible(TriggerOverlay& overlay, bool visible);
 };
 
-#endif  // TRIGGERMANAGER_H
+#endif  // TRIGGER_MANAGER_H

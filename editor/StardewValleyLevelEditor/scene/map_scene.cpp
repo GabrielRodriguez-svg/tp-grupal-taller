@@ -1,4 +1,4 @@
-#include "scene/mapscene.h"
+#include "scene/map_scene.h"
 
 #include <QColor>
 #include <QImage>
@@ -9,7 +9,7 @@
 #include <QSet>
 #include <cmath>
 
-#include "tools/areaselectiontool.h"
+#include "tools/area_selection_tool.h"
 
 namespace {
 bool isFullyTransparent(const QPixmap& pixmap) {

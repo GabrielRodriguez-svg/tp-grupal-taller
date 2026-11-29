@@ -1,4 +1,4 @@
-#include "ui/mainmenu.h"
+#include "ui/main_menu.h"
 
 #include <QFileDialog>
 #include <QInputDialog>
@@ -6,9 +6,9 @@
 #include <QMessageBox>
 #include <QPushButton>
 
-#include "ui/mainwindow.h"
+#include "ui/main_window.h"
 
-#include "ui_mainmenu.h"
+#include "ui_main_menu.h"
 
 MainMenu::MainMenu(QWidget* parent): QMainWindow(parent), ui(new Ui::MainMenu) {
     ui->setupUi(this);

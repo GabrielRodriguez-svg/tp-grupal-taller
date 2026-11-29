@@ -1,5 +1,5 @@
-#ifndef MAINWINDOW_H
-#define MAINWINDOW_H
+#ifndef MAIN_WINDOW_H
+#define MAIN_WINDOW_H
 
 #include <QEasingCurve>
 #include <QMainWindow>
@@ -9,8 +9,8 @@
 #include <QString>
 #include <QVector>
 
-#include "catalog/assetcatalog.h"
-#include "io/mapserializer.h"
+#include "catalog/asset_catalog.h"
+#include "io/map_serializer.h"
 
 QT_BEGIN_NAMESPACE
 class MapScene;
@@ -134,4 +134,4 @@ protected:
     void showEvent(QShowEvent* event)
             override;  // Protected event called when window is shown for the first time
 };
-#endif  // MAINWINDOW_H
+#endif  // MAIN_WINDOW_H
