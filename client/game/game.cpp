@@ -1,5 +1,6 @@
 #include "game/game.h"
 
+#include <limits>
 #include <variant>
 
 #include "game/dynamic_tile_renderer.h"
@@ -7,6 +8,8 @@
 #include "window_size.h"
 
 namespace {
+static constexpr int FLOOR_LEVEL = std::numeric_limits<int>::min();
+
 constexpr const char* NAME_FONT_PATH = ASSETS_DIR "/fonts/PixelifySans-Bold.ttf";
 constexpr int NAME_FONT_SIZE = 18;
 constexpr int CHARACTER_SCALE = 2;
@@ -22,6 +25,7 @@ Game::Game(const CharacterRenderer& character_renderer, const Appearance& appear
         entity_sprites(renderer),
         enemy_sprites(renderer),
         projectile_sprites(renderer),
+        trap_sprites(renderer),
         dynamic_tile_renderer(renderer),
         hud(renderer),
         loader(renderer),
@@ -326,22 +330,26 @@ void Game::enqueue_world_entities(DrawQueue& queue) {
         const AllEntityInfo& entity = entry.second;
         const int screen_x = GameState::to_pixels(entity.x_position + 0.5f) - camera.x();
         const int screen_y = GameState::to_pixels(entity.y_position + 0.5f) - camera.y();
-        queue.add(screen_y, [this, &entity, screen_x, screen_y]() {
+        const int sort_key = entity.kind == EntityKind::TRAP ? FLOOR_LEVEL : screen_y;
+        queue.add(sort_key, [this, &entity, screen_x, screen_y]() {
             draw_entity(entity, screen_x, screen_y);
         });
     }
 }
 
 void Game::draw_entity(const AllEntityInfo& entity, int x, int y) {
-    if (entity.kind == EntityKind::PROJECTILE) {
-        projectile_sprites.draw(renderer, entity.sub_type, entity.direction, x, y);
-        return;
+    switch (entity.kind) {
+        case EntityKind::TRAP:
+            trap_sprites.draw(renderer, entity.sub_type, entity.state, entity.direction, x, y);
+            break;
+        case EntityKind::PROJECTILE:
+            projectile_sprites.draw(renderer, entity.sub_type, entity.direction, x, y);
+            break;
+        case EntityKind::ENEMY:
+            enemy_sprites.draw(renderer, entity.sub_type, entity.state, entity.direction, x, y);
+            break;
     }
 
-    if (entity.kind == EntityKind::ENEMY) {
-        enemy_sprites.draw(renderer, entity.sub_type, entity.state, entity.direction, x, y);
-        return;
-    }
     const bool moving = entity.state == EntityState::WALKING;
     entity_sprites.draw(renderer, entity.kind, entity.sub_type, entity.direction, moving, x, y);
 }

@@ -24,6 +24,7 @@
 #include "game/settings_menu.h"
 #include "game/tile_loader.h"
 #include "game/tileset_catalog.h"
+#include "game/trap_sprites.h"
 #include "game/ui/hud.h"
 #include "game/ui/name_tag.h"
 #include "game/ui/text_renderer.h"
@@ -41,6 +42,7 @@ private:
     EntitySprites entity_sprites;
     EnemySprites enemy_sprites;
     ProjectileSprites projectile_sprites;
+    TrapSprites trap_sprites;
     DynamicTileRenderer dynamic_tile_renderer;
     Hud hud;
     TileLoader loader;
