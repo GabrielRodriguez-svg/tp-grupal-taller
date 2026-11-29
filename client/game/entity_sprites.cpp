@@ -19,10 +19,10 @@ EntitySprites::Sheet::Sheet(SDL2pp::Renderer& renderer, const std::string& path,
         texture(renderer, path), layout(layout) {}
 
 EntitySprites::EntitySprites(SDL2pp::Renderer& renderer):
-        cow(renderer, ASSETS_DIR "/entities/cow.png", COW_LAYOUT),
-        chicken(renderer, ASSETS_DIR "/entities/chicken.png", CHICKEN_LAYOUT) {
+        cow(renderer, ASSETS_DIR "/entities/animals/cow.png", COW_LAYOUT),
+        chicken(renderer, ASSETS_DIR "/entities/animals/chicken.png", CHICKEN_LAYOUT) {
     for (int i = 0; i < NPC_COUNT; ++i) {
-        npcs.emplace_back(renderer, ASSETS_DIR "/entities/npc_" + std::to_string(i) + ".png",
+        npcs.emplace_back(renderer, ASSETS_DIR "/entities/npcs/npc_" + std::to_string(i) + ".png",
                           NPC_LAYOUT);
     }
 }

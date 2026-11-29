@@ -12,6 +12,7 @@
 #include "game/chat_box.h"
 #include "game/day_end_overlay.h"
 #include "game/dynamic_tile_renderer.h"
+#include "game/enemy_sprites.h"
 #include "game/entity_sprites.h"
 #include "game/frame_limiter.h"
 #include "game/game_state.h"
@@ -36,6 +37,7 @@ private:
     SDL2pp::Window window;
     SDL2pp::Renderer renderer;
     EntitySprites entity_sprites;
+    EnemySprites enemy_sprites;
     DynamicTileRenderer dynamic_tile_renderer;
     Hud hud;
     TileLoader loader;
