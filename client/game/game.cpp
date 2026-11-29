@@ -19,6 +19,7 @@ Game::Game(const CharacterRenderer& character_renderer, const Appearance& appear
         window("Stardew Valley", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, WINDOW_WIDTH,
                WINDOW_HEIGHT, SDL_WINDOW_SHOWN),
         renderer(window, -1, SDL_RENDERER_ACCELERATED),
+        entity_sprites(renderer),
         dynamic_tile_renderer(renderer),
         hud(renderer),
         loader(renderer),
@@ -207,6 +208,7 @@ void Game::draw() {
         zone->draw(renderer, loader, camera);
         dynamic_tile_renderer.draw(renderer, state.dynamic_tiles(), camera);
         remote_players.draw(state, camera, CHARACTER_SCALE);
+        draw_world_entities();
 
         const int own_x = state.player_x() - camera.x();
         const int own_y = state.player_y() - camera.y();
@@ -311,4 +313,15 @@ void Game::open_inventory() {
         on_direction_changed();
     }
     inventory_window.open();
+}
+
+void Game::draw_world_entities() {
+    for (const auto& entry: state.all_entities()) {
+        const AllEntityInfo& entity = entry.second;
+        const bool moving = entity.state == EntityState::WALKING;
+        const int screen_x = GameState::to_pixels(entity.x_position + 0.5f) - camera.x();
+        const int screen_y = GameState::to_pixels(entity.y_position + 0.5f) - camera.y();
+        entity_sprites.draw(renderer, entity.kind, entity.sub_type, entity.direction, moving,
+                            screen_x, screen_y);
+    }
 }

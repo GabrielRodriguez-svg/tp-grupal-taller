@@ -12,6 +12,7 @@
 #include "game/chat_box.h"
 #include "game/day_end_overlay.h"
 #include "game/dynamic_tile_renderer.h"
+#include "game/entity_sprites.h"
 #include "game/frame_limiter.h"
 #include "game/game_state.h"
 #include "game/inventory_window.h"
@@ -34,6 +35,7 @@ class Game {
 private:
     SDL2pp::Window window;
     SDL2pp::Renderer renderer;
+    EntitySprites entity_sprites;
     DynamicTileRenderer dynamic_tile_renderer;
     Hud hud;
     TileLoader loader;
@@ -71,6 +73,7 @@ private:
     void sync_day_end();
     void toggle_fullscreen();
     void open_inventory();
+    void draw_world_entities();
 
 public:
     Game(const CharacterRenderer& character_renderer, const Appearance& appearance,
