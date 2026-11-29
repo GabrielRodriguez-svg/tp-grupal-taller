@@ -40,6 +40,7 @@ private:
     uint8_t alpha_of(const Line& line, uint32_t now) const;
     void refresh_typed_texture();
     void draw_lines();
+    void add_line(const std::string& line, SDL_Color color);
     void draw_input();
 
 public:
@@ -50,6 +51,7 @@ public:
     bool is_typing() const;
     std::optional<SendChatDTO> handle_event(const SDL_Event& event);
     void add(const ChatMessageDTO& message);
+    void add_system(const std::string& text);
     void draw();
 
     ChatBox(const ChatBox&) = delete;

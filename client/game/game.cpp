@@ -152,6 +152,8 @@ void Game::receive_messages() {
     while (std::optional<ServerMessage> message = connection.recv_message()) {
         if (const auto* chat_message = std::get_if<ChatMessageDTO>(&message->message)) {
             chat.add(*chat_message);
+        } else if (const auto* result = std::get_if<ActionResultDTO>(&message->message)) {
+            chat.add_system(describe_action_result(result->status));
         }
         state.apply(*message);
     }
@@ -222,6 +224,32 @@ void Game::select_slot_from_key(SDL_Keycode key) {
     } else if (key == SDLK_0) {
         state.select_slot(Inventory::HOTBAR_SLOTS - 1);
     }
+}
+
+std::string Game::describe_action_result(ActionResult status) {
+    switch (status) {
+        case ActionResult::INVALID_SLOT:
+            return "Ese slot no es válido.";
+        case ActionResult::INVALID_TARGET:
+            return "No podés hacer eso ahí.";
+        case ActionResult::TOO_FAR:
+            return "Está demasiado lejos.";
+        case ActionResult::NOT_ENOUGHT_ENERGY:
+            return "No tenés energía suficiente.";
+        case ActionResult::INVENTORY_FULL:
+            return "Tenés el inventario lleno.";
+        case ActionResult::NOT_ENOUGHT_COINS:
+            return "No tenés monedas suficientes.";
+        case ActionResult::NOT_ALLOWED_HERE:
+            return "No se puede hacer eso en este lugar.";
+        case ActionResult::NOT_READY:
+            return "Todavía no está listo.";
+        case ActionResult::NO_TARGET:
+            return "No hay nada para hacer ahí.";
+        case ActionResult::UNCONSCIOUS:
+            return "Estás inconsciente.";
+    }
+    return "";
 }
 
 void Game::on_mouse_click(const SDL_MouseButtonEvent& click) {

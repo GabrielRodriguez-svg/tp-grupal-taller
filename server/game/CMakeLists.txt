@@ -23,7 +23,6 @@ target_sources(taller_server_lib
     game_result.h
     action_result_game.h
     monitor_game_result.h
-    ore.h
     placed_decoration.h
 
     world.h

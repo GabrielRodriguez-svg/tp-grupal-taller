@@ -120,12 +120,14 @@ void ChatBox::add(const ChatMessageDTO& message) {
     if (line.empty()) {
         return;
     }
-    SDL2pp::Texture texture = text.render(line, color_of(message.kind));
-    texture.SetBlendMode(SDL_BLENDMODE_BLEND);
-    lines.push_back(Line{std::move(texture), SDL_GetTicks()});
-    if (lines.size() > MAX_STORED_LINES) {
-        lines.pop_front();
+    add_line(line, color_of(message.kind));
+}
+
+void ChatBox::add_system(const std::string& text) {
+    if (text.empty()) {
+        return;
     }
+    add_line(text, SYSTEM_COLOR);
 }
 
 void ChatBox::draw() {
@@ -251,6 +253,15 @@ void ChatBox::draw_lines() {
         renderer.Copy(it->texture, SDL2pp::Rect(0, 0, w, h),
                       SDL2pp::Rect(LOG_TEXT_X, y + (LINE_STEP - h) / 2, w, h));
         ++shown;
+    }
+}
+
+void ChatBox::add_line(const std::string& line, SDL_Color color) {
+    SDL2pp::Texture texture = text.render(line, color);
+    texture.SetBlendMode(SDL_BLENDMODE_BLEND);
+    lines.push_back(Line{std::move(texture), SDL_GetTicks()});
+    if (lines.size() > MAX_STORED_LINES) {
+        lines.pop_front();
     }
 }
 
