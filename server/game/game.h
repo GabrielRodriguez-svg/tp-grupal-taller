@@ -32,6 +32,7 @@
 #include "map/runtime/runtime_map.h"
 #include "map/zone_location.h"
 #include "server/game/client_message_handler.h"
+#include "market/market.h"
 
 #include "code_generator.h"
 #include "configuration.h"
@@ -61,6 +62,7 @@ private:
     GameQueue receiver;
     CodeGenerator& code_generator;
     Configuration& configuration;
+    Market market;
     World world;
     DayCycle day_cycle;
     friend class ClientMessageHandler;
@@ -110,6 +112,9 @@ private:
 
     void send_chat(const std::string& player_name, const std::string& text, const KindMessage& kind,
                    const std::optional<std::string>& recipient = std::nullopt);
+
+    void send_npc_command(const std::string& player_name, const std::string& text,
+                            const std::optional<std::string>& merchant_name);
 
     void give_gift();
 

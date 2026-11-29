@@ -23,6 +23,11 @@ public:
     ItemInfo get_info() const override;
 
     Quality get_quality() const override;
+
+    bool use(Context& context) override;
+
+    std::unique_ptr<Item> clone() const override;
+
 };
 
 #endif  // __SEED_H__

@@ -54,7 +54,7 @@ perfect = 8.0
 # Precio base de venta de los cultivos (se multiplica por la calidad).
 [prices.crops]
 strawberry = 25
-scallion = 12
+green_onion = 12
 potato = 18
 pumpkin = 50
 
