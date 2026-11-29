@@ -112,6 +112,11 @@ color: #2b1a0e;</string>
         <height>16777215</height>
        </size>
       </property>
+      <property name="font">
+       <font>
+        <pointsize>20</pointsize>
+       </font>
+      </property>
       <property name="text">
        <string>Nuevo mapa</string>
       </property>
@@ -134,6 +139,11 @@ color: #2b1a0e;</string>
         <height>64</height>
        </size>
       </property>
+      <property name="font">
+       <font>
+        <pointsize>20</pointsize>
+       </font>
+      </property>
       <property name="text">
        <string>Cargar mapa</string>
       </property>
@@ -150,6 +160,11 @@ color: #2b1a0e;</string>
         <height>64</height>
        </size>
       </property>
+      <property name="font">
+       <font>
+        <pointsize>20</pointsize>
+       </font>
+      </property>
       <property name="text">
        <string>Salir</string>
       </property>
@@ -161,8 +176,6 @@ color: #2b1a0e;</string>
    </layout>
   </widget>
  </widget>
- <resources>
-  <include location="resources.qrc"/>
- </resources>
+ <resources/>
  <connections/>
 </ui>

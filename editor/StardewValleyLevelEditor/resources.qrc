@@ -2,10 +2,6 @@
     <qresource prefix="/">
         <file alias="common/tilesets.json">../../common/tilesets.json</file>
         <file>fonts/editundo.ttf</file>
-        <file>icons/PlusButtonHover.png</file>
-        <file>icons/PlusButtonNormal.png</file>
-        <file>icons/MinusButtonHover.png</file>
-        <file>icons/MinusButtonNormal.png</file>
         <file>icons/ArrowDown.png</file>
         <file>icons/ArrowUp.png</file>
         <file>textures/BlankMap.png</file>
@@ -17,5 +13,30 @@
         <file>textures/WoodTexture64px.png</file>
         <file>textures/HomesteadButtonNormal.png</file>
         <file>textures/background.png</file>
+        <file>textures/HomesteadButtonHover.png</file>
+        <file>textures/HomesteadButtonPressed.png</file>
+        <file>textures/HalfHomesteadButtonHover.png</file>
+        <file>textures/HalfHomesteadButtonNormal.png</file>
+        <file>textures/HalfHomesteadButtonPressed.png</file>
+        <file>textures/HomesteadScrollbarSliderHover.png</file>
+        <file>textures/HomesteadScrollbarSliderNormal.png</file>
+        <file>textures/HomesteadScrollbarBackgroundHorizontal.png</file>
+        <file>textures/HomesteadScrollbarBackgroundVertical.png</file>
+        <file>icons/EntryTriggerButtonHover.png</file>
+        <file>icons/EntryTriggerButtonNormal.png</file>
+        <file>icons/EntryTriggerButtonPressed.png</file>
+        <file>icons/MinusButtonHover.png</file>
+        <file>icons/MinusButtonNormal.png</file>
+        <file>icons/MinusButtonPressed.png</file>
+        <file>icons/PlusButtonHover.png</file>
+        <file>icons/PlusButtonNormal.png</file>
+        <file>icons/PlusButtonPressed.png</file>
+        <file>icons/DimensionsButtonHover.png</file>
+        <file>icons/DimensionsButtonNormal.png</file>
+        <file>icons/DimensionsButtonPressed.png</file>
+        <file>icons/DeleteButtonHover.png</file>
+        <file>icons/DeleteButtonNormal.png</file>
+        <file>icons/DeleteButtonPressed.png</file>
+        <file>textures/HomesteadTexture.png</file>
     </qresource>
 </RCC>
