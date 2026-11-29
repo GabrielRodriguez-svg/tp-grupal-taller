@@ -34,6 +34,8 @@ target_sources(taller_common
     protocol.h
     tile_codec.h
     socket_closed_error.h
+    byte_stream.h
+    socket_stream.h
 
 
     )

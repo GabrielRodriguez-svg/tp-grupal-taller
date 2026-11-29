@@ -7,6 +7,9 @@
 
 ClientProtocol::ClientProtocol(Socket&& skt): SVYProtocol(std::move(skt)) {}
 
+ClientProtocol::ClientProtocol(std::unique_ptr<ByteStream> stream):
+        SVYProtocol(std::move(stream)) {}
+
 // lobby operations
 
 std::vector<GameInfo> ClientProtocol::list_games() {

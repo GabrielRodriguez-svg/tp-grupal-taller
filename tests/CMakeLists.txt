@@ -11,10 +11,12 @@ target_sources(taller_tests
     server/game/day/day_cycle_test.cpp
     server/game/map/runtime/runtime_zone_tests.cpp
     common/loader/toml_loader_test.cpp
+    client/net/test_client_protocol.cpp
 
     ${CMAKE_SOURCE_DIR}/server/game/plant/plant.cpp
     ${CMAKE_SOURCE_DIR}/server/game/entity/player/vitals.cpp
     ${CMAKE_SOURCE_DIR}/server/game/day/day_cycle.cpp
+    ${CMAKE_SOURCE_DIR}/client/net/client_protocol.cpp
 
     main.cpp
     PUBLIC

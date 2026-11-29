@@ -2,6 +2,7 @@
 #define CLIENT_PROTOCOL_H_
 
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -78,6 +79,7 @@ private:
 
 public:
     explicit ClientProtocol(Socket&& skt);
+    explicit ClientProtocol(std::unique_ptr<ByteStream> stream);
 
     /*
 

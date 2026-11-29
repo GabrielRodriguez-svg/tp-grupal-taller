@@ -219,6 +219,7 @@ if(TALLER_TESTS)
     # Say where to find the xoz headers
     # HEY!! TODO XXX: add more subfolders here
     target_include_directories(taller_tests PUBLIC .)
+    target_include_directories(taller_tests PUBLIC ${CMAKE_SOURCE_DIR}/client)
 
     # Add the source files to the taller_tests target
     # HEY!! TODO XXX: add more subfolders here
