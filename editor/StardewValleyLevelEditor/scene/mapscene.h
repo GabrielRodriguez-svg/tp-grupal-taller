@@ -15,8 +15,8 @@
 #include <QRectF>
 #include <QSize>
 
-#include "assetdefinitions.h"
-#include "globals.h"
+#include "catalog/assetdefinitions.h"
+#include "core/globals.h"
 
 class AreaSelectionTool;
 class QKeyEvent;

@@ -1,4 +1,4 @@
-#include "mainwindow.h"
+#include "ui/mainwindow.h"
 
 #include <QCursor>
 #include <QDir>
@@ -20,11 +20,12 @@
 #include <QWheelEvent>
 #include <algorithm>
 
-#include "assetbrowserscene.h"
-#include "globals.h"
-#include "mainmenu.h"
-#include "mapscene.h"
-#include "triggermanager.h"
+#include "core/globals.h"
+#include "scene/assetbrowserscene.h"
+#include "scene/mapscene.h"
+#include "tools/triggermanager.h"
+#include "ui/mainmenu.h"
+
 #include "ui_mainwindow.h"
 
 MainWindow::MainWindow(const QString& mapName, bool createDefaultSubZones, QWidget* parent):

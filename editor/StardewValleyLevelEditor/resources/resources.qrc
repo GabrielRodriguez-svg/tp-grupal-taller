@@ -1,6 +1,6 @@
 <RCC>
     <qresource prefix="/">
-        <file alias="common/tilesets.json">../../common/tilesets.json</file>
+        <file alias="common/tilesets.json">../../../common/tilesets.json</file>
         <file>fonts/editundo.ttf</file>
         <file>icons/ArrowDown.png</file>
         <file>icons/ArrowUp.png</file>

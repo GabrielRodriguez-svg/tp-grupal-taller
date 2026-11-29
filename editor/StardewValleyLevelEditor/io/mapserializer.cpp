@@ -1,4 +1,4 @@
-#include "mapserializer.h"
+#include "io/mapserializer.h"
 
 #include <QDir>
 #include <QFile>
@@ -10,9 +10,9 @@
 #include <QPixmap>
 #include <QSaveFile>
 
-#include "globals.h"
-#include "mapscene.h"
-#include "triggermanager.h"
+#include "core/globals.h"
+#include "scene/mapscene.h"
+#include "tools/triggermanager.h"
 
 namespace {
 QHash<QString, QPixmap> buildTileImageLookup(const AssetCatalog::CategoryMap& catalog) {

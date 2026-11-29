@@ -1,4 +1,4 @@
-#include "areaselectiontool.h"
+#include "tools/areaselectiontool.h"
 
 #include <QFont>
 #include <QGraphicsRectItem>
@@ -7,7 +7,7 @@
 #include <QPen>
 #include <cmath>
 
-#include "globals.h"
+#include "core/globals.h"
 
 AreaSelectionTool::AreaSelectionTool(QGraphicsScene* scene):
         QObject(scene),

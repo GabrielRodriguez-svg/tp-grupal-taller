@@ -4,7 +4,7 @@
 #include <QList>
 #include <QMap>
 
-#include "assetdefinitions.h"
+#include "catalog/assetdefinitions.h"
 
 namespace AssetCatalog {
 using TilesetRow = QList<TilesetDefinition>;

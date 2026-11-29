@@ -1,4 +1,4 @@
-#include "assetbrowserscene.h"
+#include "scene/assetbrowserscene.h"
 
 #include <QGraphicsPixmapItem>
 #include <QPen>

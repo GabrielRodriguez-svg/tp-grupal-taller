@@ -6,25 +6,51 @@ find_package(Qt6 6.5 REQUIRED COMPONENTS Core Widgets)
 qt_standard_project_setup()
 set(CMAKE_AUTORCC ON)
 
+# Sources grouped by module (one folder per module)
+set(EDITOR_CORE_SOURCES
+    core/globals.h
+)
+
+set(EDITOR_CATALOG_SOURCES
+    catalog/assetcatalog.h catalog/assetcatalog.cpp
+    catalog/assetdefinitions.h
+)
+
+set(EDITOR_IO_SOURCES
+    io/mapserializer.h io/mapserializer.cpp
+)
+
+set(EDITOR_SCENE_SOURCES
+    scene/mapscene.h scene/mapscene.cpp
+    scene/assetbrowserscene.h scene/assetbrowserscene.cpp
+)
+
+set(EDITOR_TOOLS_SOURCES
+    tools/areaselectiontool.h tools/areaselectiontool.cpp
+    tools/triggermanager.h tools/triggermanager.cpp
+)
+
+set(EDITOR_UI_SOURCES
+    ui/mainmenu.h ui/mainmenu.cpp ui/mainmenu.ui
+    ui/mainwindow.h ui/mainwindow.cpp ui/mainwindow.ui
+)
+
 qt_add_executable(StardewValleyLevelEditor
     WIN32 MACOSX_BUNDLE
     main.cpp
-    mainmenu.cpp
-    mainmenu.h
-    mainmenu.ui
-    mainwindow.cpp
-    mainwindow.h
-    mainwindow.ui
-    assetcatalog.cpp
-    assetcatalog.h
-    assetdefinitions.h
-    mapscene.h mapscene.cpp
-    mapserializer.h mapserializer.cpp
-    areaselectiontool.h areaselectiontool.cpp
-    triggermanager.h triggermanager.cpp
-    resources.qrc
-    assetbrowserscene.h assetbrowserscene.cpp
-    globals.h
+    ${EDITOR_CORE_SOURCES}
+    ${EDITOR_CATALOG_SOURCES}
+    ${EDITOR_IO_SOURCES}
+    ${EDITOR_SCENE_SOURCES}
+    ${EDITOR_TOOLS_SOURCES}
+    ${EDITOR_UI_SOURCES}
+    resources/resources.qrc
+)
+
+# Includes are written relative to this folder (e.g. "scene/mapscene.h")
+target_include_directories(StardewValleyLevelEditor
+    PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
 )
 
 target_compile_definitions(StardewValleyLevelEditor

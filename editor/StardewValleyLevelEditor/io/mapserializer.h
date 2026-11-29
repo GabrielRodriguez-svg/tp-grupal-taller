@@ -5,7 +5,7 @@
 #include <QString>
 #include <QVector>
 
-#include "assetcatalog.h"
+#include "catalog/assetcatalog.h"
 
 class MapScene;
 class QObject;

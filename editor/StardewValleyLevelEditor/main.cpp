@@ -2,7 +2,7 @@
 #include <QDebug>
 #include <QFontDatabase>
 
-#include "mainmenu.h"
+#include "ui/mainmenu.h"
 
 void loadApplicationFont(const QString& resourcePath, int pointSize = 12) {
     int fontId = QFontDatabase::addApplicationFont(resourcePath);

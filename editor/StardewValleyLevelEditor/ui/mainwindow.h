@@ -9,8 +9,8 @@
 #include <QString>
 #include <QVector>
 
-#include "assetcatalog.h"
-#include "mapserializer.h"
+#include "catalog/assetcatalog.h"
+#include "io/mapserializer.h"
 
 QT_BEGIN_NAMESPACE
 class MapScene;

@@ -9,8 +9,8 @@
 #include <QPixmap>
 #include <QString>
 
-#include "assetdefinitions.h"
-#include "globals.h"
+#include "catalog/assetdefinitions.h"
+#include "core/globals.h"
 
 class AssetBrowserScene: public QGraphicsScene {
     Q_OBJECT
