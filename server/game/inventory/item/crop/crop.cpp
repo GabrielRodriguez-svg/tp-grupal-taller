@@ -16,8 +16,10 @@ ItemInfo Crop::get_info() const {
                     .quality = static_cast<uint8_t>(quality)};
 }
 
-bool Crop::use(Context& context) {
-    return true;  // to do
+ActionResultGame Crop::use(Context& context) {
+    // querer usar una cosecha en un contexto no está permitido
+    // solo se venden!
+    return ActionResultGame::NOT_ALLOWED_HERE;
 }
 
 std::unique_ptr<Item> Crop::clone() const { return std::make_unique<Crop>(*this); }

@@ -10,6 +10,9 @@
 #include "../../../common/map/map_info.h"
 #include "../../../common/map/tile_info.h"
 #include "../../../common/map/zone_type.h"
+#include "common/constants.h"
+#include "common/loader/trigger_target.h"
+#include "server/game/map/tile_position.h"
 
 #include "zone.h"
 #include "zone_manager.h"
@@ -38,6 +41,12 @@ public:
     // retorna la información estática de cada layer de la zona y subzona recibida
     // por parámetro (incluye los tiles de cada capa de la subzona).
     std::vector<LayerInfo> get_layers_info(const ZoneType& zone, const SubzoneID& id) const;
+
+    const TriggerTarget& get_trigger_target(const ZoneType& zone, const SubzoneID& subzone,
+                                            const TilePosition& position) const;
+
+    bool has_trigger(const ZoneType& zone, const SubzoneID& subzone,
+                     const TilePosition& position) const;
 };
 
 #endif  // __GAME_MAP_H__

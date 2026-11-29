@@ -6,6 +6,8 @@ enum class ActionResultGame {
     NOT_ALLOWED_HERE,
     INVALID_TARGET,
     NOT_READY,
+    NOT_ENOUGH_ENERGY,
+    INVENTORY_FULL
 };
 
 #endif  // __ACTION_RESULT_GAME_H__

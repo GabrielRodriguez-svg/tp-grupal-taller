@@ -3,13 +3,14 @@
 
 #include <variant>
 
-#include "../../ore.h"
 #include "../../placed_decoration.h"
 #include "../../plant/plant.h"
+#include "common/protocol/inventory/ore_type.h"
+#include "server/game/inventory/chest.h"
 
 struct RuntimeTile {
     bool tilled = false;
-    std::variant<std::monostate, Plant, PlacedDecoration, Ore> content;
+    std::variant<std::monostate, Plant, PlacedDecoration, OreType, Chest> content;
 };
 
 #endif  // __RUNTIME_TILE_H__

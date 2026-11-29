@@ -7,6 +7,9 @@
 struct EntityRemovedDTO {
     EntityID entity;
     EntityRemovedReason reason;
+
+    EntityRemovedDTO(const EntityID& entity, const EntityRemovedReason& reason):
+            entity(entity), reason(reason) {}
 };
 
 #endif  // __ENTITY_REMOVED_H__

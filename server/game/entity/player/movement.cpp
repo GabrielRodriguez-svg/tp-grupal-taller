@@ -1,7 +1,7 @@
 #include "movement.h"
 
 Position Movement::calculate_next_position(const Position& position, Direction direction,
-                                           float speed) {
+                                           double speed) const {
     switch (direction) {
         case (Direction::NONE): {
             return position;

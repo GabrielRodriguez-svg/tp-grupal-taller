@@ -9,7 +9,8 @@ private:
 public:
     Movement();
 
-    Position calculate_next_position(const Position& position, Direction direction, float speed);
+    Position calculate_next_position(const Position& position, Direction direction,
+                                     double speed) const;
 };
 
 #endif  // __MOVEMENT_H__

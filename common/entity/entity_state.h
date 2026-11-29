@@ -11,7 +11,7 @@ enum class EntityState : uint8_t {
     HURT = 0x04,
     SLEEPING = 0x05,
     UNCONSCIOUS = 0x06,
-    DEADE = 0x07
+    DEAD = 0x07
 };
 
 #endif  // __ENTITY_STATE_H__

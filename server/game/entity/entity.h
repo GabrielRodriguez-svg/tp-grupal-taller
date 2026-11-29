@@ -9,9 +9,13 @@
 #include "../../../common/protocol/game/direction.h"
 #include "../map/tile_position.h"
 #include "../map/zone_location.h"
+#include "server/game/entity/collision_checker.h"
 #include "server/game/entity/rectangle.h"
 
 #include "position.h"
+
+// necesario para expresar la velocidad en tiles por segundo
+static constexpr double delta_time = std::chrono::duration<double>(TICK_PERIOD).count();
 
 using EntityID = uint16_t;
 
@@ -45,10 +49,12 @@ public:
 
     void set_direction(Direction direction);
 
-    virtual Rectangle local_hitbox() const;
+    virtual Rectangle local_hitbox() const = 0;
+
+    virtual Rectangle hitbox_at(const Position& position) const = 0;
 
     // vacío, no hace nada. Si update se necesita, entonces se reescribe en la clase heredada
-    virtual void update(uint32_t dt) {}
+    virtual void update(const CollisionChecker& _) {}
 
     virtual EntityKind get_kind() const = 0;
 
@@ -56,7 +62,7 @@ public:
 
     virtual uint8_t flags() const = 0;
 
-    virtual ~Entity() = 0;
+    virtual ~Entity() = default;
 };
 
 #endif  // __ENTITY_H__

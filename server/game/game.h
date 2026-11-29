@@ -23,6 +23,7 @@
 #include "../../common/thread.h"
 #include "../commands/command.h"
 #include "common/protocol/game/client_to_server/client_msg.h"
+#include "day/day_cycle.h"
 #include "entity/entity.h"
 #include "entity/entity_id_generator.h"
 #include "entity/player/appearance.h"
@@ -32,6 +33,8 @@
 #include "map/runtime/runtime_map.h"
 #include "map/zone_location.h"
 #include "server/game/client_message_handler.h"
+#include "server/game/entity/collision_checker.h"
+#include "server/game/game_clock.h"
 
 #include "code_generator.h"
 #include "configuration.h"
@@ -60,13 +63,12 @@ private:
     GameQueue receiver;
     CodeGenerator& code_generator;
     Configuration& configuration;
+    GameClock clock;
     World world;
+    DayCycle day_cycle;
     friend class ClientMessageHandler;
+    CollisionChecker collision_checker;
 
-
-    std::atomic<uint64_t> total_ticks{0};
-    std::atomic<int> minute_of_day{0};
-    std::atomic<int> day_counting{1};
     std::mt19937 gen{std::random_device{}()};
 
 
@@ -74,7 +76,7 @@ private:
     Players players;
     Entities all_entities;
 
-    std::string name;          // game name
+    std::string game_name;     // game name
     std::string creator_name;  // name of the player that created the game
     std::optional<std::string> code;
 
@@ -83,6 +85,14 @@ private:
     ZoneLocation default_location();
 
     uint32_t get_random_wallet_amount();
+
+    PlayerInfo get_player_info(const std::string& name, const Player& player);
+
+    void send_to(const std::string& name, ServerMessage&& msg);
+
+    void process_switched_zone(const std::string& name, Player& player);
+
+    void process_map_subscribed(const std::string& name, Client& client);
 
     void broadcast(const ServerMessage& message, const std::function<bool(const Player&)>& filter);
 
@@ -138,15 +148,29 @@ private:
     // en el mismo le manda todo lo necesario para el comienzo de renderizado
     void send_first_join(const Player& player, ClientQueue client_queue);
 
+    void update_unconscious_players();
+
+    void check_day_end();
+
+    void start_next_day();
+
     void send_players_on_map(const Client& client);
 
     // manda a un cliente la información de todas la entidades de su zona, para que pueda
     // renderizarlas y saber sus posiciones
     void send_entities(const Client& client);
 
+    void send_self_stats(const std::string& player_name);
+
     void send_snapshots();
 
     /* GENERAL ACTIONS TO GAME */
+
+    void update_entities();
+
+    void update_players();
+
+    void notify_players();
 
     void process_commands();
 
@@ -159,8 +183,6 @@ public:
     const std::string& get_name() const;
 
     uint8_t get_max() const;
-
-    uint64_t get_ticks() const;
 
     std::string get_code() const;
 

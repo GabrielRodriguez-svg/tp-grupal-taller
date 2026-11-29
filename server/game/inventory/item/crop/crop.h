@@ -25,7 +25,7 @@ public:
 
     Quality get_quality() const override;
 
-    bool use(Context& context) override;
+    ActionResultGame use(Context& context) override;
 
     std::unique_ptr<Item> clone() const override;
 };

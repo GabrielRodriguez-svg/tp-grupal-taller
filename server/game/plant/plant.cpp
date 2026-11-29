@@ -70,6 +70,13 @@ bool Plant::needs_water(int now) const {
     return times_watered_today < open_windows;
 }
 
+bool Plant::is_watered(int now) const {
+    if (ready_to_harvest()) {
+        return false;  // lista para cosechar: el riego ya no importa
+    }
+    return times_watered_today > 0 && !needs_water(now);
+}
+
 bool Plant::water(int now) {
     if (!needs_water(now)) {
         return false;

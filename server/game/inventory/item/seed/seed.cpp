@@ -1,5 +1,8 @@
 #include "seed.h"
 
+#include "server/game/entity/player/player.h"
+#include "server/game/world.h"
+
 Seed::Seed(SeedType seed_type): seed_type(seed_type) {}
 
 SeedType Seed::get_seed_type() const { return seed_type; }
@@ -13,3 +16,10 @@ ItemInfo Seed::get_info() const {
 }
 
 Quality Seed::get_quality() const { return quality; }
+
+ActionResultGame Seed::use(Context& context) {
+    return context.world.plant(context.player.get_actual_location().zone, context.tile_target,
+                               std::make_unique<Seed>(*this));
+}
+
+std::unique_ptr<Item> Seed::clone() const { return std::make_unique<Seed>(*this); }

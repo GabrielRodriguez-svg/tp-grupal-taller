@@ -35,6 +35,8 @@ public:
     std::vector<LayerInfo> get_all_layers_with_tiles() const;
 
     const TriggerTarget& get_target(const TilePosition& position) const;
+
+    bool has_trigger(const TilePosition& position) const;
 };
 
 #endif  // __SUBZONE_H__
