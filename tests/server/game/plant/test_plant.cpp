@@ -1,9 +1,13 @@
+#include <cstddef>
 #include <set>
 
 #include <gtest/gtest.h>
 
 #include "../../../../common/constants.h"
 #include "../../../../server/game/plant/plant.h"
+#include "common/protocol/inventory/crop_type.h"
+#include "common/protocol/inventory/quality.h"
+#include "server/game/plant/crop_data.h"
 
 namespace {
 

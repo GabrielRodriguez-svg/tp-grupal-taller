@@ -16,7 +16,7 @@ public:
     MOCK_METHOD(ItemType, get_type, (), (const, override));
     MOCK_METHOD(ItemInfo, get_info, (), (const, override));
     MOCK_METHOD(Quality, get_quality, (), (const, override));
-    MOCK_METHOD(bool, use, (Context&), (override));
+    MOCK_METHOD(ActionResultGame, use, (Context&), (override));
 
     std::unique_ptr<Item> clone() const override { return nullptr; }
 };

@@ -1,6 +1,19 @@
 #include "games_monitor.h"
 
+#include <memory>
+#include <mutex>
+#include <string>
+#include <utility>
+
+#include "common/loader/toml_loader.h"
+#include "common/protocol/lobby/appearance_ids.h"
 #include "common/protocol/lobby/lobby_protocol.h"
+#include "server/game/entity/player/appearance.h"
+#include "server/game/game.h"
+#include "server/game/game_requirements.h"
+#include "server/game/game_result.h"
+#include "server/game/map/error/map_not_found_error.h"
+#include "server/game/map_catalog.h"
 #include "server/game/monitor_game_result.h"
 
 GamesMonitor::GamesMonitor(const MapCatalog& catalog, TomlLoader& toml_loader):
@@ -75,7 +88,7 @@ GameResult GamesMonitor::create_and_join(ClientQueue client_queue, CreateRequire
 
         auto [map, run] = catalog.get_map(req.map_id);
         auto game = std::make_unique<Game>(req.game_name, req.character_name, map, std::move(run),
-                                           code_generator, configuration);
+                                           code_generator, configuration, generator);
         game->add_player(req.character_name, client_queue, std::move(req.appearance));
 
         auto game_res = GameResult{

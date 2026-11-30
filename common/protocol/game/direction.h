@@ -3,7 +3,6 @@
 
 #include <cstdint>
 
-#include "game_operations.h"
 
 enum class Direction : uint8_t {
     NONE = 0x00,
@@ -11,7 +10,6 @@ enum class Direction : uint8_t {
     DOWN = 0x02,
     LEFT = 0x03,
     RIGHT = 0x04,
-    COUNT
 };
 
 #endif  // __DIRECTION_H__

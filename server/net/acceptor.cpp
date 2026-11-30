@@ -1,5 +1,14 @@
 #include "acceptor.h"
 
+#include <memory>
+#include <utility>
+
+#include "common/liberror.h"
+#include "common/socket.h"
+#include "server/game/games_monitor.h"
+#include "server/game/map_catalog.h"
+#include "server/net/client_handler.h"
+
 Acceptor::Acceptor(Socket&& skt, MapCatalog& catalog, GamesMonitor& monitor):
         skt(std::move(skt)), catalog(catalog), monitor(monitor) {}
 
@@ -11,6 +20,8 @@ void Acceptor::reap() {
 void Acceptor::close() {
     try {
         skt.shutdown(SHUT_RDWR);
+    } catch (...) {}
+    try {
         skt.close();
     } catch (...) {}
 }
@@ -39,6 +50,8 @@ void Acceptor::run() {
 Acceptor::~Acceptor() {
     stop();
     close();
-    join();
+    try {
+        join();
+    } catch (...) {}
     clear();
 }

@@ -28,6 +28,7 @@ public:
 
     void set_life(uint16_t value);
     void set_energy(uint16_t value);
+    void increase_maxima_by_quarter();
 };
 
 #endif  // __VITALS_H__

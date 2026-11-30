@@ -1,13 +1,19 @@
 #include "pickaxe.h"
 
 #include <cstdint>
+#include <memory>
 #include <utility>
 
 #include "common/constants.h"
+#include "common/protocol/inventory/item_info.h"
 #include "common/protocol/inventory/item_type.h"
 #include "common/protocol/inventory/quality.h"
 #include "server/game/action_result_game.h"
+#include "server/game/context.h"
 #include "server/game/entity/player/player.h"
+#include "server/game/inventory/inventory.h"
+#include "server/game/inventory/item/item.h"
+#include "server/game/world.h"
 
 
 ItemInfo Pickaxe::get_info() const {
@@ -47,7 +53,9 @@ ActionResultGame Pickaxe::use(Context& context) {
                                                 context.tile_target);
 
         if (pair.first == ActionResultGame::OK) {
-            context.player.add_item(std::move(pair.second));
+            if (pair.second != nullptr) {
+                context.player.add_item(std::move(pair.second), ONE_UNIT);
+            }
             context.player.start_using_tool();
         }
         return pair.first;

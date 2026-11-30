@@ -3,7 +3,9 @@
 
 #include <cstdint>
 #include <map>
+#include <tuple>
 #include <utility>
+#include <vector>
 
 #include "../../../../common/map/zone_type.h"
 #include "common/constants.h"
@@ -18,16 +20,19 @@ private:
 
     RuntimeSubzone& subzone(const ZoneType& zone, const SubzoneID& subzone);
 
+    const RuntimeSubzone& subzone(const ZoneType& zone, const SubzoneID& subzone) const;
+
 public:
     explicit RuntimeMap(std::map<ZoneType, RuntimeZone>&& runtime_zones);
 
     // // retorna la zona dinámica en base al tipo
     // // el retorno es de carácter de lecto-escritura
-    // RuntimeZone& get_zone(const ZoneType& zone);
+    RuntimeZone& get_zone(const ZoneType& zone);
 
     // // retorna la zona dinámica en base al tipo
     // // el retorno es de carácter de lectura
-    // const RuntimeZone& get_zone(const ZoneType& zone) const;
+    const RuntimeZone& get_zone(const ZoneType& zone) const;
+    bool has_zone(const ZoneType& zone) const;
 
     RuntimeSubzone& farm();
 
@@ -52,7 +57,7 @@ public:
 
     // avanza el día en todo el mapa del juego
     // (actualiza todos los objetos que requieran actualziarse)
-    void advance_day();
+    std::vector<std::tuple<ZoneType, SubzoneID, TileRuntimeInfo>> advance_day();
 };
 
 #endif  // __RUNTIME_MAP_H__

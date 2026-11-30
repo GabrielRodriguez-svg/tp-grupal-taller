@@ -90,6 +90,7 @@ public:
 
     // son consultas de solo 1 item.
     bool can_put_in(const std::unique_ptr<Item>& item) const;
+    bool can_put_in(const ItemInfo& info) const;
 
     InventoryResponse swap_slots(const uint8_t slot_a, const uint8_t slot_b);
 

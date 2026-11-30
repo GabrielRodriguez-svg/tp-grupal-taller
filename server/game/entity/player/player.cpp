@@ -1,14 +1,32 @@
 #include "player.h"
 
 #include <cstdint>
+#include <memory>
+#include <string>
+#include <utility>
+#include <vector>
 
 #include "common/constants.h"
+#include "common/entity/entity_flags.h"
+#include "common/entity/entity_kind.h"
 #include "common/entity/entity_state.h"
+#include "common/loader/trigger_target.h"
 #include "common/protocol/game/direction.h"
+#include "common/protocol/game/game_operations.h"
+#include "common/protocol/inventory/item_info.h"
+#include "common/protocol/inventory/item_type.h"
+#include "common/protocol/inventory/quality.h"
+#include "server/game/action_result_game.h"
 #include "server/game/context.h"
+#include "server/game/entity/collision_checker.h"
+#include "server/game/entity/entity.h"
 #include "server/game/entity/player/movement.h"
+#include "server/game/entity/position.h"
 #include "server/game/entity/rectangle.h"
+#include "server/game/inventory/inventory.h"
 #include "server/game/inventory/inventory_status.h"
+#include "server/game/inventory/item/item.h"
+#include "server/game/map/zone_location.h"
 
 #include "appearance.h"
 #include "vitals.h"
@@ -169,9 +187,24 @@ void Player::recover_from_sleep() {
 
 bool Player::is_inventory_full() const { return inventory.is_full(); }
 
+bool Player::can_put_in(const ItemType type, const uint8_t subtype, const Quality quality) {
+    return inventory.can_put_in(ItemInfo{.item_type = static_cast<uint8_t>(type),
+                                         .subtype = subtype,
+                                         .quality = static_cast<uint8_t>(quality)});
+}
 
 InventoryResponse Player::add_item(std::unique_ptr<Item>&& item, uint32_t amount_to_stack) {
     return inventory.add_item(std::move(item), amount_to_stack);
+}
+
+InventoryResponse Player::add_item_at_index(std::unique_ptr<Item>&& item, uint8_t slot_idx,
+                                            uint32_t amount_to_stack) {
+    return inventory.add_item_at_index(std::move(item), slot_idx, amount_to_stack);
+}
+
+std::pair<std::unique_ptr<Item>, uint16_t> Player::take_out_item(uint8_t slot_idx,
+                                                                 uint16_t amount) {
+    return inventory.take_out_item(slot_idx, amount);
 }
 
 ActionResultGame Player::use_item(const uint8_t slow_idx, TilePosition& position, World& world) {
@@ -189,9 +222,15 @@ const Appearance& Player::get_appearance() const { return appearance; }
 
 const ZoneLocation& Player::get_actual_location() const { return location; }
 
+void Player::interact_entity(EntityID id_) { last_entity_interacted = id_; }
+
 bool Player::spend_coins(uint16_t coins) { return wallet.deduct_amount(coins); }
 
+void Player::add_coins(uint16_t coins) { wallet.add_amount(coins); }
+
 uint32_t Player::get_actual_coins() const { return wallet.get_amount(); }
+
+void Player::increase_vitals_by_quarter() { vitals.increase_maxima_by_quarter(); }
 
 const Vitals& Player::get_vitals() const { return vitals; }
 

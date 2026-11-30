@@ -1,5 +1,8 @@
 #include "appearance.h"
 
+#include "common/protocol/lobby/appearance_ids.h"
+#include "common/protocol/lobby/color.h"
+
 Appearance::Appearance(AccessoryID accessory, HatID hat, HairID hair, Color hair_color,
                        ShirtID shirt, PantsID pants, Color pants_color):
         accessory(accessory),

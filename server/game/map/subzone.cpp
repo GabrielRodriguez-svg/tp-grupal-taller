@@ -1,8 +1,15 @@
 #include "subzone.h"
 
 #include <algorithm>
-#include <cstdint>
 #include <iterator>
+#include <map>
+#include <utility>
+#include <vector>
+
+#include "common/loader/trigger_target.h"
+#include "common/map/layer_info.h"
+#include "common/map/layer_type.h"
+#include "server/game/map/layer.h"
 
 #include "layer_manager.h"
 #include "tile_position.h"

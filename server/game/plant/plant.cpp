@@ -1,7 +1,14 @@
 #include "plant.h"
 
+#include <algorithm>
 #include <memory>
 #include <optional>
+
+#include "common/constants.h"
+#include "common/protocol/inventory/crop_type.h"
+#include "common/protocol/inventory/seed_type.h"
+#include "server/game/inventory/item/crop/crop.h"
+#include "server/game/plant/quality_rules.h"
 
 #include "crop_data.h"
 

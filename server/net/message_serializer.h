@@ -14,11 +14,11 @@ private:
 public:
     explicit MessageSerializer(ServerProtocol& protocol): protocol(protocol) {}
 
-    void operator()(const ServerOp::WelcomeDTO& m);
+    void operator()(const WelcomeDTO& m);
 
-    void operator()(const ServerOp::ZoneInfoDTO& m);
+    void operator()(const ZoneInfoDTO& m);
 
-    void operator()(const ServerOp::ZoneStateDTO& m);
+    void operator()(const ZoneStateDTO& m);
 };
 
 #endif  // __MESSAGE_SERIALIZER_H__

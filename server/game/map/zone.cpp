@@ -1,5 +1,16 @@
 #include "zone.h"
 
+#include <cstdint>
+#include <map>
+#include <utility>
+#include <vector>
+
+#include "common/map/layer_info.h"
+#include "common/map/layer_type.h"
+#include "common/map/zone_type.h"
+#include "server/game/map/subzone.h"
+#include "server/game/map/tile.h"
+
 Zone::Zone(const ZoneType type, std::map<SubzoneID, SubZone>&& subzones, const uint32_t width,
            const uint32_t height):
         type(type), dimensions(width, height), subzones(std::move(subzones)) {}

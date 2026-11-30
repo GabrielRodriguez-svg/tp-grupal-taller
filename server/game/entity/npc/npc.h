@@ -17,7 +17,7 @@
 
 constexpr double NPC_SPEED = 1;
 
-class Npc: Entity {
+class Npc: public Entity {
 private:
     EntityKind kind = EntityKind::NPC;
     NpcType type;

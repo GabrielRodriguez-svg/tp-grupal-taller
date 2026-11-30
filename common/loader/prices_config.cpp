@@ -1,5 +1,16 @@
 #include "prices_config.h"
 
+#include <map>
+#include <utility>
+
+#include "common/entity/animal_type.h"
+#include "common/loader/price_config.h"
+#include "common/protocol/inventory/crop_type.h"
+#include "common/protocol/inventory/decoration_type.h"
+#include "common/protocol/inventory/ore_type.h"
+#include "common/protocol/inventory/product_type.h"
+#include "common/protocol/inventory/seed_type.h"
+
 PricesConfig::PricesConfig(std::map<ItemDecorationType, PriceConfig>&& decorations_prices,
                            std::map<OreType, PriceConfig>&& ores_prices,
                            std::map<AnimalType, PriceConfig>&& animals_prices,

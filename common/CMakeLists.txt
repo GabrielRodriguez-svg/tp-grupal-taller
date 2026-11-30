@@ -27,6 +27,11 @@ target_sources(taller_common
 
     )
 
+target_sources(taller_common
+    PUBLIC
+    center_state/game_sets.h
+)
+
 add_subdirectory(entity)
 add_subdirectory(loader)
 add_subdirectory(map)

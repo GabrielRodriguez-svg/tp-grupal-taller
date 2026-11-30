@@ -1,5 +1,19 @@
 #include "map_loader.h"
 
+#include <cstdint>
+#include <exception>
+#include <filesystem>
+#include <map>
+#include <optional>
+#include <string>
+#include <utility>
+
+#include "common/loader/json_manager.h"
+#include "common/map/zone_type.h"
+#include "common/printer.h"
+#include "server/game/map/game_map.h"
+#include "server/game/map/zone.h"
+
 #include "loader_constants.h"
 
 MapLoader::MapLoader(JsonManager& manager, Printer& printer):

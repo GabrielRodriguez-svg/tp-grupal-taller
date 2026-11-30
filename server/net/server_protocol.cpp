@@ -1,11 +1,76 @@
 #include "server_protocol.h"
 
+#include <algorithm>
+#include <cmath>
 #include <cstdint>
+#include <optional>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "common/constants.h"
+#include "common/entity/entity_kind.h"
+#include "common/map/layer_info.h"
+#include "common/map/map_info.h"
+#include "common/map/tile_info.h"
+#include "common/protocol.h"
+#include "common/protocol/game/client_to_server/answer_gift.h"
+#include "common/protocol/game/client_to_server/chest_transfer.h"
+#include "common/protocol/game/client_to_server/day_ok.h"
+#include "common/protocol/game/client_to_server/donate_coins.h"
+#include "common/protocol/game/client_to_server/donate_item.h"
+#include "common/protocol/game/client_to_server/give_gift.h"
+#include "common/protocol/game/client_to_server/interact_entity.h"
+#include "common/protocol/game/client_to_server/interact_tile.h"
+#include "common/protocol/game/client_to_server/kind.h"
+#include "common/protocol/game/client_to_server/leave_game.h"
+#include "common/protocol/game/client_to_server/move.h"
+#include "common/protocol/game/client_to_server/multiplayer_code.h"
+#include "common/protocol/game/client_to_server/send_chat.h"
+#include "common/protocol/game/client_to_server/swap_slots.h"
+#include "common/protocol/game/client_to_server/use_item.h"
+#include "common/protocol/game/client_to_server/world_map.h"
+#include "common/protocol/game/direction.h"
+#include "common/protocol/game/game_info.h"
+#include "common/protocol/game/game_operations.h"
+#include "common/protocol/game/server_to_client/action_result.h"
+#include "common/protocol/game/server_to_client/center_state.h"
+#include "common/protocol/game/server_to_client/chat_message.h"
+#include "common/protocol/game/server_to_client/chest_content.h"
+#include "common/protocol/game/server_to_client/clock.h"
+#include "common/protocol/game/server_to_client/day_ended.h"
+#include "common/protocol/game/server_to_client/day_ok_progress.h"
+#include "common/protocol/game/server_to_client/day_started.h"
+#include "common/protocol/game/server_to_client/entity_added.h"
+#include "common/protocol/game/server_to_client/entity_removed.h"
+#include "common/protocol/game/server_to_client/gift_offer.h"
+#include "common/protocol/game/server_to_client/gift_result.h"
+#include "common/protocol/game/server_to_client/inventory_dto.h"
+#include "common/protocol/game/server_to_client/multiplayer_code.h"
+#include "common/protocol/game/server_to_client/players_on_map.h"
+#include "common/protocol/game/server_to_client/self_stats.h"
+#include "common/protocol/game/server_to_client/snapshot.h"
+#include "common/protocol/game/server_to_client/tiles_changed.h"
+#include "common/protocol/game/server_to_client/welcome.h"
+#include "common/protocol/game/server_to_client/world_map.h"
+#include "common/protocol/game/server_to_client/zone_info.h"
+#include "common/protocol/game/server_to_client/zone_state.h"
+#include "common/protocol/inventory/item_info.h"
+#include "common/protocol/lobby/appearance_dto.h"
+#include "common/protocol/lobby/appearance_ids.h"
+#include "common/protocol/lobby/check_code.h"
+#include "common/protocol/lobby/color.h"
+#include "common/protocol/lobby/create_request.h"
+#include "common/protocol/lobby/join_request.h"
+#include "common/protocol/lobby/lobby_protocol.h"
+#include "common/protocol/lobby/resume_request.h"
+#include "common/socket.h"
+#include "common/socket_closed_error.h"
 
 ServerProtocol::ServerProtocol(Socket&& skt): SVYProtocol(std::move(skt)) {}
 
 
-uint16_t encode_position(float tiles) {
+uint16_t ServerProtocol::encode_position(float tiles) {
     const float scaled = std::round(tiles * POSITION_SCALE);
     const float clamped = std::clamp(scaled, 0.0f, 65535.0f);
     return static_cast<uint16_t>(clamped);

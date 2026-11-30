@@ -2,9 +2,13 @@ target_sources(taller_server_lib
     PRIVATE
     # .cpp files
     inventory.cpp
+    chest.cpp
 
     item/seed/seed.cpp
     item/crop/crop.cpp
+    item/decoration/decoration.cpp
+    item/ore/ore.cpp
+    item/product/product.cpp
 
     item/tool/sword.cpp
     item/tool/shovel.cpp
@@ -15,8 +19,10 @@ target_sources(taller_server_lib
     PUBLIC
     inventory.h
     inventory_status.h
+    chest.h
 
     item/item.h
+    item/drop.h
 
 
     item/seed/seed.h
@@ -30,7 +36,7 @@ target_sources(taller_server_lib
     item/tool/pickaxe.h
 
     item/ore/ore.h
-    item/decoration/decoration.h
+    item/product/product.h
 
 
     # .h files

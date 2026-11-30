@@ -1,7 +1,10 @@
+#include <set>
+
 #include <gtest/gtest.h>
 
 #include "../../../common/protocol/inventory/quality.h"
 #include "../../../server/game/plant/quality_rules.h"
+#include "../../../server/game/random_generator.h"
 
 
 TEST(QualityOrder, LevelsAreOrderedFromLowestToHighest) {
@@ -150,7 +153,7 @@ TEST(QualityScore, TheScoreNeverGoesBelowZero) {
 
 
 TEST(RollLuck, TheLuckIsBetweenZeroAndOne) {
-    std::mt19937 generator(42);
+    RandomGenerator generator(42);
 
     for (int i = 0; i < 1000; i++) {
         double luck = roll_luck(generator);
@@ -160,7 +163,7 @@ TEST(RollLuck, TheLuckIsBetweenZeroAndOne) {
 }
 
 TEST(RollLuck, TheLuckIsNotAlwaysTheSame) {
-    std::mt19937 generator(42);
+    RandomGenerator generator(42);
     std::set<double> values;
 
     for (int i = 0; i < 100; i++) {

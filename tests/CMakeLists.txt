@@ -10,6 +10,11 @@ target_sources(taller_tests
     server/game/entity/player/vitals_tests.cpp
     server/game/day/day_cycle_test.cpp
     server/game/map/runtime/runtime_zone_tests.cpp
+    server/game/entity/collision_checker_test.cpp
+    server/game/entity/enemy_behavior_test.cpp
+    server/game/dungeon_rules_test.cpp
+    server/game/community_center_test.cpp
+    server/game/simple_classes_test.cpp
     common/loader/toml_loader_test.cpp
 
     ${CMAKE_SOURCE_DIR}/server/game/plant/plant.cpp

@@ -27,5 +27,6 @@ target_sources(taller_common
     player_config.h
     quality_config.h
     trap_config.h
+    game_config.h
 
 )

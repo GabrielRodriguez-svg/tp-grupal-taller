@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <cstddef>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -15,6 +16,9 @@
 #include "../../../common/printer.h"
 #include "../../../server/game/map/game_map.h"
 #include "../../../server/game/map/zone.h"
+#include "common/map/layer_type.h"
+#include "common/map/tile_type.h"
+#include "common/map/zone_type.h"
 
 namespace {
 

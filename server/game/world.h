@@ -2,17 +2,22 @@
 #define __WORLD_H__
 
 #include <cstdint>
+#include <map>
 #include <memory>
+#include <optional>
 #include <random>
+#include <set>
 #include <string>
 #include <utility>
 #include <variant>
 #include <vector>
 
 #include "common/constants.h"
+#include "common/loader/enemies_config.h"
 #include "common/loader/trigger_target.h"
 #include "common/map/tile_info.h"
 #include "common/map/zone_type.h"
+#include "common/protocol/game/game_operations.h"
 #include "common/protocol/inventory/ore_type.h"
 #include "inventory/item/crop/crop.h"
 #include "inventory/item/decoration/decoration.h"
@@ -25,10 +30,18 @@
 #include "map/tile_position.h"
 #include "map/zone.h"
 #include "plant/plant.h"
+#include "server/game/dungeon_rules.h"
+#include "server/game/entity/animal/animal.h"
 #include "server/game/entity/collision_checker.h"
+#include "server/game/entity/enemy/enemy.h"
+#include "server/game/entity/entity_id_generator.h"
+#include "server/game/entity/npc/npc.h"
+#include "server/game/entity/player/player.h"
 #include "server/game/entity/rectangle.h"
 #include "server/game/game_clock.h"
+#include "server/game/inventory/chest.h"
 #include "server/game/inventory/item/ore/ore.h"
+#include "server/game/random_generator.h"
 #include "server/game/world_events.h"
 
 #include "action_result_game.h"
@@ -42,17 +55,53 @@ private:
     Properties properties;
     RuntimeMap dynamic_map;  // mapa dinamico, propio de esta partida
     const GameClock& clock;
-    std::mt19937 generator{std::random_device{}()};
+    RandomGenerator& generator;
+    EntityIDGenerator& id_generator;
+    const EnemiesConfig* enemies_config;
+    DungeonRules dungeon_rules;
+
+    std::map<EntityID, std::unique_ptr<Entity>> entities;
+    std::set<SubzoneID> spawned_dungeon_rooms;
+    std::set<SubzoneID> initialized_dungeon_rooms;
+    std::set<EntityID> processed_enemy_deaths;
+    std::map<EntityID, ZoneLocation> gravely_wounded_players;
+    uint32_t next_enemy_group_id = 1;
 
     WorldEvents world_events;
     int last_minute_checked = -1;  // mismo tipo que clock.minute_of_day()
 
-    /* ---- helpers privados ---- */
+
+    void add_npc(EntityID id, std::unique_ptr<Npc>&& npc);
+
+    void add_npcs();
+
+    void add_animal(AnimalType type, Position&& position);
+
+    void add_enemy(std::unique_ptr<Enemy>&& enemy);
+
+    bool spawn_enemy(EnemyType type, SubzoneID room, std::vector<Position>& spawn_positions,
+                     uint32_t group_id);
+
+    std::optional<Position> random_spawn_position(const ZoneType& zone, SubzoneID subzone,
+                                                  float width, float height, float offset_x,
+                                                  float offset_y,
+                                                  const std::vector<Position>& spawn_positions);
+
+    void initialize_dungeon_resources(SubzoneID room);
+
+    void place_ore_drop(const ZoneLocation& location, OreType type);
+
+    void spawn_orc_horde(SubzoneID room);
+
+    EnemyConfig enemy_config(EnemyType type) const;
+
     bool is_placeable(const ZoneType& zone, const SubzoneID& subzone,
                       const TilePosition& position) const;
 
 public:
-    World(const GameMap& static_map, RuntimeMap&& dynamic_map, const GameClock& clock);
+    World(const GameMap& static_map, RuntimeMap&& dynamic_map, const GameClock& clock,
+          RandomGenerator& generator, EntityIDGenerator& id_generator,
+          const EnemiesConfig* enemies_config = nullptr);
 
     /*
         TICK
@@ -60,7 +109,23 @@ public:
 
     // se llama en cada tick. Actualiza las entidades y, cuando cambio el minuto del dia,
     // revisa las plantas (NEEDS_WATER / WATERED) y anota los cambios en los eventos.
-    void update(CollisionChecker& collision_checker);
+    void update(CollisionChecker& collision_checker, const std::vector<Player*>& players = {});
+
+    void spawn_dungeon_enemies(SubzoneID room);
+
+    void reset_dungeon_room(SubzoneID room);
+
+    uint8_t add_animals(AnimalType type, uint8_t amount);
+
+    std::optional<ProductType> animal_product_type(EntityID animal_id) const;
+
+    bool collect_animal_product(EntityID animal_id);
+
+    bool has_skull(SubzoneID room) const;
+
+    const std::map<EntityID, std::unique_ptr<Entity>>& get_entities() const;
+
+    bool damage_enemies(Player& player, const TilePosition& tile, uint16_t damage);
 
     // se llama al empezar el dia: crecimiento de las plantas, produccion de los animales,
     // regeneracion de minerales, etc. Anota sus cambios en los eventos.
@@ -68,6 +133,10 @@ public:
 
     // devuelve los eventos acumulados y deja la lista vacia
     std::vector<WorldEvent> take_events();
+
+    std::vector<TileChangedEvent> take_tile_change_events();
+
+    std::vector<TileRuntimeInfo> take_tile_changes();
 
     /*
         FARM OPERATIONS
@@ -119,6 +188,8 @@ public:
     std::optional<OreType> type_of_ore_at(const ZoneType& zone, const SubzoneID& subzone,
                                           const TilePosition& position) const;
 
+    Chest* get_chest(const ZoneLocation& location, const TilePosition& position);
+
     /*
         CONSULTAS PARA EL PROTOCOLO
     */
@@ -155,7 +226,8 @@ public:
     // (cerca = 2 tiles en las 4 direcciones). El collision checker las usa para verificar
     // que no colisione con ninguna.
     std::vector<Rectangle> get_obstacle_hitboxes(const ZoneType& zone, const SubzoneID& subzone,
-                                                 const Rectangle& area) const;
+                                                 const Rectangle& area,
+                                                 EntityID ignore_entity = 0) const;
 
     bool has_trigger(const ZoneType& zone, const SubzoneID& subzone, const uint16_t x_tile_pos,
                      const uint16_t y_tile_pos) const;

@@ -1,9 +1,19 @@
 #include "inventory.h"
 
+#include <algorithm>
+#include <cstdint>
+#include <memory>
+#include <optional>
 #include <utility>
+#include <vector>
 
+#include "common/protocol/inventory/item_info.h"
+#include "common/protocol/inventory/item_type.h"
+#include "common/protocol/inventory/quality.h"
 #include "server/game/action_result_game.h"
+#include "server/game/context.h"
 #include "server/game/inventory/inventory_status.h"
+#include "server/game/inventory/item/item.h"
 
 Inventory::Inventory(uint32_t inventory_size): slots(inventory_size) {}
 
@@ -222,6 +232,9 @@ ActionResultGame Inventory::use_item(const uint8_t slot_idx, Context& context) {
 
 std::pair<std::unique_ptr<Item>, uint16_t> Inventory::take_out_item(const uint8_t slot_idx,
                                                                     const uint16_t amount) {
+    if (slot_idx >= slots.size() || amount == 0) {
+        return {nullptr, 0};
+    }
     auto& slot = slots[slot_idx];
     if (slot.item == nullptr || slot.amount == 0) {
         return std::make_pair(nullptr, 0);
@@ -269,6 +282,27 @@ bool Inventory::is_full() const { return empty_slots() == 0; }
 bool Inventory::can_put_in(const std::unique_ptr<Item>& item) const {
     auto opt = find_index_for_item(item);
     return opt.has_value();  // si devolvió un indice válido es porque si puede ponerlo
+}
+
+bool Inventory::can_put_in(const ItemInfo& info) const {
+    const auto item_type = static_cast<ItemType>(info.item_type);
+    for (const auto& slot: slots) {
+        if (slot.item == nullptr) {
+            continue;
+        }
+
+        const auto existing_info = slot.item->get_info();
+        const bool same_item = existing_info.item_type == info.item_type &&
+                               existing_info.subtype == info.subtype &&
+                               existing_info.quality == info.quality;
+        if (!same_item) {
+            continue;
+        }
+        if (item_type == ItemType::TOOL || slot.amount < MAX_STACKED) {
+            return item_type != ItemType::TOOL;
+        }
+    }
+    return find_empty_slot().has_value();
 }
 
 InventoryResponse Inventory::swap_slots(const uint8_t slot_a, const uint8_t slot_b) {
