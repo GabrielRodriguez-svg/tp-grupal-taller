@@ -2,6 +2,7 @@
 
 #include <algorithm>
 
+#include "game/decoration_cells.h"
 #include "game/ore_cells.h"
 #include "game/tile_status.h"
 #include "game/zone_renderer.h"
@@ -14,10 +15,14 @@ static constexpr int CROP_BLOCK_HEIGHT = 32;
 static constexpr int CROP_TYPES = 4;
 static constexpr int CROP_STAGES = 6;
 
+static constexpr int SOURCE_TILE = 16;
+static constexpr int MAX_DECORATION_SPAN = 2 * ZoneRenderer::TILE_SIZE;
+
 DynamicTileRenderer::DynamicTileRenderer(SDL2pp::Renderer& renderer):
         crops(renderer, CROPS_SHEET_PATH),
         ores(renderer, OreCells::SHEET_PATH),
-        chest(renderer, CHEST_PATH) {}
+        chest(renderer, CHEST_PATH),
+        furniture(renderer, DecorationCells::SHEET_PATH) {}
 
 void DynamicTileRenderer::fill(SDL2pp::Renderer& renderer, SDL_Color color,
                                const SDL2pp::Rect& area) {
@@ -74,6 +79,23 @@ void DynamicTileRenderer::draw_chest(SDL2pp::Renderer& renderer, const SDL2pp::R
     renderer.Copy(chest, SDL2pp::NullOpt, cell);
 }
 
+void DynamicTileRenderer::draw_decoration(SDL2pp::Renderer& renderer, const TileRuntimeInfo& tile,
+                                          const SDL2pp::Rect& cell) {
+    const std::optional<SDL2pp::Rect> source = DecorationCells::cell_of(tile.sub_type);
+    if (!source) {
+        fill(renderer, DECORATION, cell);
+        return;
+    }
+
+    const int longest_side = std::max(source->w, source->h);
+    const int target_side =
+            std::min(longest_side * ZoneRenderer::TILE_SIZE / SOURCE_TILE, MAX_DECORATION_SPAN);
+    const int w = source->w * target_side / longest_side;
+    const int h = source->h * target_side / longest_side;
+    renderer.Copy(furniture, *source,
+                  SDL2pp::Rect(cell.x + (cell.w - w) / 2, cell.y + cell.h - h, w, h));
+}
+
 void DynamicTileRenderer::draw_content(SDL2pp::Renderer& renderer, const TileRuntimeInfo& tile,
                                        const SDL2pp::Rect& cell) {
     switch (tile.type) {
@@ -83,11 +105,11 @@ void DynamicTileRenderer::draw_content(SDL2pp::Renderer& renderer, const TileRun
         case ContentType::ORE:
             draw_ore(renderer, tile, cell);
             break;
-        case ContentType::DECORATION:
-            fill(renderer, DECORATION, cell);
-            break;
         case ContentType::CHEST:
             draw_chest(renderer, cell);
+            break;
+        case ContentType::DECORATION:
+            draw_decoration(renderer, tile, cell);
             break;
         default:
             break;
