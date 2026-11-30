@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <stdexcept>
 
+#include "game/tile_colors.h"
+
 ZoneRenderer::ZoneRenderer(const ZoneInfoDTO& zone):
         width(zone.width), height(zone.height), layers(zone.layers) {
     const size_t expected = static_cast<size_t>(width) * height;
@@ -20,26 +22,14 @@ int ZoneRenderer::pixel_height() const { return height * TILE_SIZE; }
 
 void ZoneRenderer::draw(SDL2pp::Renderer& renderer, TileLoader& loader,
                         const Camera& camera) const {
-    const int first_col = std::max(0, camera.x() / TILE_SIZE);
-    const int first_row = std::max(0, camera.y() / TILE_SIZE);
-    const int last_col = std::min(width - 1, (camera.x() + camera.view_width() - 1) / TILE_SIZE);
-    const int last_row = std::min(height - 1, (camera.y() + camera.view_height() - 1) / TILE_SIZE);
+    const TileRange range = visible_range(camera);
 
     for (const LayerInfo& layer: layers) {
-        for (int row = first_row; row <= last_row; ++row) {
-            for (int col = first_col; col <= last_col; ++col) {
+        for (int row = range.first_row; row <= range.last_row; ++row) {
+            for (int col = range.first_col; col <= range.last_col; ++col) {
                 const TileType type = layer.tiles[static_cast<size_t>(row) * width + col].type;
-                if (!is_invisible(type) && !is_tall(type) && !is_part_of_house(type, col, row)) {
-                    draw_tile(renderer, loader, camera, layer, type, row, col);
-                }
-            }
-        }
-
-        for (int row = first_row; row <= std::min(height - 1, last_row + 1); ++row) {
-            for (int col = std::max(0, first_col - 1); col <= std::min(width - 1, last_col + 1);
-                 ++col) {
-                const TileType type = layer.tiles[static_cast<size_t>(row) * width + col].type;
-                if (is_tall(type)) {
+                if (TileColors::is_painted(type) && !is_tall(type) &&
+                    !is_part_of_house(type, col, row)) {
                     draw_tile(renderer, loader, camera, layer, type, row, col);
                 }
             }
@@ -58,49 +48,12 @@ void ZoneRenderer::draw_tile(SDL2pp::Renderer& renderer, TileLoader& loader, con
         return;
     }
 
-    const SDL_Color color = color_of(type);
+    const SDL_Color color = TileColors::of(type);
     renderer.SetDrawColor(color.r, color.g, color.b, 255);
     renderer.FillRect(SDL2pp::Rect(x, y, TILE_SIZE, TILE_SIZE));
 }
 
 bool ZoneRenderer::is_tall(TileType type) { return type == TileType::TREE; }
-
-SDL_Color ZoneRenderer::color_of(TileType type) {
-    switch (type) {
-        case TileType::GRASS:
-            return {96, 160, 72, 255};
-        case TileType::WATER:
-            return {64, 120, 200, 255};
-        case TileType::SOIL:
-            return {110, 74, 42, 255};
-        case TileType::VPATH:
-        case TileType::HPATH:
-        case TileType::LPATH:
-        case TileType::RPATH:
-            return {194, 170, 120, 255};
-        case TileType::COBBLE:
-            return {140, 140, 140, 255};
-        case TileType::FLOOR:
-        case TileType::WOOD_FLOOR:
-            return {160, 120, 80, 255};
-        case TileType::TREE:
-            return {34, 100, 40, 255};
-        case TileType::FENCE:
-            return {130, 90, 50, 255};
-        case TileType::HOUSE_ROOF:
-            return {170, 60, 50, 255};
-        case TileType::HOUSE_WALL:
-            return {225, 205, 170, 255};
-        case TileType::HOUSE_DOOR:
-            return {90, 50, 30, 255};
-        case TileType::FLOWERS:
-            return {230, 120, 170, 255};
-        case TileType::ROCK:
-            return {120, 120, 125, 255};
-        default:
-            return {255, 0, 255, 255};
-    }
-}
 
 bool ZoneRenderer::same_type_at(const LayerInfo& layer, TileType type, int col, int row) const {
     if (col < 0 || row < 0 || col >= width || row >= height) {
@@ -138,6 +91,31 @@ bool ZoneRenderer::is_part_of_house(TileType type, int col, int row) const {
     });
 }
 
-bool ZoneRenderer::is_invisible(TileType type) {
-    return type == TileType::EMPTY || type == TileType::EXIT_TRIGGER;
+void ZoneRenderer::enqueue_tall_tiles(SDL2pp::Renderer& renderer, TileLoader& loader,
+                                      const Camera& camera, DrawQueue& queue) const {
+    const TileRange range = visible_range(camera);
+    const int first_col = std::max(0, range.first_col - 1);
+    const int last_col = std::min(width - 1, range.last_col + 1);
+    const int last_row = std::min(height - 1, range.last_row + 1);
+
+    for (const LayerInfo& layer: layers) {
+        for (int row = range.first_row; row <= last_row; ++row) {
+            for (int col = first_col; col <= last_col; ++col) {
+                const TileType type = layer.tiles[static_cast<size_t>(row) * width + col].type;
+                if (!is_tall(type)) {
+                    continue;
+                }
+                const int base_y = (row + 1) * TILE_SIZE - camera.y();
+                queue.add(base_y, [this, &renderer, &loader, &camera, &layer, type, row, col]() {
+                    draw_tile(renderer, loader, camera, layer, type, row, col);
+                });
+            }
+        }
+    }
+}
+
+ZoneRenderer::TileRange ZoneRenderer::visible_range(const Camera& camera) const {
+    return TileRange{std::max(0, camera.x() / TILE_SIZE), std::max(0, camera.y() / TILE_SIZE),
+                     std::min(width - 1, (camera.x() + camera.view_width() - 1) / TILE_SIZE),
+                     std::min(height - 1, (camera.y() + camera.view_height() - 1) / TILE_SIZE)};
 }

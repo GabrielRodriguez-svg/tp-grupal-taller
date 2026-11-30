@@ -40,6 +40,7 @@ Game::Game(const CharacterRenderer& character_renderer, const Appearance& appear
         menu(renderer, audio),
         inventory_window(renderer),
         chest_window(renderer),
+        world_map_window(renderer),
         gift_window(renderer, audio),
         center_window(renderer, audio),
         completed_screen(renderer, audio),
@@ -123,6 +124,8 @@ void Game::handle_events() {
             handle_gift_event(event);
         } else if (center_window.is_open()) {
             handle_center_event(event);
+        } else if (world_map_window.is_open()) {
+            handle_world_map_event(event);
         } else if (chest_window.is_open()) {
             handle_chest_event(event);
         } else if (inventory_window.is_open()) {
@@ -148,6 +151,8 @@ void Game::handle_game_event(const SDL_Event& event) {
                 open_inventory();
             } else if (event.key.keysym.sym == SDLK_c && event.key.repeat == 0) {
                 open_center();
+            } else if (event.key.keysym.sym == SDLK_m && event.key.repeat == 0) {
+                open_world_map();
             } else if (event.key.repeat == 0 && movement.key_down(event.key.keysym.sym)) {
                 on_direction_changed();
             } else if (event.key.repeat == 0) {
@@ -279,6 +284,7 @@ void Game::draw() {
         remote_players.enqueue(state, smoother, camera, CHARACTER_SCALE, queue);
         enqueue_world_entities(queue);
         house_renderer.enqueue(zone->houses(), camera, queue);
+        zone->enqueue_tall_tiles(renderer, loader, camera, queue);
 
         if (state.has_own_entity()) {
             const EntityID own_id = *state.player_id();
@@ -298,6 +304,9 @@ void Game::draw() {
         }
         if (chest_window.is_open() && state.open_chest()) {
             chest_window.draw(state.inventory(), *state.open_chest());
+        }
+        if (world_map_window.is_open() && state.world_map()) {
+            world_map_window.draw(*state.world_map(), state.players_on_map(), state.player_id());
         }
         if (center_window.is_open()) {
             center_window.draw(state);
@@ -491,5 +500,28 @@ void Game::handle_chest_event(const SDL_Event& event) {
     }
     if (!chest_window.is_open()) {
         state.close_chest();
+    }
+}
+
+void Game::open_world_map() {
+    if (!state.world_map()) {
+        return;  // el mapa del mundo todavía no llegó
+    }
+    if (movement.release_all()) {
+        on_direction_changed();
+    }
+    connection.send_request(ClientOp::WorldMapDTO(true));
+    world_map_window.open();
+}
+
+void Game::handle_world_map_event(const SDL_Event& event) {
+    const auto& world = state.world_map();
+    if (!world) {
+        world_map_window.close();
+        return;
+    }
+    world_map_window.handle_event(event, *world);
+    if (!world_map_window.is_open()) {
+        connection.send_request(ClientOp::WorldMapDTO(false));
     }
 }
