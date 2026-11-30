@@ -388,6 +388,15 @@ void Game::enqueue_world_entities(DrawQueue& queue) {
 
 void Game::draw_entity(const AllEntityInfo& entity, int x, int y) {
     switch (entity.kind) {
+        case EntityKind::PLAYER:
+            break;  // los jugadores se dibujan con RemotePlayers y el personaje propio
+        case EntityKind::ANIMAL:
+        case EntityKind::NPC: {
+            const bool moving = entity.state == EntityState::WALKING;
+            entity_sprites.draw(renderer, entity.kind, entity.sub_type, entity.direction, moving, x,
+                                y);
+            break;
+        }
         case EntityKind::TRAP:
             trap_sprites.draw(renderer, entity.sub_type, entity.state, entity.direction, x, y);
             break;
@@ -403,9 +412,6 @@ void Game::draw_entity(const AllEntityInfo& entity, int x, int y) {
             }
             break;
     }
-
-    const bool moving = entity.state == EntityState::WALKING;
-    entity_sprites.draw(renderer, entity.kind, entity.sub_type, entity.direction, moving, x, y);
 }
 
 bool Game::lies_on_floor(EntityKind kind) {
