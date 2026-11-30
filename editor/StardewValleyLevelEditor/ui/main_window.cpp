@@ -369,7 +369,7 @@ void MainWindow::createSubZone(int zoneIndex, bool activate) {
         return;
     }
 
-    SubZone& subZone = documentZone(zoneIndex).addSubZone(EditorConfig::MAP_SIZE);
+    SubZone& subZone = documentZone(zoneIndex).addSubZone(EditorConfig::DEFAULT_SUBZONE_SIZE);
     const int id = subZone.id();
     attachScene(zoneIndex, id, new MapScene(subZone, m_assets, *m_brushState, this));
 

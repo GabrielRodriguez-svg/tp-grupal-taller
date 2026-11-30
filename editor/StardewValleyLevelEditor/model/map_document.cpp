@@ -3,6 +3,9 @@
 #include <algorithm>
 #include <iterator>
 
+#include "core/editor_config.h"
+#include "model/sub_zone.h"
+
 MapDocument::MapDocument() {
     m_zones.reserve(ALL_ZONES.size());
     for (const ZoneInfo& info: ALL_ZONES) {
@@ -43,6 +46,23 @@ bool MapDocument::removeSubZone(ZoneType type, int id) {
             }
         }
     }
+    return true;
+}
+
+bool MapDocument::resizeSubZone(ZoneType type, int id, QSize size) {
+    SubZone* subZone = zone(type).findSubZone(id);
+    if (!subZone || !EditorConfig::isValidSubZoneSize(size)) {
+        return false;
+    }
+    subZone->resize(size);
+
+    const auto isLeftOutside = [type, id, subZone](const MapLocation& location) {
+        return location.zone == type && location.subZoneId == id &&
+               !subZone->contains(location.tile);
+    };
+    m_triggers.removeIf([&isLeftOutside](const Trigger& trigger) {
+        return isLeftOutside(trigger.from) || isLeftOutside(trigger.to);
+    });
     return true;
 }
 

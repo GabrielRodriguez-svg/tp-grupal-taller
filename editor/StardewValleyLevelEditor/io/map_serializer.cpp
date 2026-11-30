@@ -24,6 +24,9 @@
 #include "model/zone.h"
 
 namespace {
+// Version of the zone files this editor writes and reads
+constexpr int ZONE_FORMAT_VERSION = 4;
+
 bool writeJsonFile(const QString& filePath, const QJsonDocument& document, QString& errorMessage) {
     QSaveFile file(filePath);
     if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
@@ -118,14 +121,14 @@ bool readSubZoneTriggers(const QJsonObject& subZoneObject, const MapLocation& su
 
 QJsonObject zoneToJson(const MapDocument& document, const Zone& zone) {
     QJsonObject zoneObject;
-    zoneObject["format_version"] = 3;
+    zoneObject["format_version"] = ZONE_FORMAT_VERSION;
     zoneObject["type"] = toInt(zone.type());
-    zoneObject["width"] = EditorConfig::MAP_WIDTH;
-    zoneObject["height"] = EditorConfig::MAP_HEIGHT;
 
     QJsonArray subZonesArray;
     for (const std::unique_ptr<SubZone>& subZone: zone.subZones()) {
         QJsonObject subZoneObject = SubZoneJson::toJson(*subZone);
+        subZoneObject["width"] = subZone->size().width();
+        subZoneObject["height"] = subZone->size().height();
         subZoneObject["triggers"] = triggersFromSubZone(document, zone.type(), subZone->id());
         subZonesArray.append(subZoneObject);
     }
@@ -144,11 +147,11 @@ bool loadZone(const QString& zoneFilePath, const QString& zoneFileName, const As
 
     const int formatVersion = zoneObject.value("format_version").toInt(-1);
     const std::optional<ZoneType> zoneType = zoneTypeFromInt(zoneObject.value("type").toInt(-1));
-    const int width = zoneObject.value("width").toInt(-1);
-    const int height = zoneObject.value("height").toInt(-1);
 
-    if (formatVersion != 3) {
-        errorMessage = QString("La zona \"%1\" debe tener format_version 3.").arg(zoneFileName);
+    if (formatVersion != ZONE_FORMAT_VERSION) {
+        errorMessage = QString("La zona \"%1\" debe tener format_version %2.")
+                               .arg(zoneFileName)
+                               .arg(ZONE_FORMAT_VERSION);
         return false;
     }
 
@@ -158,13 +161,6 @@ bool loadZone(const QString& zoneFilePath, const QString& zoneFileName, const As
         return false;
     }
     seenZoneTypes.insert(toInt(*zoneType));
-
-    if (width < 1 || width > EditorConfig::MAP_WIDTH || height < 1 ||
-        height > EditorConfig::MAP_HEIGHT) {
-        errorMessage = QString("Las dimensiones de \"%1\" no son compatibles con el editor.")
-                               .arg(zoneFileName);
-        return false;
-    }
 
     // A zone without subzones can't be seen nor edited, so it is never saved nor accepted
     const QJsonArray subZonesArray = zoneObject.value("subzones").toArray();
@@ -189,12 +185,23 @@ bool loadZone(const QString& zoneFilePath, const QString& zoneFileName, const As
             return false;
         }
 
+        const QSize size(subZoneObject.value("width").toInt(-1),
+                         subZoneObject.value("height").toInt(-1));
+        if (!EditorConfig::isValidSubZoneSize(size)) {
+            errorMessage = QString("La subzona %1 de \"%2\" tiene dimensiones inválidas (de %3 a "
+                                   "%4 tiles por lado).")
+                                   .arg(expectedId)
+                                   .arg(zoneFileName)
+                                   .arg(EditorConfig::MIN_SUBZONE_SIDE)
+                                   .arg(EditorConfig::MAX_SUBZONE_SIDE);
+            return false;
+        }
+
         // Ids have to be consecutive from 1, so the new subzone gets this same id
-        SubZone& subZone = zone.addSubZone(EditorConfig::MAP_SIZE);
-        if (!SubZoneJson::fromJson(subZoneObject, QSize(width, height), assets, subZone,
-                                   errorMessage) ||
+        SubZone& subZone = zone.addSubZone(size);
+        if (!SubZoneJson::fromJson(subZoneObject, size, assets, subZone, errorMessage) ||
             !readSubZoneTriggers(subZoneObject, MapLocation{*zoneType, subZone.id(), QPoint()},
-                                 QSize(width, height), outTriggers, errorMessage)) {
+                                 size, outTriggers, errorMessage)) {
             return false;
         }
     }

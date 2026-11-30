@@ -41,8 +41,9 @@ void MapView::setZoomPercent(int zoomPercent) { setZoomPercent(zoomPercent, view
 void MapView::zoomBy(int steps) { setZoomPercent(m_zoomPercent + steps * ZOOM_STEP_PERCENT); }
 
 void MapView::centerOnMap() {
-    centerOn(EditorConfig::MAP_WIDTH * EditorConfig::TILE_SIZE / 2.0,
-             EditorConfig::MAP_HEIGHT * EditorConfig::TILE_SIZE / 2.0);
+    if (scene()) {
+        centerOn(scene()->sceneRect().center());
+    }
 }
 
 void MapView::wheelEvent(QWheelEvent* event) {

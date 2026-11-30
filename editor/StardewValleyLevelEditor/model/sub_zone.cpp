@@ -20,6 +20,31 @@ QSize SubZone::size() const { return m_size; }
 
 bool SubZone::contains(QPoint tile) const { return Grid::contains(m_size, tile); }
 
+void SubZone::resize(QSize size) {
+    // A prefab can only exist whole: if part of it is left outside, it is erased
+    const QRect kept(QPoint(0, 0), size);
+    for (const PrefabPlacement& placement: m_placements) {
+        if (kept.contains(placement.area)) {
+            continue;
+        }
+        for (int y = placement.area.top(); y <= placement.area.bottom(); ++y) {
+            for (int x = placement.area.left(); x <= placement.area.right(); ++x) {
+                cellAt(placement.layer, QPoint(x, y)) = Cell{};
+            }
+        }
+    }
+    m_placements.removeIf(
+            [&kept](const PrefabPlacement& placement) { return !kept.contains(placement.area); });
+
+    for (QVector<QVector<Cell>>& layer: m_layers) {
+        layer.resize(size.height());
+        for (QVector<Cell>& row: layer) {
+            row.resize(size.width());
+        }
+    }
+    m_size = size;
+}
+
 const TileRef& SubZone::tileAt(int layer, QPoint tile) const {
     return isInside(layer, tile) ? cellAt(layer, tile).tile : EMPTY_TILE;
 }

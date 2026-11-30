@@ -27,19 +27,32 @@ MapScene::MapScene(SubZone& subZone, const AssetLibrary& assets, const BrushStat
         m_triggerTool(*this, subZone),
         m_isHovering(false) {
     resetTileItems();
-
-    int margin = EditorConfig::MARGIN_SIZE * EditorConfig::TILE_SIZE;
-    QRectF bounds = mapBounds();
-
-    // Set the scene rectangle to have a margin around the map so we can zoom and pan still seeing
-    // out of bound Right now it's: 10 x 16 = 160 pixels margin on each side of the map
-    setSceneRect(bounds.adjusted(-margin, -margin, margin, margin));
+    updateSceneRect();
 
     // A new brush changes the preview under the mouse
     connect(&brushState, &BrushState::changed, this, &MapScene::refreshActiveTool);
 }
 
 const SubZone& MapScene::subZone() const { return *m_subZone; }
+
+void MapScene::applySubZoneSize() {
+    // The previews may be over cells that don't exist anymore
+    m_paintTool.deactivate();
+    m_triggerTool.deactivate();
+
+    int unresolvedTileCount = 0;
+    redrawFromSubZone(unresolvedTileCount);
+    updateSceneRect();
+    update();  // Background and grid depend on the size
+    refreshActiveTool();
+}
+
+void MapScene::updateSceneRect() {
+    // A margin around the map so we can zoom and pan still seeing out of bounds. Right now it's:
+    // 10 x 16 = 160 pixels on each side of the map
+    const int margin = EditorConfig::MARGIN_SIZE * EditorConfig::TILE_SIZE;
+    setSceneRect(mapBounds().adjusted(-margin, -margin, margin, margin));
+}
 
 QRectF MapScene::mapBounds() const {
     return Grid::tileAreaToScene(QRect(QPoint(0, 0), m_subZone->size()));

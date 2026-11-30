@@ -54,6 +54,8 @@ public:
     // Redraws the given cells of a layer from the subzone data (the tools call it after editing
     // the subzone). Returns how many tiles had no image
     int refreshCells(int layer, const QVector<QPoint>& cells);
+    // The subzone was resized: redraws it and moves the scene bounds to the new size
+    void applySubZoneSize();
 
     // The mouse is over `scenePos` without going through the scene events
     void hoverAt(QPointF scenePos);
@@ -103,6 +105,7 @@ private:
     MapTool* activeTool();
     void refreshActiveTool();
 
+    void updateSceneRect();
     void resetTileItems();
     QGraphicsPixmapItem*& tileItemAt(int layer, QPoint tile);
     void setTileItem(int layer, QPoint tile, const QPixmap& image);

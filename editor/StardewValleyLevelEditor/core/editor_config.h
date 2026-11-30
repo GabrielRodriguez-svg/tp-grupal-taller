@@ -6,9 +6,16 @@
 
 namespace EditorConfig {
 constexpr int TILE_SIZE = 16;
-constexpr int MAP_WIDTH = 50;
-constexpr int MAP_HEIGHT = 50;
-constexpr QSize MAP_SIZE{MAP_WIDTH, MAP_HEIGHT};
+// Every subzone has its own size (in tiles), each side between these limits
+constexpr int MIN_SUBZONE_SIDE = 1;
+constexpr int MAX_SUBZONE_SIDE = 100;
+constexpr QSize DEFAULT_SUBZONE_SIZE{50, 50};
+
+// TEMP POSITION (Later on a MapValidator maybe?)
+constexpr bool isValidSubZoneSize(QSize size) {
+    return size.width() >= MIN_SUBZONE_SIDE && size.width() <= MAX_SUBZONE_SIDE &&
+           size.height() >= MIN_SUBZONE_SIDE && size.height() <= MAX_SUBZONE_SIDE;
+}
 constexpr int LAYER_COUNT = 4;
 constexpr int TRIGGER_LAYER = LAYER_COUNT;
 constexpr int MARGIN_SIZE = 10;

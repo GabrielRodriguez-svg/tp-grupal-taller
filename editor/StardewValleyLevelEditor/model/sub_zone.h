@@ -24,6 +24,10 @@ public:
     QSize size() const;
     bool contains(QPoint tile) const;
 
+    // Changes the size keeping the top left corner: new cells are empty, the cells outside the new
+    // size are dropped and so is every prefab that doesn't fit whole anymore
+    void resize(QSize size);
+
     // Tile at the given cell (TileRef empty reference if: cell is empty or outside the subzone)
     const TileRef& tileAt(int layer, QPoint tile) const;
     // Id of the prefab placement covering the cell (0 if none)

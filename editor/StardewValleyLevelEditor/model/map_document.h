@@ -1,6 +1,7 @@
 #ifndef MAP_DOCUMENT_H
 #define MAP_DOCUMENT_H
 
+#include <QSize>
 #include <QString>
 #include <QVector>
 #include <optional>
@@ -25,6 +26,8 @@ public:
     // Removes the subzone and every trigger that starts or ends in it (False if the subzone doesn't
     // exist)
     bool removeSubZone(ZoneType type, int id);
+    // Resizes the subzone (False if the subzone doesn't exist or the size isn't valid)
+    bool resizeSubZone(ZoneType type, int id, QSize size);
 
     // Triggers of the whole map. Each one connects two subzones, so the map keeps them (not the
     // subzones)
