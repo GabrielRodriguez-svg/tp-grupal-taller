@@ -1,8 +1,17 @@
 #include "seed.h"
 
-#include "server/game/entity/player/player.h"
-#include "server/game/world.h"
+#include <cstdint>
+#include <memory>
 
+#include "common/protocol/inventory/item_info.h"
+#include "common/protocol/inventory/item_type.h"
+#include "common/protocol/inventory/quality.h"
+#include "common/protocol/inventory/seed_type.h"
+#include "server/game/action_result_game.h"
+#include "server/game/context.h"
+#include "server/game/entity/player/player.h"
+#include "server/game/inventory/item/item.h"
+#include "server/game/world.h"
 Seed::Seed(SeedType seed_type): seed_type(seed_type) {}
 
 SeedType Seed::get_seed_type() const { return seed_type; }

@@ -17,6 +17,7 @@
 #include "../../map/zone_location.h"
 #include "../entity.h"
 #include "../position.h"
+#include "common/protocol/game/game_operations.h"
 #include "common/protocol/inventory/item_info.h"
 #include "common/protocol/inventory/quality.h"
 #include "server/game/action_result_game.h"
@@ -40,6 +41,7 @@ private:
     Inventory inventory;
     Vitals vitals;
     Movement movement;
+    EntityID last_entity_interacted = 0;
 
     uint32_t actual_state_duration = 0;
     uint32_t attack_cooldown = 0;
@@ -131,6 +133,9 @@ public:
     bool can_put_in(const ItemType type, const uint8_t subtype, const Quality quality);
 
     InventoryResponse add_item(std::unique_ptr<Item>&& item, uint32_t amount_to_stack);
+    InventoryResponse add_item_at_index(std::unique_ptr<Item>&& item, uint8_t slot_idx,
+                                        uint32_t amount_to_stack);
+    std::pair<std::unique_ptr<Item>, uint16_t> take_out_item(uint8_t slot_idx, uint16_t amount);
 
     ActionResultGame use_item(const uint8_t slow_idx, TilePosition& position, World& world);
 
@@ -142,18 +147,38 @@ public:
 
     const ZoneLocation& get_actual_location() const;
 
+    void interact_entity(EntityID id);
+
     // retorna un booleano si se pudo gastar la cantidad de monedas que
     // se quería gastar. Retorna false si ya no tenia más monedas
     // true caso contrario con las monedas ya gastadas
     bool spend_coins(uint16_t coins);
 
+    void add_coins(uint16_t coins);
+
     // retorna la cantidad de monedas que hay actualmente en el jugador
     uint32_t get_actual_coins() const;
+
+    void increase_vitals_by_quarter();
 
     // retorna la vitalidad del personaje
     // solo es de lectura, y es para mandar por socket
     // la vida maxima/actual y energía máxima/actual.
     const Vitals& get_vitals() const;
+
+    Vitals& get_vitals();
+
+    // retorna la billetera del jugador de caracter de lecto-escritura
+    // ideal si el jugadro compra algo y se gasta plata del mismo.
+    Wallet& get_wallet();
+
+    Inventory& get_inventory();
+
+    const Inventory& get_inventory() const;
+
+    // retorna la billetera del jugador de caracter de solo lectura
+    // (solo cuando se manda la snapshot)
+    const Wallet& get_wallet() const;
 
     Rectangle local_hitbox() const override;
 

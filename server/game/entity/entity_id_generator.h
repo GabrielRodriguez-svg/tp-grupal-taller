@@ -5,8 +5,8 @@
 
 class EntityIDGenerator {
 private:
-    uint16_t counter;
-    uint16_t last_id_used;
+    uint16_t counter = 0;
+    uint16_t last_id_used = 0;
 
 public:
     // genera el counter inicial con el ultimo id usado

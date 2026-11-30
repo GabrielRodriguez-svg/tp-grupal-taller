@@ -33,6 +33,7 @@ private:
     std::optional<std::string> player_name;
 
     bool joined;
+    bool sender_started;
 
     // booleano que indica si el receiver ya se conectó con un game loop correspondiente
     bool is_joined() const;
@@ -40,6 +41,8 @@ private:
     void leave_game();
 
     void join_game(GameQueue g_queue);
+
+    void start_sender();
 
     void lobby_operation(const LobbyOperation& oper);
 

@@ -1,8 +1,6 @@
 #include "resolvererror.h"
 
-#include <arpa/inet.h>
 #include <netdb.h>
-#include <sys/types.h>
 
 ResolverError::ResolverError(int gai_errno): gai_errno(gai_errno) {}
 

@@ -1,5 +1,20 @@
 #include "receiver.h"
 
+#include <exception>
+#include <iostream>
+#include <optional>
+#include <ostream>
+#include <utility>
+
+#include "common/protocol/game/game_operations.h"
+#include "common/protocol/lobby/lobby_protocol.h"
+#include "common/queue.h"
+#include "common/socket_closed_error.h"
+#include "common/thread.h"
+#include "server/game/games_monitor.h"
+#include "server/game/map_catalog.h"
+#include "server/net/server_protocol.h"
+
 Receiver::Receiver(ServerProtocol& protocol, MapCatalog& catalog, GamesMonitor& monitor,
                    ClientQueue client_queue, Runnable& sender_thread):
         protocol(protocol),
@@ -7,12 +22,20 @@ Receiver::Receiver(ServerProtocol& protocol, MapCatalog& catalog, GamesMonitor& 
         monitor(monitor),
         game_queue(),
         client_queue(client_queue),
-        sender_thread(sender_thread) {
-    joined = false;
-}
+        sender_thread(sender_thread),
+        joined(false),
+        sender_started(false) {}
 
 
 bool Receiver::is_joined() const { return joined; }
+
+void Receiver::start_sender() {
+    if (!sender_started) {
+        sender_thread.start();
+        sender_started = true;
+    }
+}
+
 
 void Receiver::disconnect() {
     if (is_joined()) {
@@ -61,7 +84,7 @@ void Receiver::lobby_operation(const LobbyOperation& oper) {
                 join_game(res.game_queue);
                 protocol.send_game_id(res.game_id);
                 player_name = body.character_name;
-                sender_thread.start();
+                start_sender();
             }
             break;
         }
@@ -82,7 +105,7 @@ void Receiver::lobby_operation(const LobbyOperation& oper) {
                 join_game(res.game_queue);
                 protocol.send_game_id(res.game_id);
                 player_name = body.character_name;
-                sender_thread.start();
+                start_sender();
             }
             break;
         }
@@ -94,7 +117,7 @@ void Receiver::lobby_operation(const LobbyOperation& oper) {
             if (res.status == LobbyStatus::SUCCESS) {
                 join_game(res.game_queue);
                 player_name = body.character_name;
-                sender_thread.start();
+                start_sender();
             }
             break;
         }
@@ -229,6 +252,12 @@ void Receiver::run() {
                     break;
                 }
             }
+        } catch (const SocketClosedError&) {
+            stop();
+            break;
+        } catch (const ClosedQueue&) {
+            stop();
+            break;
         } catch (const std::exception& e) {
             std::cerr << e.what() << std::endl;
         }

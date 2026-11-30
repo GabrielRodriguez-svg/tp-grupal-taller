@@ -1,6 +1,8 @@
 #include "day_cycle.h"
 
 #include <algorithm>
+#include <set>
+#include <string>
 
 #include "../../../common/constants.h"
 

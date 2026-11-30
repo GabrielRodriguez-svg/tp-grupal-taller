@@ -1,17 +1,44 @@
 #include "../../../../server/game/inventory/inventory.h"
 
+#include <cstddef>
 #include <cstdint>
+#include <map>
 #include <memory>
+#include <utility>
 #include <vector>
 
 #include "../../../../common/protocol/inventory/crop_type.h"
 #include "../../../../common/protocol/inventory/item_type.h"
 #include "../../../../common/protocol/inventory/tool_type.h"
+#include "../../../../server/game/action_result_game.h"
+#include "../../../../server/game/entity/entity_id_generator.h"
+#include "../../../../server/game/entity/player/appearance.h"
+#include "../../../../server/game/entity/player/player.h"
+#include "../../../../server/game/entity/player/vitals.h"
+#include "../../../../server/game/entity/position.h"
+#include "../../../../server/game/game_clock.h"
 #include "../../../../server/game/inventory/item/item.h"
+#include "../../../../server/game/map/game_map.h"
+#include "../../../../server/game/map/runtime/runtime_map.h"
+#include "../../../../server/game/random_generator.h"
+#include "../../../../server/game/world.h"
+#include "common/constants.h"
+#include "common/entity/entity_state.h"
+#include "common/map/zone_type.h"
+#include "common/protocol/game/direction.h"
+#include "common/protocol/inventory/quality.h"
+#include "common/protocol/lobby/appearance_ids.h"
+#include "common/protocol/lobby/color.h"
 #include "gmock/gmock.h"
 #include "gtest/gtest.h"
 #include "item/fake_item.h"
 #include "item/mock_item.h"
+#include "server/game/context.h"
+#include "server/game/inventory/inventory_status.h"
+#include "server/game/map/runtime/runtime_subzone.h"
+#include "server/game/map/runtime/runtime_zone.h"
+#include "server/game/map/tile_position.h"
+#include "server/game/map/zone_location.h"
 
 using ::testing::_;
 using ::testing::Return;
@@ -63,6 +90,35 @@ ItemType type_at(const Inventory& inv, size_t idx) {
 bool is_empty(const Inventory& inv, size_t idx) {
     return type_at(inv, idx) == ItemType::NONE && amount_at(inv, idx) == NO_AMOUNT;
 }
+
+struct InventoryUseContext {
+    GameMap game_map{0, "test", {}};
+    RuntimeMap runtime_map{[] {
+        std::map<SubzoneID, RuntimeSubzone> subzones;
+        subzones.emplace(0, RuntimeSubzone(0, {}));
+
+        std::map<ZoneType, RuntimeZone> zones;
+        zones.emplace(ZoneType::VILLAGE, RuntimeZone(ZoneType::VILLAGE, std::move(subzones)));
+        return RuntimeMap(std::move(zones));
+    }()};
+    GameClock clock{1};
+    RandomGenerator random_generator;
+    EntityIDGenerator id_generator;
+    World world{game_map, std::move(runtime_map), clock, random_generator, id_generator};
+    Player player{ZoneLocation{.zone = ZoneType::HOUSE, .subzone = 0},
+                  1,
+                  Position(0, 0),
+                  Direction::NONE,
+                  EntityState::IDLE,
+                  Appearance(AccessoryID::None, HatID::None, HairID::None, Color{0, 0, 0},
+                             ShirtID::None, PantsID::None, Color{0, 0, 0}),
+                  "mockito",
+                  0,
+                  Inventory{},
+                  Vitals(100, 100)};
+    TilePosition tile_target{0, 0};
+    Context context{player, world, tile_target};
+};
 
 namespace Add {
 namespace WithoutIndex {
@@ -289,78 +345,55 @@ TEST_F(InventoryTest, UsingAToolDoesNotConsumeIt) {
     EXPECT_CALL(*mock, get_type()).WillRepeatedly(Return(ItemType::TOOL));
 
     // Que se use correctamente
-    EXPECT_CALL(*mock, use(_)).WillOnce(Return(true));
+    EXPECT_CALL(*mock, use(_)).WillOnce(Return(ActionResultGame::OK));
 
     ASSERT_EQ(inventory.add_item(std::move(mock), 1), InventoryResponse::OK);
 
-    std::string mock_name("mockito");
-    Tile mock_tile(TileType::EMPTY);
-    auto mock_zone = Zone(ZoneType::HOUSE, std::map<SubzoneID, SubZone>{}, 15, 15);
-
-    auto context = Context(mock_name, mock_tile, mock_zone);
-    EXPECT_TRUE(inventory.use_item(0, context));
+    InventoryUseContext context;
+    EXPECT_EQ(inventory.use_item(0, context.context), ActionResultGame::OK);
     EXPECT_EQ(amount_at(inventory, 0), 1);  // la herramienta sigue ahi
 }
 TEST_F(InventoryTest, UsingANonToolConsumesOneUnit) {
     auto mock = std::make_unique<MockItem>();
 
     EXPECT_CALL(*mock, get_type()).WillRepeatedly(Return(ItemType::ANIMAL_PRODUCT));
-    EXPECT_CALL(*mock, use(_)).WillOnce(Return(true));
+    EXPECT_CALL(*mock, use(_)).WillOnce(Return(ActionResultGame::OK));
 
 
     ASSERT_EQ(inventory.add_item(std::move(mock), 3), InventoryResponse::OK);
 
-    std::string mock_name("mockito");
-    Tile mock_tile(TileType::EMPTY);
-    auto mock_zone = Zone(ZoneType::HOUSE, std::map<SubzoneID, SubZone>{}, 15, 15);
-
-    auto context = Context(mock_name, mock_tile, mock_zone);
-
-    EXPECT_TRUE(inventory.use_item(0, context));
+    InventoryUseContext context;
+    EXPECT_EQ(inventory.use_item(0, context.context), ActionResultGame::OK);
     EXPECT_EQ(amount_at(inventory, 0), 2);
 }
 TEST_F(InventoryTest, WhenUseFailsNothingIsConsumed) {
     auto mock = std::make_unique<MockItem>();
 
     EXPECT_CALL(*mock, get_type()).WillRepeatedly(Return(ItemType::SEED));
-    EXPECT_CALL(*mock, use(_)).WillOnce(Return(false));
+    EXPECT_CALL(*mock, use(_)).WillOnce(Return(ActionResultGame::NOT_READY));
 
     ASSERT_EQ(inventory.add_item(std::move(mock), 3), InventoryResponse::OK);
 
-    std::string mock_name("mockito");
-    Tile mock_tile(TileType::EMPTY);
-    auto mock_zone = Zone(ZoneType::HOUSE, std::map<SubzoneID, SubZone>{}, 15, 15);
-
-    auto context = Context(mock_name, mock_tile, mock_zone);
-
-    EXPECT_FALSE(inventory.use_item(0, context));
+    InventoryUseContext context;
+    EXPECT_EQ(inventory.use_item(0, context.context), ActionResultGame::NOT_READY);
     EXPECT_EQ(amount_at(inventory, 0), 3);
 }
 TEST_F(InventoryTest, UsingTheLastUnitFreesTheSlot) {
     auto mock = std::make_unique<MockItem>();
 
     EXPECT_CALL(*mock, get_type()).WillRepeatedly(Return(ItemType::SEED));
-    EXPECT_CALL(*mock, use(_)).WillOnce(Return(true));
+    EXPECT_CALL(*mock, use(_)).WillOnce(Return(ActionResultGame::OK));
     ASSERT_EQ(inventory.add_item(std::move(mock), 1), InventoryResponse::OK);
 
-    std::string mock_name("mockito");
-    Tile mock_tile(TileType::EMPTY);
-    auto mock_zone = Zone(ZoneType::HOUSE, std::map<SubzoneID, SubZone>{}, 15, 15);
-
-    auto context = Context(mock_name, mock_tile, mock_zone);
-
-    EXPECT_TRUE(inventory.use_item(0, context));
+    InventoryUseContext context;
+    EXPECT_EQ(inventory.use_item(0, context.context), ActionResultGame::OK);
     EXPECT_TRUE(is_empty(inventory, 0));
 }
 TEST_F(InventoryTest, UsingAnEmptySlotOrAnInvalidIndexReturnsFalse) {
-    std::string mock_name("mockito");
-    Tile mock_tile(TileType::EMPTY);
-    auto mock_zone = Zone(ZoneType::HOUSE, std::map<SubzoneID, SubZone>{}, 15, 15);
-
-    auto context = Context(mock_name, mock_tile, mock_zone);
-
-    EXPECT_FALSE(inventory.use_item(0, context));
-    EXPECT_FALSE(inventory.use_item(default_size_for_inventory, context));
+    InventoryUseContext context;
+    EXPECT_EQ(inventory.use_item(0, context.context), ActionResultGame::INVENTORY_FULL);
+    EXPECT_EQ(inventory.use_item(default_size_for_inventory, context.context),
+              ActionResultGame::INVENTORY_FULL);
 }
 }  // namespace Use
 namespace List {

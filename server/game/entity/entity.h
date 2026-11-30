@@ -9,10 +9,10 @@
 #include "../../../common/protocol/game/direction.h"
 #include "../map/tile_position.h"
 #include "../map/zone_location.h"
-#include "server/game/entity/collision_checker.h"
-#include "server/game/entity/rectangle.h"
 
+#include "collision_checker.h"
 #include "position.h"
+#include "rectangle.h"
 
 // necesario para expresar la velocidad en tiles por segundo
 static constexpr double delta_time = std::chrono::duration<double>(TICK_PERIOD).count();
@@ -43,6 +43,10 @@ public:
 
     EntityState get_state() const;
 
+    // por default es true, si hay alguna entidad que no
+    // sea obstáculo entonces se reescribe en esa clase
+    virtual bool is_obstacle() const { return true; }
+
     void set_new_state(EntityState state);
 
     void set_position(Position&& position);
@@ -54,7 +58,7 @@ public:
     virtual Rectangle hitbox_at(const Position& position) const = 0;
 
     // vacío, no hace nada. Si update se necesita, entonces se reescribe en la clase heredada
-    virtual void update(const CollisionChecker& _) {}
+    virtual void update(const CollisionChecker&) {}
 
     virtual EntityKind get_kind() const = 0;
 

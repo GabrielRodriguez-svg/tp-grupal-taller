@@ -1,5 +1,12 @@
 #include "zone_manager.h"
 
+#include <map>
+#include <utility>
+#include <vector>
+
+#include "common/map/zone_type.h"
+#include "server/game/map/zone.h"
+
 ZoneManager::ZoneManager(std::map<ZoneType, Zone>&& zones): zones(std::move(zones)) {}
 
 

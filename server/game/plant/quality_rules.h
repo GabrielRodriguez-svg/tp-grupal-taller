@@ -2,9 +2,9 @@
 #define __QUALITY_RULES_H__
 
 #include <algorithm>
-#include <random>
 
 #include "../../../common/protocol/inventory/quality.h"
+#include "server/game/random_generator.h"
 
 // formula de calidad:
 // puntaje = peso_riego * factor_riego + peso_cosecha * factor_cosecha + peso_suerte * suerte
@@ -20,10 +20,7 @@ struct QualityRules {
     double level_tolerance = 0.9;  // fracción del multiplicador que alcanza para llegar al nivel
 };
 
-inline double roll_luck(std::mt19937& generator) {
-    std::uniform_real_distribution<double> distribution(0.0, 1.0);
-    return distribution(generator);
-}
+inline double roll_luck(RandomGenerator& generator) { return generator.get_random_real(0.0, 1.0); }
 
 // score es el puntaje final de la cosecha
 // está entre 0 y 1

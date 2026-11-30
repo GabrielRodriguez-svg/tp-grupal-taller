@@ -32,6 +32,7 @@ target_sources(taller_server_lib
     tile.h
     zone_manager.h
     zone.h
+    zone_location.h
 
 
     error/dimension_error.h

@@ -25,7 +25,7 @@ public:
                         .subtype = subtype_,
                         .quality = static_cast<uint8_t>(quality_)};
     }
-    bool use(Context&) override { return false; }
+    ActionResultGame use(Context&) override { return ActionResultGame::NOT_READY; }
     std::unique_ptr<Item> clone() const override { return std::make_unique<FakeItem>(*this); }
 };
 

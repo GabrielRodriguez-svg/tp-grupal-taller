@@ -1,5 +1,7 @@
 #include "tile_position.h"
 
+#include <cstdint>
+
 TilePosition::TilePosition(const uint16_t& x, const uint16_t& y): x(x), y(y) {}
 
 

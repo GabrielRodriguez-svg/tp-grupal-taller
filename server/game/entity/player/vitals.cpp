@@ -1,5 +1,9 @@
 #include "vitals.h"
 
+#include <algorithm>
+#include <cstdint>
+#include <limits>
+
 namespace {
 constexpr uint16_t LOW_ENERGY_PERCENT = 10;
 constexpr double LOW_ENERGY_SPEED = 0.5;
@@ -85,4 +89,16 @@ void Vitals::set_energy(uint16_t value) {
         return;
     }
     energy = value;
+}
+
+void Vitals::increase_maxima_by_quarter() {
+    const auto increase = [](uint16_t value) {
+        const auto increased = (static_cast<uint32_t>(value) * 5U + 3U) / 4U;
+        return static_cast<uint16_t>(
+                std::min<uint32_t>(increased, std::numeric_limits<uint16_t>::max()));
+    };
+    max_life = increase(max_life);
+    max_energy = increase(max_energy);
+    life = increase(life);
+    energy = increase(energy);
 }

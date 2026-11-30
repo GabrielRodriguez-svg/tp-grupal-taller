@@ -1,57 +1,50 @@
 #ifndef __SKULL_H__
 #define __SKULL_H__
 
-#include <algorithm>
 #include <cstdint>
 #include <optional>
-#include <utility>
+#include <vector>
 
 #include "common/constants.h"
 #include "common/entity/enemy_type.h"
 #include "server/game/entity/collision_checker.h"
 #include "server/game/entity/enemy/enemy.h"
 #include "server/game/entity/enemy/enemy_attack.h"
-#include "server/game/entity/player/movement.h"
 #include "server/game/entity/position.h"
 #include "server/game/entity/rectangle.h"
 
-class Skull: public Entity {
+class Skull: public Enemy {
 private:
-    EnemyType type;
-    uint16_t damage;
     float speed;
     float flame_speed;
-    Movement movement;
     float distance = 0.0f;
     float dx = 0.0f;
     float dy = 0.0f;
-    uint16_t attack_cooldown = 0;
-    std::optional<Position> target;
+    std::optional<Position> target_position;
     uint32_t attack_state_ticks = 0;
 
     void refresh_target_info();
 
     void attack_state_tick();
 
+protected:
+    float movement_speed() const override;
+    float stop_distance() const override;
+    float attack_range() const override;
+    uint32_t attack_duration() const override;
+    uint32_t attack_cooldown_ticks() const override;
+
 public:
     Skull(ZoneLocation&& location, EntityID id, Position&& position, Direction direction,
-          EntityState state, EnemyConfig config, EnemyType skull_type):
-            Entity(std::move(location), id, std::move(position), direction, state),
-            type(skull_type),
-            damage(config.damage),
-            speed(SKULL_BASE_SPEED),
-            flame_speed(type == EnemyType::BLUE_SKULL ?
-                                FLAME_BASE_SPEED :
-                                FLAME_BASE_SPEED * FLAME_GREEN_SPEED_FACTOR),
-            movement() {}
-
-    void set_target(const std::optional<Position>& target);
-
-    EntityKind get_kind() const override;
+          EntityState state, EnemyConfig config, EnemyType skull_type);
 
     uint8_t get_subtype() const override;
+    void set_target(const std::optional<Position>& target);
+    void decide(const std::vector<TargetView>& players) override;
 
     uint8_t flags() const override;
+
+    bool is_invulnerable() const override;
 
     Rectangle local_hitbox() const override;
 
@@ -59,9 +52,7 @@ public:
 
     void update(const CollisionChecker& checker) override;
 
-    std::optional<EnemyAttack> try_attack();
-
-    uint16_t get_damage() const;
+    std::optional<EnemyAttack> try_attack() override;
 };
 
 #endif  // __SKULL_H__

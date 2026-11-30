@@ -1,5 +1,11 @@
 #include "layer_manager.h"
 
+#include <map>
+#include <utility>
+
+#include "common/map/layer_type.h"
+#include "server/game/map/layer.h"
+
 LayerManager::LayerManager(std::map<LayerType, Layer>&& layers): layers(std::move(layers)) {}
 
 

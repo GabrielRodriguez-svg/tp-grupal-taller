@@ -40,6 +40,10 @@ constexpr uint16_t DEFAULT_DAY_SECONDS = 840;  // medium
 constexpr uint8_t DEFAULT_SIZE_PER_GAME = 4;
 
 constexpr int DAY_LENGTH_MINUTES = 1200;
+constexpr float TILE_SIZE = 1.0f;
+constexpr float TILE_CENTER_OFFSET = TILE_SIZE / 2.0f;
+constexpr float HITBOX_CENTER_FACTOR = 0.5f;
+constexpr float PLAYER_INTERACTION_RANGE = 1.5f;
 
 constexpr int TICKS_PER_DAY = DEFAULT_DAY_SECONDS * TICKS_PER_SECOND;
 static_assert(TICKS_PER_DAY % DAY_LENGTH_MINUTES == 0);
@@ -50,6 +54,7 @@ constexpr int TICKS_PER_GAME_MINUTE = TICKS_PER_DAY / DAY_LENGTH_MINUTES;
 constexpr uint16_t DEFAULT_INITIAL_LIFE = 100;
 constexpr uint16_t DEFAULT_INITIAL_ENERGY = 100;
 constexpr uint16_t DEFAULT_WEAPON_DAMAGE = 5;
+constexpr float SWORD_ATTACK_RANGE = 1.25f;
 
 constexpr uint16_t DEFAULT_SKELETON_HEALTH = 30;
 constexpr uint16_t DEFAULT_SKELETON_DAMAGE = 5;
@@ -115,6 +120,23 @@ constexpr int GROWTH_STAGES = 6;  // las etapas de crecimiento de las plantas qu
 
 constexpr uint8_t COW_DAYS_TO_PRODUCT = 2;
 constexpr uint8_t CHICKEN_DAYS_TO_PRODUCT = 1;
+constexpr uint8_t MAX_COWS_PER_FARM = 5;
+constexpr uint8_t MAX_CHICKENS_PER_FARM = 10;
+constexpr uint8_t INITIAL_FARM_COW_COUNT = 1;
+constexpr uint8_t INITIAL_FARM_CHICKEN_COUNT = 1;
+constexpr uint8_t ANIMAL_PRODUCT_BATCH_SIZE = 1;
+constexpr double ANIMAL_BASE_SPEED = 1.0;
+constexpr uint32_t ANIMAL_DIRECTION_MIN_TICKS = 30;
+constexpr uint32_t ANIMAL_DIRECTION_MAX_TICKS = 120;
+constexpr uint16_t ANIMAL_NO_PENDING_PRODUCTS = 0;
+constexpr float PROJECTILE_HITBOX_SIZE = 0.2f;
+constexpr float PROJECTILE_DIRECTION_COMPONENT = 1.0f;
+constexpr float PROJECTILE_NEUTRAL_AXIS_COMPONENT = 0.0f;
+
+constexpr float ANIMAL_OFFSET_X = 0.2f;
+constexpr float ANIMAL_OFFSET_Y = 0.35f;
+constexpr float ANIMAL_WIDTH = 0.6f;
+constexpr float ANIMAL_HEIGHT = 0.5f;
 
 /* HITBOX DEL SERVER */
 
@@ -185,6 +207,7 @@ constexpr float SKULL_ATTACK_RANGE = 4.0f;
 constexpr float SKULL_BASE_SPEED = 1.5f;
 constexpr float FLAME_BASE_SPEED = 5.0f;
 constexpr float FLAME_GREEN_SPEED_FACTOR = 0.5f;
+constexpr uint16_t FLAME_GREEN_DAMAGE_FACTOR = 2;
 
 /* ESQUELETO */
 constexpr float SKELETON_SPEED = 1.5f;
@@ -213,7 +236,52 @@ constexpr uint32_t VAMPIRE_ATTACK_DURATION = ticks_from_seconds(0.4);
 constexpr uint32_t VAMPIRE_ATTACK_COOLDOWN = ticks_from_seconds(0.8);
 constexpr float VAMPIRE_FRENZY_FACTOR = 2.0f;  // duplica su habilidad (velocidad o daño)
 constexpr uint32_t VAMPIRE_REVIVE_DELAY = ticks_from_seconds(5.0);
+constexpr float VAMPIRE_BLOOD_RADIUS = 3.0f;
 
+/* DUNGEON */
+
+constexpr uint8_t DUNGEON_LEVEL_COUNT = 10;
+constexpr uint8_t DUNGEON_FIRST_LEVEL = 1;
+constexpr uint8_t DUNGEON_FIRST_GOLD_LEVEL = 5;
+constexpr uint8_t DUNGEON_ORE_NODES_PER_LEVEL = 4;
+constexpr uint8_t DUNGEON_ABANDONED_CHESTS_PER_LEVEL = 1;
+constexpr double DUNGEON_ENEMY_GOLD_DROP_CHANCE = 0.20;
+constexpr double DUNGEON_LAPIS_BREAK_CHANCE = 0.15;
+constexpr double DUNGEON_SILVER_ORC_HORDE_CHANCE = 0.10;
+constexpr double DUNGEON_COAL_SPAWN_WEIGHT = 0.55;
+constexpr double DUNGEON_LAPIS_SPAWN_WEIGHT = 0.25;
+constexpr double DUNGEON_SILVER_SPAWN_WEIGHT = 0.15;
+constexpr double DUNGEON_GOLD_SPAWN_WEIGHT = 0.05;
+constexpr uint8_t DUNGEON_COAL_MINING_HITS = 1;
+constexpr uint8_t DUNGEON_LAPIS_MINING_HITS = 2;
+constexpr uint8_t DUNGEON_SILVER_MINING_HITS = 3;
+constexpr uint8_t DUNGEON_GOLD_MINING_HITS = 4;
+constexpr uint8_t DUNGEON_CHEST_GOLD_MIN = 1;
+constexpr uint8_t DUNGEON_CHEST_GOLD_MAX = 4;
+constexpr uint8_t DUNGEON_SKULL_VARIANT_COUNT = 2;
+constexpr int DUNGEON_SKULL_VARIANT_FIRST_INDEX = 0;
+constexpr int MAX_RANDOM_SPAWN_ATTEMPTS = 100;
+constexpr uint8_t PERCENTAGE_SCALE = 100;
+constexpr uint8_t PLAYER_SERIOUS_INJURY_HEALTH_PERCENT = 20;
+
+/* COMMUNITY CENTER */
+
+constexpr uint16_t COMMUNITY_CENTER_CROPS_REQUIRED_PER_TYPE = 3;
+constexpr uint16_t COMMUNITY_CENTER_COAL_REQUIRED = 10;
+constexpr uint16_t COMMUNITY_CENTER_LAPIS_REQUIRED = 7;
+constexpr uint16_t COMMUNITY_CENTER_SILVER_REQUIRED = 5;
+constexpr uint16_t COMMUNITY_CENTER_GOLD_REQUIRED = 3;
+constexpr uint16_t COMMUNITY_CENTER_MILK_REQUIRED = 5;
+constexpr uint16_t COMMUNITY_CENTER_EGGS_REQUIRED = 10;
+constexpr uint32_t COMMUNITY_CENTER_COINS_REQUIRED = 10000;
+constexpr uint8_t COMMUNITY_CENTER_ORCS_REQUIRED = 4;
+constexpr uint8_t COMMUNITY_CENTER_VAMPIRES_REQUIRED = 2;
+constexpr uint8_t COMMUNITY_CENTER_SKELETON_ROOMS_REQUIRED = 3;
+constexpr uint8_t COMMUNITY_CENTER_SKELETON_ROOM_STEP = 1;
+constexpr uint8_t COMMUNITY_CENTER_CROP_SEED_REWARD = 5;
+constexpr uint16_t COMMUNITY_CENTER_METALS_COIN_REWARD = 500;
+constexpr uint8_t COMMUNITY_CENTER_COW_REWARD = 1;
+constexpr uint8_t COMMUNITY_CENTER_CHICKEN_REWARD = 2;
 
 constexpr uint32_t SPIKES_TRAP_ACTIVE_TIME = 1 * TICKS_PER_SECOND; /* medido en segundos por tick */
 constexpr uint32_t SPIKES_TRAP_INACTIVE_TIME = 3 * TICKS_PER_SECOND; /* medido en segundos */

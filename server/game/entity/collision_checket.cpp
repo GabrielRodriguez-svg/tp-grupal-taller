@@ -9,7 +9,8 @@
 #include "collision_checker.h"
 #include "entity.h"
 
-bool CollisionChecker::can_move_to(const Entity& entity, const Position& position) const {
+bool CollisionChecker::can_move_to(const Entity& entity, const Position& position,
+                                   bool check_entity_obstacles) const {
     auto location = entity.get_location();
     auto tentative_hitbox = entity.hitbox_at(position);
 
@@ -35,8 +36,12 @@ bool CollisionChecker::can_move_to(const Entity& entity, const Position& positio
         }
     }
 
-    auto hitboxes_received =
-            world.get_obstacle_hitboxes(location.zone, location.subzone, tentative_hitbox);
+    if (!check_entity_obstacles) {
+        return true;
+    }
+
+    auto hitboxes_received = world.get_obstacle_hitboxes(location.zone, location.subzone,
+                                                         tentative_hitbox, entity.get_id());
     // debe cumplirse con todas las hitboxes cercanas, no colisionar con ninguna
     return std::all_of(hitboxes_received.begin(), hitboxes_received.end(),
                        [&tentative_hitbox](const Rectangle& hitbox) {

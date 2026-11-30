@@ -1,5 +1,18 @@
 #include "game_map.h"
 
+#include <cstdint>
+#include <map>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "common/constants.h"
+#include "common/loader/trigger_target.h"
+#include "common/map/layer_info.h"
+#include "common/map/zone_type.h"
+#include "server/game/map/tile_position.h"
+#include "server/game/map/zone.h"
+
 #include "zone_manager.h"
 
 GameMap::GameMap(const uint16_t id, const std::string& name, std::map<ZoneType, Zone>&& zones):

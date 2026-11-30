@@ -10,6 +10,7 @@
 
 struct RuntimeTile {
     bool tilled = false;
+    uint8_t ore_mining_progress = 0;
     std::variant<std::monostate, Plant, PlacedDecoration, OreType, Chest> content;
 };
 

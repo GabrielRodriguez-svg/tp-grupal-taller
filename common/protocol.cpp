@@ -1,5 +1,12 @@
 #include "protocol.h"
 
+#include <cstdint>
+#include <string>
+
+#include <netinet/in.h>
+
+#include "common/socket_closed_error.h"
+
 void SVYProtocol::send_uint8_t(const uint8_t value) {
     auto res = stream->sendall(&value, sizeof(value));
     throw_if_is_necesary(res);

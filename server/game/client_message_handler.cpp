@@ -1,5 +1,21 @@
 #include "client_message_handler.h"
 
+#include "common/protocol/game/client_to_server/answer_gift.h"
+#include "common/protocol/game/client_to_server/chest_transfer.h"
+#include "common/protocol/game/client_to_server/day_ok.h"
+#include "common/protocol/game/client_to_server/donate_coins.h"
+#include "common/protocol/game/client_to_server/donate_item.h"
+#include "common/protocol/game/client_to_server/give_gift.h"
+#include "common/protocol/game/client_to_server/interact_entity.h"
+#include "common/protocol/game/client_to_server/interact_tile.h"
+#include "common/protocol/game/client_to_server/leave_game.h"
+#include "common/protocol/game/client_to_server/move.h"
+#include "common/protocol/game/client_to_server/multiplayer_code.h"
+#include "common/protocol/game/client_to_server/send_chat.h"
+#include "common/protocol/game/client_to_server/swap_slots.h"
+#include "common/protocol/game/client_to_server/use_item.h"
+#include "common/protocol/game/client_to_server/world_map.h"
+
 #include "game.h"
 
 void ClientMessageHandler::operator()(const MoveDTO& dto) { game.move(player_name, dto.direction); }
@@ -29,12 +45,10 @@ void ClientMessageHandler::operator()(const SendChatDTO& dto) {
     game.send_chat(player_name, dto.text, dto.kind, dto.recipient);
 }
 
-void ClientMessageHandler::operator()(const GiveGiftDTO& dto) {
-    // to do
-}
+void ClientMessageHandler::operator()(const GiveGiftDTO& dto) { game.give_gift(player_name, dto); }
 
 void ClientMessageHandler::operator()(const AnswerGiftDTO& dto) {
-    // to do
+    game.answer_gift(player_name, dto);
 }
 
 void ClientMessageHandler::operator()(const DayOkDTO& dto) { game.day_ok(player_name); }

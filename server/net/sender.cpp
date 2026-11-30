@@ -1,5 +1,16 @@
 #include "sender.h"
 
+#include <exception>
+#include <iostream>
+#include <ostream>
+#include <stdexcept>
+#include <variant>
+
+#include "common/queue.h"
+#include "common/socket_closed_error.h"
+#include "server/net/server_message_serializer.h"
+#include "server/net/server_protocol.h"
+
 Sender::Sender(ServerProtocol& protocol, ClientQueue client_queue):
         protocol(protocol), client_queue(client_queue) {}
 

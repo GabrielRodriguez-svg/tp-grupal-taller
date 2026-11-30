@@ -1,14 +1,21 @@
 #include "npc.h"
 
 #include <cstdint>
+#include <utility>
 #include <vector>
 
 #include "common/constants.h"
 #include "common/entity/entity_flags.h"
 #include "common/entity/entity_kind.h"
 #include "common/entity/entity_state.h"
+#include "common/entity/npc_type.h"
 #include "common/protocol/game/direction.h"
+#include "server/game/entity/collision_checker.h"
 #include "server/game/entity/entity.h"
+#include "server/game/entity/position.h"
+#include "server/game/entity/rectangle.h"
+#include "server/game/map/zone_location.h"
+#include "server/game/random_generator.h"
 
 
 Npc::Npc(ZoneLocation&& location, EntityID id, Position&& position, Direction direction,
@@ -21,7 +28,7 @@ Npc::Npc(ZoneLocation&& location, EntityID id, Position&& position, Direction di
 std::vector<Direction> Npc::random_directions() {
     std::vector<Direction> possible_directions{Direction::RIGHT, Direction::LEFT, Direction::UP,
                                                Direction::DOWN};
-    std::shuffle(possible_directions.begin(), possible_directions.end(), generator.get_engine());
+    generator.shuffle(possible_directions);
 
     return possible_directions;
 }
@@ -58,7 +65,6 @@ Rectangle Npc::hitbox_at(const Position& pos) const {
                      .y = pos.get_y() + NPC_OFFSET_Y};
 }
 
-// vacío, no hace nada. Si update se necesita, entonces se reescribe en la clase heredada
 void Npc::update(const CollisionChecker& checker) {
     if (timer_direcion == 0) {
         timer_direcion = generator.get_random_int(30, 120);  // minimo 1 segundo máximo 4

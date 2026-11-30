@@ -1,8 +1,16 @@
 #include "decoration.h"
 
+#include <cstdint>
 #include <memory>
 
+#include "common/protocol/inventory/decoration_type.h"
+#include "common/protocol/inventory/item_info.h"
+#include "common/protocol/inventory/item_type.h"
+#include "common/protocol/inventory/quality.h"
+#include "server/game/action_result_game.h"
+#include "server/game/context.h"
 #include "server/game/entity/player/player.h"
+#include "server/game/inventory/item/item.h"
 #include "server/game/world.h"
 
 

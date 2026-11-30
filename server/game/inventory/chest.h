@@ -27,6 +27,7 @@ public:
     // si ya estaba ocupada, retorna false, de caso contrario true
     bool put_inside_item(std::unique_ptr<Item>&& item, const uint8_t slot_idx,
                          const uint16_t amount);
+    bool put_inside_item(std::unique_ptr<Item>&& item, uint16_t amount);
 
     std::vector<SlotInfo> list_slots() const;
 };

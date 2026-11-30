@@ -1,0 +1,130 @@
+#include <cstdint>
+#include <vector>
+
+#include "common/constants.h"
+#include "common/loader/trigger_target.h"
+#include "common/map/layer_info.h"
+#include "common/map/layer_type.h"
+#include "common/map/tile_info.h"
+#include "common/map/zone_type.h"
+#include "common/protocol/game/game_operations.h"
+#include "map/tile_position.h"
+#include "server/game/entity/collision_checker.h"
+#include "server/game/entity/entity.h"
+#include "server/game/entity/rectangle.h"
+#include "server/game/game_clock.h"
+#include "server/game/map/dimension.h"
+#include "server/game/map/game_map.h"
+
+#include "world.h"
+
+
+std::vector<LayerInfo> World::get_static_zone(const ZoneType& zone) const {
+    return get_static_zone(zone, 0);
+}
+
+std::vector<LayerInfo> World::get_static_zone(const ZoneType& zone,
+                                              const SubzoneID& subzone) const {
+    return static_map.get_layers_info(zone, subzone);
+}
+
+std::vector<TileRuntimeInfo> World::get_runtime_zone(const ZoneType& zone) const {
+    return get_runtime_zone(zone, 0);
+}
+
+std::vector<TileRuntimeInfo> World::get_runtime_zone(const ZoneType& zone,
+                                                     const SubzoneID& subzone) const {
+    switch (zone) {
+
+        case (ZoneType::FARM): {
+            return dynamic_map.farm().get_tiles_info(clock.minutes_of_day());
+        }
+        case (ZoneType::HOUSE): {
+            return dynamic_map.house().get_tiles_info(clock.minutes_of_day());
+        }
+        case (ZoneType::COMUNITY_CENTER): {
+            return dynamic_map.community_center().get_tiles_info(clock.minutes_of_day());
+        }
+        case (ZoneType::VILLAGE): {
+            return dynamic_map.village().get_tiles_info(clock.minutes_of_day());
+        }
+        case (ZoneType::DUNGEON): {
+            return (subzone > 0 && subzone <= dungeon_rules.level_count) ?
+                           dynamic_map.dungeon(subzone).get_tiles_info(clock.minutes_of_day()) :
+                           std::vector<TileRuntimeInfo>{};
+        }
+        default: {
+            // empty
+            return std::vector<TileRuntimeInfo>{};
+        }
+    }
+}
+
+const Dimension& World::get_zone_dimensions(const ZoneType& zone) const {
+    return static_map.get_zone(zone).get_dimensions();
+}
+
+
+/*
+
+    CONSULTAS PARA MOVIMIENTO Y COLISIONES
+
+*/
+
+bool World::is_walkable(const ZoneType& zone, const SubzoneID& subzone,
+                        const TilePosition& position) const {
+    auto& static_zone = static_map.get_zone(zone);
+    if (!static_zone.is_in_range(position.get_x(), position.get_y())) {
+        return false;
+    }
+    auto& tile_gr =
+            static_zone.get_tile(subzone, LayerType::GROUND, position.get_x(), position.get_y());
+    auto& tile_str = static_zone.get_tile(subzone, LayerType::STRUCTURES, position.get_x(),
+                                          position.get_y());
+    auto& tile_obj =
+            static_zone.get_tile(subzone, LayerType::OBJECTS, position.get_x(), position.get_y());
+
+    auto prop_gr = properties.get_tile_property(tile_gr.get_type());
+    auto prop_str = properties.get_tile_property(tile_str.get_type());
+    auto prop_obj = properties.get_tile_property(tile_obj.get_type());
+
+    if (prop_gr.is_solid || prop_str.is_solid || prop_obj.is_solid) {
+        return false;
+    }
+
+    if (dynamic_map.get_zone(zone).get_subzone(subzone).has_content(position)) {
+        return false;
+    }
+
+    return true;
+}
+
+
+bool World::is_in_range(const ZoneType& zone, const uint16_t x_tile_pos,
+                        const uint16_t y_tile_pos) const {
+    return static_map.get_zone(zone).is_in_range(x_tile_pos, y_tile_pos);
+}
+
+
+bool World::is_tile_blocking(const ZoneType& zone, const SubzoneID& subzone,
+                             const uint16_t x_tile_pos, const uint16_t y_tile_pos) const {
+    return !is_walkable(zone, subzone, TilePosition(x_tile_pos, y_tile_pos));
+}
+
+std::vector<Rectangle> World::get_obstacle_hitboxes(const ZoneType& zone, const SubzoneID& subzone,
+                                                    const Rectangle& area,
+                                                    EntityID ignore_entity) const {
+    return dynamic_map.get_zone(zone).get_subzone(subzone).get_obstacle_hitboxes(area,
+                                                                                 ignore_entity);
+}
+
+bool World::has_trigger(const ZoneType& zone, const SubzoneID& subzone, const uint16_t x_tile_pos,
+                        const uint16_t y_tile_pos) const {
+    return static_map.has_trigger(zone, subzone, TilePosition(x_tile_pos, y_tile_pos));
+}
+
+const TriggerTarget& World::get_trigger_target(const ZoneType& zone, const SubzoneID& subzone,
+                                               const uint16_t x_tile_pos,
+                                               const uint16_t y_tile_pos) const {
+    return static_map.get_trigger_target(zone, subzone, TilePosition(x_tile_pos, y_tile_pos));
+}

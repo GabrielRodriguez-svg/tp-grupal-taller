@@ -1,5 +1,10 @@
 #include "movement.h"
 
+#include "common/protocol/game/direction.h"
+#include "server/game/entity/position.h"
+
+Movement::Movement() = default;
+
 Position Movement::calculate_next_position(const Position& position, Direction direction,
                                            double speed) const {
     switch (direction) {
