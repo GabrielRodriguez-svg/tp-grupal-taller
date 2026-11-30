@@ -27,6 +27,7 @@ private:
     bool started;
 
     void shutdown();
+    void close_protocol();
     void require_lobby_phase() const;
 
 public:
