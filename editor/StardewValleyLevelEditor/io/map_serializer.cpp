@@ -104,7 +104,7 @@ bool readSubZoneTriggers(const QJsonObject& subZoneObject, const MapLocation& su
         const QPoint tile(triggerObject.value("x").toInt(-1), triggerObject.value("y").toInt(-1));
         if (!triggerValue.isObject() || !targetZone || tile.x() < 0 || tile.y() < 0 ||
             tile.x() >= dataSize.width() || tile.y() >= dataSize.height()) {
-            errorMessage = "Un trigger de la subzona tiene un formato o una posicion invalida.";
+            errorMessage = "Un trigger de la subzona tiene un formato o una posición inválidos.";
             return false;
         }
 

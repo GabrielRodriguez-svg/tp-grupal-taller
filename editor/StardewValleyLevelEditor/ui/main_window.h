@@ -64,7 +64,7 @@ private:
     bool ensureTriggerPlacementInactive();  // Checks if a trigger is being placed. Usually called
                                             // when a incompatible action is prompted
     void startTriggerPlacement(int targetZoneIndex, int targetSubZoneId);
-    // "Farm - Subzona 1", for the subzone drawer and the current subzone title
+    // "Granja - Subzona 1", for the subzone drawer and the current subzone title
     QString subZoneLabel(int zoneIndex, int subZoneId) const;
     void updateWindowTitle();
 

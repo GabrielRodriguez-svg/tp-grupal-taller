@@ -58,7 +58,7 @@ bool readInteger(const QJsonObject& object, const QString& key, int& value) {
 bool readPrefab(const QJsonValue& value, int tilesetColumns, int tilesetRows,
                 PrefabDefinition& prefab, QString& errorMessage) {
     if (!value.isObject()) {
-        errorMessage = "A prefab entry is not an object.";
+        errorMessage = "Una entrada de prefab no es un objeto.";
         return false;
     }
 
@@ -74,7 +74,7 @@ bool readPrefab(const QJsonValue& value, int tilesetColumns, int tilesetRows,
         !readInteger(sizeTiles, "height", prefab.heightTiles) || prefab.widthTiles == 0 ||
         prefab.heightTiles == 0 || prefab.sourceX + prefab.widthTiles > tilesetColumns ||
         prefab.sourceY + prefab.heightTiles > tilesetRows) {
-        errorMessage = "A prefab has invalid dimensions or is outside its tileset.";
+        errorMessage = "Un prefab tiene dimensiones inválidas o se sale de su tileset.";
         return false;
     }
 
@@ -91,22 +91,23 @@ bool TilesetManifest::load(CategoryMap& categories, QString& errorMessage) {
 
     QFile manifest(manifestPath);
     if (!manifest.open(QIODevice::ReadOnly)) {
-        errorMessage =
-                QString("Could not open the tileset manifest: %1").arg(manifest.errorString());
+        errorMessage = QString("No se pudo abrir el manifiesto de tilesets: %1")
+                               .arg(manifest.errorString());
         return false;
     }
 
     QJsonParseError parseError;
     const QJsonDocument document = QJsonDocument::fromJson(manifest.readAll(), &parseError);
     if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
-        errorMessage =
-                QString("The tileset manifest is invalid JSON: %1").arg(parseError.errorString());
+        errorMessage = QString("El manifiesto de tilesets no es un JSON válido: %1")
+                               .arg(parseError.errorString());
         return false;
     }
 
     const QJsonObject root = document.object();
     if (root.value("schemaVersion").toInt(-1) != 1 || root.value("tilesets").toArray().isEmpty()) {
-        errorMessage = "The tileset manifest has an unsupported version or no tilesets.";
+        errorMessage =
+                "El manifiesto de tilesets tiene una versión no soportada o no tiene tilesets.";
         return false;
     }
 
@@ -115,7 +116,7 @@ bool TilesetManifest::load(CategoryMap& categories, QString& errorMessage) {
     const QJsonArray tilesets = root.value("tilesets").toArray();
     for (const QJsonValue& tilesetValue: tilesets) {
         if (!tilesetValue.isObject()) {
-            errorMessage = "A tileset entry is not an object.";
+            errorMessage = "Una entrada de tileset no es un objeto.";
             return false;
         }
 
@@ -135,7 +136,7 @@ bool TilesetManifest::load(CategoryMap& categories, QString& errorMessage) {
             !readInteger(object, "tileSize", tileSize) ||
             !readInteger(object, "columns", columns) || !readInteger(object, "rows", rows) ||
             tileSize == 0 || columns == 0 || rows == 0 || !object.value("prefabs").isArray()) {
-            errorMessage = "A tileset entry is missing required fields or has invalid values.";
+            errorMessage = "Una entrada de tileset tiene campos faltantes o valores inválidos.";
             return false;
         }
 
@@ -145,8 +146,9 @@ bool TilesetManifest::load(CategoryMap& categories, QString& errorMessage) {
         const QPixmap spritesheetImage(imagePath);
         if (spritesheetImage.isNull() || spritesheetImage.width() != columns * tileSize ||
             spritesheetImage.height() != rows * tileSize) {
-            errorMessage = QString("The image or dimensions for tileset \"%1\" are invalid (%2).")
-                                   .arg(id, imagePath);
+            errorMessage =
+                    QString("La imagen o las dimensiones del tileset \"%1\" son inválidas (%2).")
+                            .arg(id, imagePath);
             return false;
         }
 

@@ -56,7 +56,7 @@ bool SubZoneJson::fromJson(const QJsonObject& subZoneObject, QSize dataSize,
     const int height = dataSize.height();
     if (width < 1 || width > outSubZone.size().width() || height < 1 ||
         height > outSubZone.size().height()) {
-        errorMessage = "Las dimensiones de la subzona no son validas.";
+        errorMessage = "Las dimensiones de la subzona no son válidas.";
         return false;
     }
 
@@ -75,7 +75,7 @@ bool SubZoneJson::fromJson(const QJsonObject& subZoneObject, QSize dataSize,
 
         // INVALID Layer format
         if (!layerValue.isObject()) {
-            errorMessage = "Una capa de la subzona tiene un formato invalido.";
+            errorMessage = "Una capa de la subzona tiene un formato inválido.";
             return false;
         }
 
@@ -84,7 +84,7 @@ bool SubZoneJson::fromJson(const QJsonObject& subZoneObject, QSize dataSize,
         const int layerIndex = layerObject.value("type").toInt(-1);
         if (layerIndex < 0 || layerIndex >= EditorConfig::LAYER_COUNT ||
             foundLayers.at(layerIndex)) {
-            errorMessage = "La subzona contiene un indice de capa invalido o duplicado.";
+            errorMessage = "La subzona contiene un índice de capa inválido o duplicado.";
             return false;
         }
 
@@ -100,7 +100,7 @@ bool SubZoneJson::fromJson(const QJsonObject& subZoneObject, QSize dataSize,
             // INVALID Row format
             const QJsonValue rowValue = rows.at(y);
             if (!rowValue.isArray()) {
-                errorMessage = "Una fila de tiles tiene un formato invalido.";
+                errorMessage = "Una fila de tiles tiene un formato inválido.";
                 return false;
             }
 
@@ -116,7 +116,7 @@ bool SubZoneJson::fromJson(const QJsonObject& subZoneObject, QSize dataSize,
                 // INVALID Tile ID
                 const QJsonValue tileValue = row.at(x);
                 if (!tileValue.isString()) {
-                    errorMessage = "La capa contiene un identificador de tile invalido.";
+                    errorMessage = "La capa contiene un identificador de tile inválido.";
                     return false;
                 }
 
@@ -124,7 +124,7 @@ bool SubZoneJson::fromJson(const QJsonObject& subZoneObject, QSize dataSize,
                 const QString tileString = tileValue.toString();
                 const std::optional<TileRef> tileRef = TileRef::parse(tileString);
                 if (!tileRef) {
-                    errorMessage = "A tile reference must use the format tilesetId:x,y.";
+                    errorMessage = "Una referencia a un tile debe tener el formato tilesetId:x,y.";
                     return false;
                 }
                 if (tileRef->isEmpty()) {
@@ -145,7 +145,7 @@ bool SubZoneJson::fromJson(const QJsonObject& subZoneObject, QSize dataSize,
     // INVALID PrefabPlacements json
     const QJsonValue placementsValue = subZoneObject.value("prefabPlacements");
     if (!placementsValue.isUndefined() && !placementsValue.isArray()) {
-        errorMessage = "The prefabPlacements field must be an array.";
+        errorMessage = "El campo prefabPlacements debe ser un arreglo.";
         return false;
     }
 
@@ -154,7 +154,7 @@ bool SubZoneJson::fromJson(const QJsonObject& subZoneObject, QSize dataSize,
 
         // INVALID PrefabPlacement format
         if (!placementValue.isObject()) {
-            errorMessage = "A prefab placement entry is not an object.";
+            errorMessage = "Una entrada de prefabPlacements no es un objeto.";
             return false;
         }
 
@@ -170,7 +170,7 @@ bool SubZoneJson::fromJson(const QJsonObject& subZoneObject, QSize dataSize,
         if (!prefab || originX < 0 || originY < 0 || area.right() >= width ||
             area.bottom() >= height ||
             !loadedSubZone.restorePrefabPlacement(layer, area, tilesetId, prefabId)) {
-            errorMessage = "A prefab placement has an invalid ID, layer, or position.";
+            errorMessage = "Un prefab colocado tiene un ID, una capa o una posición inválidos.";
             return false;
         }
     }

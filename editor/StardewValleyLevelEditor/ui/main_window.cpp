@@ -96,7 +96,7 @@ void MainWindow::configureSubZoneDrawer() {
 void MainWindow::configureAssetBrowser() {
     QString errorMessage;
     if (!m_assets.loadDefault(errorMessage)) {
-        QMessageBox::critical(this, "Asset catalog error", errorMessage);
+        QMessageBox::critical(this, "Error en el catálogo de assets", errorMessage);
     }
 
     const AssetBrowserPanel::Widgets widgets{

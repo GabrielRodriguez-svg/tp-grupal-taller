@@ -18,11 +18,11 @@ struct ZoneInfo {
 
 // HERE DEFINE DEFAULT FILENAMES BY ZONE TYPE
 inline constexpr std::array<ZoneInfo, 5> ALL_ZONES = {{
-        {ZoneType::Farm, "Farm", "farm.json"},
-        {ZoneType::House, "House", "house.json"},
-        {ZoneType::Village, "Village", "village.json"},
-        {ZoneType::Dungeon, "Dungeon", "dungeon.json"},
-        {ZoneType::CommunityCenter, "Community center", "community_center.json"},
+        {ZoneType::Farm, "Granja", "farm.json"},
+        {ZoneType::House, "Casa", "house.json"},
+        {ZoneType::Village, "Pueblo", "village.json"},
+        {ZoneType::Dungeon, "Mazmorra", "dungeon.json"},
+        {ZoneType::CommunityCenter, "Centro comunitario", "community_center.json"},
 }};
 
 constexpr int toInt(ZoneType type) { return static_cast<int>(type); }

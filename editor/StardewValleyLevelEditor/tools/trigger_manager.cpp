@@ -63,7 +63,7 @@ void TriggerManager::startPlacement(ZoneType sourceZone, int sourceSubZoneId, Zo
     }
     if (!m_sceneFor(sourceZone, sourceSubZoneId) || !m_sceneFor(targetZone, targetSubZoneId)) {
         emit errorOccurred(
-                "No se pudo iniciar el trigger: la subzona de origen o destino no es valida.");
+                "No se pudo iniciar el trigger: la subzona de origen o destino no es válida.");
         return;
     }
 

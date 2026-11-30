@@ -542,7 +542,7 @@ QScrollBar::sub-page:horizontal {
               </size>
              </property>
              <property name="text">
-              <string>Farm</string>
+              <string>Granja</string>
              </property>
              <property name="checkable">
               <bool>true</bool>
@@ -567,7 +567,7 @@ QScrollBar::sub-page:horizontal {
               </size>
              </property>
              <property name="text">
-              <string>House</string>
+              <string>Casa</string>
              </property>
              <property name="checkable">
               <bool>true</bool>
@@ -592,7 +592,7 @@ QScrollBar::sub-page:horizontal {
               </size>
              </property>
              <property name="text">
-              <string>Village</string>
+              <string>Pueblo</string>
              </property>
              <property name="checkable">
               <bool>true</bool>
@@ -617,7 +617,7 @@ QScrollBar::sub-page:horizontal {
               </size>
              </property>
              <property name="text">
-              <string>Community center</string>
+              <string>Centro comunitario</string>
              </property>
              <property name="checkable">
               <bool>true</bool>
@@ -642,7 +642,7 @@ QScrollBar::sub-page:horizontal {
               </size>
              </property>
              <property name="text">
-              <string>Dungeon</string>
+              <string>Mazmorra</string>
              </property>
              <property name="checkable">
               <bool>true</bool>
