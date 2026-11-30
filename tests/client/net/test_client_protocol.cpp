@@ -352,3 +352,29 @@ TEST_F(ClientProtocolTest, GameCompletedSeDecodificaSoloConSuOpcode) {
 
     EXPECT_NE(std::get_if<GameCompletedDTO>(&message.message), nullptr);
 }
+
+TEST_F(ClientProtocolTest, CheckCodeSeEnviaConSuOpcodeYElCodigoComoString) {
+    to_read = {0x0A};  // respuesta VALID_CODE, que el cliente lee en la misma llamada
+
+    protocol.check_code("AB12");
+
+    // opcode 0x06, tamaño del código (2 bytes big-endian), "AB12" sin nulo final
+    const std::vector<uint8_t> expected = {0x06, 0x00, 0x04, 0x41, 0x42, 0x31, 0x32};
+    EXPECT_EQ(written, expected);
+}
+
+TEST_F(ClientProtocolTest, CheckCodeConCodigoExistenteDevuelveValidCode) {
+    to_read = {0x0A};
+
+    EXPECT_EQ(protocol.check_code("AB12"), LobbyStatus::VALID_CODE);
+}
+
+TEST_F(ClientProtocolTest, CheckCodeConCodigoInexistenteDevuelveInvalidCode) {
+    to_read = {0x01};
+
+    EXPECT_EQ(protocol.check_code("ZZZZ"), LobbyStatus::INVALID_CODE);
+}
+
+TEST_F(ClientProtocolTest, CheckCodeSiElCanalSeCierraSinRespuestaLanzaSocketClosedError) {
+    EXPECT_THROW(protocol.check_code("AB12"), SocketClosedError);
+}

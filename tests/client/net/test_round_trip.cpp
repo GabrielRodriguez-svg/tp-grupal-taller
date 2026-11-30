@@ -279,3 +279,32 @@ TEST_F(RoundTripTest, CenterStateLlegaIgualAlCliente) {
     EXPECT_EQ(center->all_sets[1].first, SetType::MONEY_SET);
     EXPECT_FALSE(center->all_sets[1].second);
 }
+
+// ---- lobby ----
+
+TEST_F(RoundTripTest, CheckCodeLlegaAlServidorConElCodigoIntacto) {
+    server.send_lobby_status(LobbyStatus::VALID_CODE);
+    send_to_client();
+
+    client.check_code("AB12");
+    send_to_server();
+
+    const auto operation = server.recv_lobby_operation();
+    ASSERT_TRUE(operation.has_value());
+    EXPECT_EQ(*operation, LobbyOperation::CHECK_CODE);
+    EXPECT_EQ(server.recv_check_code().code, "AB12");
+}
+
+TEST_F(RoundTripTest, CheckCodeValidCodeDelServidorLlegaAlCliente) {
+    server.send_lobby_status(LobbyStatus::VALID_CODE);
+    send_to_client();
+
+    EXPECT_EQ(client.check_code("AB12"), LobbyStatus::VALID_CODE);
+}
+
+TEST_F(RoundTripTest, CheckCodeInvalidCodeDelServidorLlegaAlCliente) {
+    server.send_lobby_status(LobbyStatus::INVALID_CODE);
+    send_to_client();
+
+    EXPECT_EQ(client.check_code("ZZZZ"), LobbyStatus::INVALID_CODE);
+}
