@@ -8,16 +8,8 @@
 
 #include "game/tile_status.h"
 
-GameState::GameState(int feet_offset):
-        current_zone(),
-        entities(),
-        own_id(),
-        player_pos_x(0),
-        player_pos_y(0),
-        feet_offset_y(feet_offset),
-        player_status(),
-        player_inventory(),
-        code() {}
+GameState::GameState():
+        current_zone(), entities(), own_id(), player_status(), player_inventory(), code() {}
 
 int GameState::to_pixels(float tiles) {
     return static_cast<int>(std::lround(tiles * ZoneRenderer::TILE_SIZE));
@@ -25,19 +17,6 @@ int GameState::to_pixels(float tiles) {
 
 void GameState::apply(const ServerMessage& message) {
     std::visit([this](const auto& content) { handle(content); }, message.message);
-}
-
-void GameState::move_player(int dx, int dy) {
-    if (!current_zone || own_entity()) {
-        return;
-    }
-
-    if (is_free(player_pos_x + dx, player_pos_y)) {
-        player_pos_x += dx;
-    }
-    if (is_free(player_pos_x, player_pos_y + dy)) {
-        player_pos_y += dy;
-    }
 }
 
 const std::optional<ZoneRenderer>& GameState::zone() const { return current_zone; }
@@ -89,15 +68,11 @@ std::optional<EntityID> GameState::player_at(int pixel_x, int pixel_y) const {
 
 std::optional<EntityID> GameState::player_id() const { return own_id; }
 
-int GameState::player_x() const {
-    const AllEntityInfo* own = own_entity();
-    return own ? to_pixels(own->x_position) : player_pos_x;
-}
+bool GameState::has_own_entity() const { return own_entity() != nullptr; }
 
-int GameState::player_y() const {
-    const AllEntityInfo* own = own_entity();
-    return own ? to_pixels(own->y_position) : player_pos_y;
-}
+int GameState::player_x() const { return to_pixels(own_entity()->x_position); }
+
+int GameState::player_y() const { return to_pixels(own_entity()->y_position); }
 
 const PlayerStatus& GameState::status() const { return player_status; }
 
@@ -135,8 +110,6 @@ void GameState::handle(const WelcomeDTO& welcome) { own_id = welcome.entity; }
 void GameState::handle(const ZoneInfoDTO& info) {
     current_zone.emplace(info);
     entities.clear();
-    player_pos_x = current_zone->pixel_width() / 2;
-    player_pos_y = current_zone->pixel_height() / 2;
 }
 
 void GameState::handle(const ZoneStateDTO& status) {
@@ -234,17 +207,6 @@ const AllEntityInfo* GameState::own_entity() const {
     }
     const auto found = entities.find(*own_id);
     return found == entities.end() ? nullptr : &found->second;
-}
-
-bool GameState::is_free(int center_x, int center_y) const {
-    const int feet_y = center_y + feet_offset_y;
-    const int left = center_x - BODY_HALF_SIZE;
-    const int right = center_x + BODY_HALF_SIZE;
-    const int top = feet_y - BODY_HALF_SIZE;
-    const int bottom = feet_y + BODY_HALF_SIZE;
-
-    return !current_zone->is_blocked(left, top) && !current_zone->is_blocked(right, top) &&
-           !current_zone->is_blocked(left, bottom) && !current_zone->is_blocked(right, bottom);
 }
 
 void GameState::store_tile(const TileRuntimeInfo& tile) {

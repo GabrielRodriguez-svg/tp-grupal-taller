@@ -25,16 +25,11 @@
 */
 class GameState {
 private:
-    static constexpr int BODY_HALF_SIZE = ZoneRenderer::TILE_SIZE / 6;
     static constexpr int PICK_RADIUS = ZoneRenderer::TILE_SIZE * 3 / 4;
 
     std::optional<ZoneRenderer> current_zone;
     std::unordered_map<EntityID, AllEntityInfo> entities;
     std::optional<EntityID> own_id;
-    // TODO(server): posición local, solo se usa hasta que el servidor informe al jugador propio.
-    int player_pos_x;
-    int player_pos_y;
-    int feet_offset_y;
     PlayerStatus player_status;
     Inventory player_inventory;
     std::optional<std::string> code;
@@ -68,21 +63,20 @@ private:
     void set_stats(uint16_t health, uint16_t max_health, uint16_t energy, uint16_t max_energy,
                    uint32_t coins);
     const AllEntityInfo* own_entity() const;
-    bool is_free(int center_x, int center_y) const;
     void store_tile(const TileRuntimeInfo& tile);
 
 public:
-    explicit GameState(int feet_offset);
+    GameState();
 
     static int to_pixels(float tiles);
 
     void apply(const ServerMessage& message);
-    void move_player(int dx, int dy);
     const std::optional<ZoneRenderer>& zone() const;
     const std::unordered_map<EntityID, AllEntityInfo>& all_entities() const;
     std::optional<EntityID> entity_at(int pixel_x, int pixel_y) const;
     std::optional<EntityID> player_at(int pixel_x, int pixel_y) const;
     std::optional<EntityID> player_id() const;
+    bool has_own_entity() const;
     int player_x() const;
     int player_y() const;
     const PlayerStatus& status() const;

@@ -14,8 +14,6 @@ static constexpr uint8_t ITEM_TYPE_TOOL = 1;
 constexpr const char* NAME_FONT_PATH = ASSETS_DIR "/fonts/PixelifySans-Bold.ttf";
 constexpr int NAME_FONT_SIZE = 18;
 constexpr int CHARACTER_SCALE = 2;
-constexpr int MOVE_SPEED = 3;
-constexpr int FEET_MARGIN = 12;
 }  // namespace
 
 Game::Game(const CharacterRenderer& character_renderer, const Appearance& appearance,
@@ -46,7 +44,6 @@ Game::Game(const CharacterRenderer& character_renderer, const Appearance& appear
         movement(),
         frame_limiter(),
         connection(server_connection),
-        state(CharacterRenderer::HEIGHT * CHARACTER_SCALE / 2 - FEET_MARGIN),
         camera(WINDOW_WIDTH, WINDOW_HEIGHT),
         running(true) {
     renderer.SetLogicalSize(WINDOW_WIDTH, WINDOW_HEIGHT);
@@ -258,24 +255,8 @@ void Game::receive_messages() {
 void Game::update() {
     sync_gift_offer();
     const auto& zone = state.zone();
-    if (!zone) {
+    if (!zone || !state.has_own_entity()) {
         return;
-    }
-    switch (movement.direction()) {
-        case Direction::UP:
-            state.move_player(0, -MOVE_SPEED);
-            break;
-        case Direction::DOWN:
-            state.move_player(0, MOVE_SPEED);
-            break;
-        case Direction::LEFT:
-            state.move_player(-MOVE_SPEED, 0);
-            break;
-        case Direction::RIGHT:
-            state.move_player(MOVE_SPEED, 0);
-            break;
-        case Direction::NONE:
-            break;
     }
     camera.center_on(state.player_x(), state.player_y(), zone->pixel_width(), zone->pixel_height());
 }
@@ -291,12 +272,14 @@ void Game::draw() {
         remote_players.enqueue(state, camera, CHARACTER_SCALE, queue);
         enqueue_world_entities(queue);
 
-        const int own_x = state.player_x() - camera.x();
-        const int own_y = state.player_y() - camera.y();
-        queue.add(own_y, [this, own_x, own_y]() {
-            character.draw(renderer, own_x, own_y, CHARACTER_SCALE);
-            own_name.draw(own_x, AnimatedCharacter::top_of(own_y, CHARACTER_SCALE));
-        });
+        if (state.has_own_entity()) {
+            const int own_x = state.player_x() - camera.x();
+            const int own_y = state.player_y() - camera.y();
+            queue.add(own_y, [this, own_x, own_y]() {
+                character.draw(renderer, own_x, own_y, CHARACTER_SCALE);
+                own_name.draw(own_x, AnimatedCharacter::top_of(own_y, CHARACTER_SCALE));
+            });
+        }
         queue.draw_all();
 
         hud.draw(state.status(), state.inventory());
