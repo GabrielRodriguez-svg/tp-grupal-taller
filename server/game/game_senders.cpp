@@ -95,23 +95,26 @@ void Game::send_first_join(Player& player, ClientQueue queue) {
 }
 
 void Game::send_players_on_map(const Client& client) {
-    std::vector<PlayerOnMap> players_on_map{};
+    std::vector<PlayerOnMap> players_on_map;
+    players_on_map.reserve(players.size());
 
     for (const auto& [player_name, client_pair]: players) {
         const auto& player = client_pair.second;
 
         if (!player.connected()) {
-            continue;  // si no está conectado no lo sumamos al mapa.
+            continue;
         }
 
-        // tomamos todas las posiciones de todos los jugadores para que se mande al cliente que está
-        // suscripto al world map
-        players_on_map.emplace_back(player.get_id(), player_name, player.get_actual_location().zone,
-                                    player.get_actual_location().subzone,
-                                    player.get_position().get_x(), player.get_position().get_y());
+        const auto& location = player.get_actual_location();
+        const auto& position = player.get_position();
+
+        players_on_map.emplace_back(player.get_id(), player_name, location.zone, location.subzone,
+                                    position.get_x(), position.get_y());
     }
+
     client.first->push(ServerMessage(PlayersOnMapDTO(std::move(players_on_map))));
 }
+
 
 void Game::send_entities(const Client& client) {
     std::vector<BaseEntityInfo> entities_info{};

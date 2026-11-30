@@ -23,25 +23,34 @@
 #include "world.h"
 
 
-ActionResultGame World::till(const ZoneType& zone, const TilePosition& position) {
+ActionResultGame World::validate_farm_tile(const ZoneType& zone,
+                                           const TilePosition& position) const {
     if (zone != ZoneType::FARM) {
         return ActionResultGame::NOT_ALLOWED_HERE;
     }
 
     auto& static_zone = static_map.get_zone(zone);
+
+    // si la posición no está en el rango o el suelo no es trabajable
+    // esto debido a que si era una posición invalida del tile, no es de tipo SOIL y por lo tanto
+    // no puede haber una planta ahí mismo.
+    if (!static_zone.is_in_range(position.get_x(), position.get_y()) ||
+        static_zone.get_tile(0, LayerType::GROUND, position.get_x(), position.get_y()).get_type() !=
+                TileType::SOIL) {
+        return ActionResultGame::INVALID_TARGET;
+    }
+
+    return ActionResultGame::OK;
+}
+
+ActionResultGame World::till(const ZoneType& zone, const TilePosition& position) {
+    ActionResultGame validation = validate_farm_tile(zone, position);
+    if (validation != ActionResultGame::OK) {
+        return validation;
+    }
+
     auto& farm = dynamic_map.farm();
 
-
-    if (!static_zone.is_in_range(position.get_x(), position.get_y())) {
-        return ActionResultGame::INVALID_TARGET;
-    }
-
-    auto& static_tile =
-            static_zone.get_tile(0, LayerType::GROUND, position.get_x(), position.get_y());
-
-    if (static_tile.get_type() != TileType::SOIL) {
-        return ActionResultGame::INVALID_TARGET;
-    }
     if (farm.till(position)) {
         auto info_tile = farm.get_tile_info(position, clock.minutes_of_day());
         world_events.emplace_back(TileChangedEvent{
@@ -54,26 +63,23 @@ ActionResultGame World::till(const ZoneType& zone, const TilePosition& position)
 
 ActionResultGame World::plant(const ZoneType& zone, const TilePosition& position,
                               const std::unique_ptr<Seed>& seed) {
-    if (zone != ZoneType::FARM) {
-        return ActionResultGame::NOT_ALLOWED_HERE;
-    }
-
-    auto& static_zone = static_map.get_zone(zone);
-    auto& farm = dynamic_map.farm();
-
-    // si la posición no está en el rango o el suelo no es trabajable
-    if (!static_zone.is_in_range(position.get_x(), position.get_y()) ||
-        static_zone.get_tile(0, LayerType::GROUND, position.get_x(), position.get_y()).get_type() !=
-                TileType::SOIL) {
+    if (seed == nullptr) {
         return ActionResultGame::INVALID_TARGET;
     }
+
+    ActionResultGame validation = validate_farm_tile(zone, position);
+    if (validation != ActionResultGame::OK) {
+        return validation;
+    }
+
+    auto& farm = dynamic_map.farm();
 
     // si el suelo no fue trabajado, todavia no se puede plantar
     if (!farm.is_tilled(position)) {
         return ActionResultGame::NOT_READY;
     }
 
-    // si no se pudó setear es porque ese tile ya estaba ocupada
+    // si no se pudo setear es porque ese tile ya estaba ocupado
     if (!farm.set_tile_content(position, Plant(seed->get_seed_type()))) {
         return ActionResultGame::INVALID_TARGET;
     }
@@ -86,22 +92,12 @@ ActionResultGame World::plant(const ZoneType& zone, const TilePosition& position
 }
 
 ActionResultGame World::water_plant(const ZoneType& zone, const TilePosition& position) {
-    if (zone != ZoneType::FARM) {
-        return ActionResultGame::NOT_ALLOWED_HERE;
+    ActionResultGame validation = validate_farm_tile(zone, position);
+    if (validation != ActionResultGame::OK) {
+        return validation;
     }
-
-    auto& static_zone = static_map.get_zone(zone);
 
     auto& farm = dynamic_map.farm();
-
-    // si la posición no está en el rango o el suelo no es trabajable
-    // esto debido a que si era una posición invalida del tile, no es de tipo SOIL y por lo tanto
-    // no puede haber una planta ahí mismo.
-    if (!static_zone.is_in_range(position.get_x(), position.get_y()) ||
-        static_zone.get_tile(0, LayerType::GROUND, position.get_x(), position.get_y()).get_type() !=
-                TileType::SOIL) {
-        return ActionResultGame::INVALID_TARGET;
-    }
 
     if (!farm.has_plant(position)) {
         return ActionResultGame::INVALID_TARGET;
@@ -121,29 +117,21 @@ ActionResultGame World::water_plant(const ZoneType& zone, const TilePosition& po
 
 std::pair<ActionResultGame, std::unique_ptr<Crop>> World::harvest(const ZoneType& zone,
                                                                   const TilePosition& position) {
-    if (zone != ZoneType::FARM) {
-        return std::make_pair(ActionResultGame::NOT_ALLOWED_HERE, nullptr);
+    ActionResultGame validation = validate_farm_tile(zone, position);
+    if (validation != ActionResultGame::OK) {
+        return std::make_pair(validation, nullptr);
     }
 
-    auto& static_zone = static_map.get_zone(zone);
     auto& farm = dynamic_map.farm();
-
-    // si la posición no está en el rango o el suelo no es trabajable
-    // esto debido a que si era una posición invalida del tile, no es de tipo SOIL y por lo tanto
-    // no puede haber una planta ahí mismo.
-    if (!static_zone.is_in_range(position.get_x(), position.get_y()) ||
-        static_zone.get_tile(0, LayerType::GROUND, position.get_x(), position.get_y()).get_type() !=
-                TileType::SOIL) {
-        return std::make_pair(ActionResultGame::INVALID_TARGET, nullptr);
-    }
 
     if (!farm.has_plant(position)) {
         return std::make_pair(ActionResultGame::INVALID_TARGET, nullptr);
     }
 
     ActionResultGame act = ActionResultGame::OK;
+
     double luck = generator.get_random_real(0.0, 1.0);
-    auto&& ptr = farm.harvest(position, clock.minutes_of_day(), luck);
+    std::unique_ptr<Crop> ptr = farm.harvest(position, clock.minutes_of_day(), luck);
 
     if (ptr == nullptr) {
         act = ActionResultGame::NOT_READY;
@@ -155,7 +143,6 @@ std::pair<ActionResultGame, std::unique_ptr<Crop>> World::harvest(const ZoneType
 
     return std::make_pair(act, std::move(ptr));
 }
-
 
 ActionResultGame World::place_decoration(const ZoneType& zone, const TilePosition& position,
                                          const std::unique_ptr<Decoration>& decoration) {
@@ -173,7 +160,6 @@ ActionResultGame World::place_decoration(const ZoneType& zone, const TilePositio
     if (!static_zone.is_in_range(position.get_x(), position.get_y())) {
         return ActionResultGame::INVALID_TARGET;
     }
-
 
     if (!is_placeable(zone, 0, position)) {
         return ActionResultGame::INVALID_TARGET;

@@ -51,7 +51,6 @@
 
 class World {
 private:
-    /* ---- estado ---- */
     const GameMap& static_map;  // mapa estatico, compartido entre partidas
     Properties properties;
     RuntimeMap dynamic_map;  // mapa dinamico, propio de esta partida
@@ -98,6 +97,10 @@ private:
 
     bool is_placeable(const ZoneType& zone, const SubzoneID& subzone,
                       const TilePosition& position) const;
+
+    ActionResultGame validate_farm_tile(const ZoneType& zone, const TilePosition& position) const;
+
+    bool is_valid_dungeon_room(SubzoneID room) const;
 
 public:
     World(const GameMap& static_map, RuntimeMap&& dynamic_map, const GameClock& clock,

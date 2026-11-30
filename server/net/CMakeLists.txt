@@ -8,7 +8,6 @@ target_sources(taller_server_lib
     server.cpp
 
     server_message_serializer.cpp
-    message_serializer.cpp
 
     PUBLIC
     acceptor.h
@@ -19,5 +18,4 @@ target_sources(taller_server_lib
     server.h
 
     server_message_serializer.h
-    message_serializer.h
 )
