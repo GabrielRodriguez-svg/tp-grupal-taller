@@ -1,18 +1,12 @@
 #include "ui/main_window.h"
 
-#include <QCursor>
 #include <QDir>
 #include <QFileDialog>
-#include <QFrame>
-#include <QHBoxLayout>
-#include <QLayoutItem>
 #include <QList>
 #include <QMessageBox>
 #include <QPair>
 #include <QPushButton>
 #include <QScrollBar>
-#include <QTimer>
-#include <QVBoxLayout>
 #include <memory>
 #include <utility>
 #include <vector>
@@ -24,6 +18,7 @@
 #include "ui/asset_browser_panel.h"
 #include "ui/main_menu.h"
 #include "ui/map_view.h"
+#include "ui/sub_zone_drawer.h"
 
 #include "ui_main_window.h"
 
@@ -32,14 +27,11 @@ MainWindow::MainWindow(const QString& mapName, bool createDefaultSubZones, QWidg
         ui(new Ui::MainWindow),
         m_mapScene(nullptr),
         m_assetBrowser(nullptr),
+        m_subZoneDrawer(nullptr),
         m_brushState(nullptr),
         m_triggerManager(nullptr),
         m_activeZoneIndex(-1),
         m_activeSubZoneId(-1),
-        m_subZoneDrawerZoneIndex(-1),
-        m_isSubZoneDrawerOpen(false),
-        m_subZoneDrawerAnimation(nullptr),
-        m_subZoneDrawerCloseTimer(nullptr),
         m_lastMapSaveDirectory(),
         m_hasCenteredMapView(false) {
 
@@ -67,25 +59,36 @@ MainWindow::MainWindow(const QString& mapName, bool createDefaultSubZones, QWidg
 MainWindow::~MainWindow() { delete ui; }
 
 void MainWindow::configureSubZoneDrawer() {
-    ui->subZoneDrawerWidget->hide();
-    ui->subZoneDrawerWidget->setFixedWidth(210);
-    m_subZoneDrawerAnimation = new QPropertyAnimation(ui->subZoneDrawerWidget, "geometry", this);
-    m_subZoneDrawerAnimation->setDuration(180);
-    m_subZoneDrawerAnimation->setEasingCurve(QEasingCurve::OutCubic);
-    connect(m_subZoneDrawerAnimation, &QPropertyAnimation::finished, this, [this]() {
-        if (!m_isSubZoneDrawerOpen) {
-            ui->subZoneDrawerWidget->hide();
-        }
-    });
+    SubZoneDrawer::Widgets widgets;
+    widgets.drawer = ui->subZoneDrawerWidget;
+    widgets.rowsWidget = ui->subZonesSelectionButtonsWidget;
+    widgets.drawerLayout = ui->subZoneDrawerLayout;
+    widgets.addSubZoneButton = ui->addSubZoneButton;
+    widgets.container = ui->centralwidget;
+    for (const ZoneInfo& info: ALL_ZONES) {
+        widgets.zoneButtons.append({zoneButton(info.type), info.type});
+    }
+    m_subZoneDrawer = new SubZoneDrawer(m_document, widgets, this);
 
-    m_subZoneDrawerCloseTimer = new QTimer(this);
-    m_subZoneDrawerCloseTimer->setSingleShot(true);
-    m_subZoneDrawerCloseTimer->setInterval(160);
-    connect(m_subZoneDrawerCloseTimer, &QTimer::timeout, this,
-            &MainWindow::hideSubZoneDrawerIfPointerOutside);
-    ui->subZoneDrawerWidget->installEventFilter(this);
-    ui->subZonesSelectionButtonsWidget->installEventFilter(this);
-    ui->addSubZoneButton->installEventFilter(this);
+    // The drawer tells what was clicked, the window checks that it can be done now
+    connect(m_subZoneDrawer, &SubZoneDrawer::subZoneSelected, this,
+            [this](ZoneType zone, int subZoneId) {
+                if (!ensureTriggerPlacementInactive()) {
+                    return;
+                }
+                selectSubZone(zoneIndexOf(zone), subZoneId);
+                m_subZoneDrawer->hide();
+            });
+    connect(m_subZoneDrawer, &SubZoneDrawer::triggerRequested, this,
+            [this](ZoneType zone, int subZoneId) {
+                startTriggerPlacement(zoneIndexOf(zone), subZoneId);
+            });
+    connect(m_subZoneDrawer, &SubZoneDrawer::addSubZoneRequested, this, [this](ZoneType zone) {
+        if (!ensureTriggerPlacementInactive()) {
+            return;
+        }
+        createSubZone(zoneIndexOf(zone));
+    });
 }
 
 void MainWindow::configureAssetBrowser() {
@@ -133,14 +136,6 @@ void MainWindow::connectUiSignals() {
             [this]() { ui->mapView->zoomBy(-1); });
     connect(ui->saveButton, &QPushButton::clicked, this, &MainWindow::saveMap);
     connect(ui->exitButton, &QPushButton::clicked, this, &MainWindow::returnToMainMenu);
-    connect(ui->addSubZoneButton, &QPushButton::clicked, this, [this]() {
-        if (!ensureTriggerPlacementInactive()) {
-            return;
-        }
-        if (m_subZoneDrawerZoneIndex >= 0) {
-            createSubZone(m_subZoneDrawerZoneIndex);
-        }
-    });
     connect(m_triggerManager, &TriggerManager::layerChangeRequested, ui->layerComboBox,
             &QComboBox::setCurrentIndex);
     connect(m_triggerManager, &TriggerManager::subZoneChangeRequested, this,
@@ -196,10 +191,7 @@ void MainWindow::updateUIElementsGeometry() {
             height() - bottomScrollBarHeight - ui->zoneSelectorWidget->height() - 12, zoneBarWidth,
             ui->zoneSelectorWidget->height());
 
-    if (m_isSubZoneDrawerOpen) {
-        m_subZoneDrawerAnimation->stop();
-        ui->subZoneDrawerWidget->setGeometry(subZoneDrawerGeometry(m_subZoneDrawerZoneIndex));
-    }
+    m_subZoneDrawer->updateGeometry();
 
     ui->currentSubZoneLabel->setGeometry(
             width() / 2 - ui->currentSubZoneLabel->width() / 2, ui->topBarWidget->height() - 10,
@@ -300,9 +292,7 @@ bool MainWindow::loadMapFromFile(const QString& mapFilePath, QString& errorMessa
     m_lastMapSaveDirectory = loadedData.mapDirectory;
     updateWindowTitle();
     selectZone(0);
-    if (m_subZoneDrawerZoneIndex >= 0) {
-        populateSubZoneButtons(m_subZoneDrawerZoneIndex);
-    }
+    m_subZoneDrawer->refresh();
 
     if (unresolvedTileCount > 0) {
         QMessageBox::warning(
@@ -319,13 +309,12 @@ void MainWindow::initializeZone(ZoneType type, bool createDefaultSubZone) {
     int index = m_zones.size();
     QPushButton* button = zoneButton(type);
     m_zones.append({type, button, {}});
-    button->installEventFilter(this);
     connect(button, &QPushButton::clicked, this, [this, index]() {
         if (!ensureTriggerPlacementInactive()) {
             return;
         }
         selectZone(index);
-        hideSubZoneDrawer();
+        m_subZoneDrawer->hide();
     });
     if (createDefaultSubZone) {
         createSubZone(index, false);
@@ -370,9 +359,7 @@ void MainWindow::createSubZone(int zoneIndex, bool activate) {
     const int id = subZone.id();
     attachScene(zoneIndex, id, new MapScene(subZone, m_assets, *m_brushState, this));
 
-    if (m_subZoneDrawerZoneIndex == zoneIndex) {
-        populateSubZoneButtons(zoneIndex);
-    }
+    m_subZoneDrawer->refresh();
     if (activate) {
         selectSubZone(zoneIndex, id);
     }
@@ -433,138 +420,9 @@ void MainWindow::selectSubZone(int zoneIndex, int subZoneId) {
         m_zones[i].button->setChecked(i == zoneIndex);
     }
 
-    if (m_subZoneDrawerZoneIndex >= 0) {
-        const QList<QPushButton*> buttons =
-                ui->subZonesSelectionButtonsWidget->findChildren<QPushButton*>();
-        for (QPushButton* button: buttons) {
-            if (button->property("subZoneSelectButton").toBool()) {
-                button->setChecked(button->property("subZoneId").toInt() == subZoneId &&
-                                   m_subZoneDrawerZoneIndex == zoneIndex);
-            }
-        }
-    }
+    m_subZoneDrawer->setActiveSubZone(m_zones.at(zoneIndex).type, subZoneId);
 
     ui->currentSubZoneLabel->setText(subZoneLabel(zoneIndex, subZoneId));
-}
-
-void MainWindow::populateSubZoneButtons(int zoneIndex) {
-    if (zoneIndex < 0 || zoneIndex >= m_zones.size()) {
-        return;
-    }
-
-    const std::vector<std::unique_ptr<SubZone>>& subZones = documentZone(zoneIndex).subZones();
-    const int subZoneCount = static_cast<int>(subZones.size());
-    QVBoxLayout* layout = qobject_cast<QVBoxLayout*>(ui->subZonesSelectionButtonsWidget->layout());
-    while (QLayoutItem* item = layout->takeAt(0)) {
-        delete item->widget();
-        delete item;
-    }
-
-    int subZoneRowHeight = 64;
-
-    for (int i = subZoneCount - 1; i >= 0; --i) {
-        const int subZoneId = subZones.at(i)->id();
-        QWidget* row = new QWidget(ui->subZonesSelectionButtonsWidget);
-        QHBoxLayout* rowLayout = new QHBoxLayout(row);
-        rowLayout->setContentsMargins(0, 0, 0, 0);
-        rowLayout->setSpacing(4);
-
-        // SubZone select button
-        QPushButton* button = new QPushButton(QString("Subzona %1").arg(subZoneId), row);
-
-        button->setCheckable(true);
-        button->setFixedHeight(subZoneRowHeight);
-
-        button->setProperty("subZoneId", subZoneId);
-        button->setProperty("subZoneSelectButton", true);
-        button->setProperty("class", "HomesteadButton");
-
-        button->setStyleSheet("font-size: 10pt;");
-
-        button->setChecked(zoneIndex == m_activeZoneIndex && subZoneId == m_activeSubZoneId);
-        button->installEventFilter(this);
-
-        connect(button, &QPushButton::clicked, this, [this, zoneIndex, id = subZoneId]() {
-            if (!ensureTriggerPlacementInactive()) {
-                return;
-            }
-            selectSubZone(zoneIndex, id);
-            hideSubZoneDrawer();
-        });
-        rowLayout->addWidget(button, 1);
-
-        // Vertical layout holding Trigger add button, Modify Dimensions button and Delete subzone
-        // button
-        QHBoxLayout* subZoneButtonsLayout = new QHBoxLayout();
-        subZoneButtonsLayout->setSpacing(4);
-        subZoneButtonsLayout->setContentsMargins(0, 0, 0, 0);
-        // Layout vertical para Trigger y Dimensions
-        QVBoxLayout* leftButtonsLayout = new QVBoxLayout();
-        leftButtonsLayout->setSpacing(4);
-        leftButtonsLayout->setContentsMargins(0, 0, 0, 0);
-        leftButtonsLayout->setAlignment(Qt::AlignCenter);
-
-
-        // Trigger add button
-        QPushButton* triggerButton = new QPushButton(row);
-        triggerButton->setFixedSize(30, 30);
-        triggerButton->setProperty("subZoneId", subZoneId);
-        triggerButton->setProperty("class", "EntryTriggerButton");
-        triggerButton->setToolTip(QString("Crear trigger desde la subzona activa hacia %1")
-                                          .arg(subZoneLabel(zoneIndex, subZoneId)));
-        triggerButton->setAccessibleName(triggerButton->toolTip());
-        triggerButton->installEventFilter(this);
-
-        connect(triggerButton, &QPushButton::clicked, this,
-                [this, zoneIndex, id = subZoneId]() { startTriggerPlacement(zoneIndex, id); });
-        leftButtonsLayout->addWidget(triggerButton);
-
-        // Modify dimmensions button
-        QPushButton* dimensionsButton = new QPushButton(row);
-        dimensionsButton->setFixedSize(30, 30);
-        dimensionsButton->setProperty("subZoneId", subZoneId);
-        dimensionsButton->setProperty("class", "DimensionsButton");
-        dimensionsButton->setToolTip(
-                QString("Modificar dimensiones de %1").arg(subZoneLabel(zoneIndex, subZoneId)));
-        dimensionsButton->setAccessibleName(dimensionsButton->toolTip());
-        dimensionsButton->installEventFilter(this);
-        // connect(dimensionsButton, &QPushButton::clicked, this, [this, zoneIndex, id =
-        // subZoneId]() { showDimensionsDialog(zoneIndex, id); });
-        leftButtonsLayout->addWidget(dimensionsButton);
-
-        subZoneButtonsLayout->addLayout(leftButtonsLayout);
-
-        // Delete button
-        QPushButton* deleteSubZoneButton = new QPushButton(row);
-        deleteSubZoneButton->setFixedHeight(64);
-        deleteSubZoneButton->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
-        deleteSubZoneButton->setProperty("subZoneId", subZoneId);
-        deleteSubZoneButton->setProperty("class", "DeleteButton");
-        deleteSubZoneButton->setToolTip(
-                QString("Eliminar %1").arg(subZoneLabel(zoneIndex, subZoneId)));
-        deleteSubZoneButton->setAccessibleName(deleteSubZoneButton->toolTip());
-        deleteSubZoneButton->installEventFilter(this);
-        // connect(deleteSubZoneButton, &QPushButton::clicked, this, [this, zoneIndex, id =
-        // subZoneId]() { showDeleteSubZoneConfirmation(zoneIndex, id); });
-        subZoneButtonsLayout->addWidget(deleteSubZoneButton);
-
-        rowLayout->addLayout(subZoneButtonsLayout);
-
-        row->installEventFilter(this);
-        layout->addWidget(row);
-    }
-
-    int calculatedHeight = (subZoneCount + 1) * subZoneRowHeight +
-                           subZoneCount * layout->spacing() +
-                           ui->subZoneDrawerLayout->contentsMargins().top() +
-                           ui->subZoneDrawerLayout->contentsMargins().bottom() +
-                           ui->subZoneDrawerLayout->spacing();
-
-    ui->subZoneDrawerWidget->setFixedHeight(
-            calculatedHeight > this->height() / 2 ? this->height() / 2 : calculatedHeight);
-    if (m_isSubZoneDrawerOpen && m_subZoneDrawerZoneIndex == zoneIndex) {
-        ui->subZoneDrawerWidget->setGeometry(subZoneDrawerGeometry(zoneIndex));
-    }
 }
 
 bool MainWindow::ensureTriggerPlacementInactive() {
@@ -589,112 +447,7 @@ void MainWindow::startTriggerPlacement(int targetZoneIndex, int targetSubZoneId)
         return;
     }
 
-    hideSubZoneDrawer();
+    m_subZoneDrawer->hide();
     m_triggerManager->startPlacement(m_zones.at(m_activeZoneIndex).type, m_activeSubZoneId,
                                      m_zones.at(targetZoneIndex).type, targetSubZoneId);
-}
-
-void MainWindow::showSubZoneDrawer(int zoneIndex) {
-    if (zoneIndex < 0 || zoneIndex >= m_zones.size()) {
-        return;
-    }
-
-    m_subZoneDrawerCloseTimer->stop();
-    populateSubZoneButtons(zoneIndex);
-    if (m_isSubZoneDrawerOpen && m_subZoneDrawerZoneIndex == zoneIndex) {
-        return;
-    }
-
-    ui->subZoneDrawerWidget->setFixedWidth(m_zones[zoneIndex].button->width());
-
-    m_subZoneDrawerZoneIndex = zoneIndex;
-    QWidget* drawer = ui->subZoneDrawerWidget;
-    QRect targetGeometry = subZoneDrawerGeometry(zoneIndex);
-    QRect startGeometry =
-            drawer->isVisible() ? drawer->geometry() : targetGeometry.translated(0, 18);
-
-    m_isSubZoneDrawerOpen = true;
-    m_subZoneDrawerAnimation->stop();
-    drawer->setGeometry(startGeometry);
-    drawer->show();
-    drawer->raise();
-    m_subZoneDrawerAnimation->setStartValue(startGeometry);
-    m_subZoneDrawerAnimation->setEndValue(targetGeometry);
-    m_subZoneDrawerAnimation->start();
-}
-
-void MainWindow::hideSubZoneDrawer() {
-    m_subZoneDrawerCloseTimer->stop();
-    if (!ui->subZoneDrawerWidget->isVisible()) {
-        m_isSubZoneDrawerOpen = false;
-        return;
-    }
-
-    m_isSubZoneDrawerOpen = false;
-    QRect startGeometry = ui->subZoneDrawerWidget->geometry();
-    m_subZoneDrawerAnimation->stop();
-    m_subZoneDrawerAnimation->setStartValue(startGeometry);
-    m_subZoneDrawerAnimation->setEndValue(startGeometry.translated(0, 18));
-    m_subZoneDrawerAnimation->start();
-}
-
-void MainWindow::hideSubZoneDrawerIfPointerOutside() {
-    if (!m_isSubZoneDrawerOpen) {
-        return;
-    }
-
-    QPoint cursorPosition = QCursor::pos();
-    QPoint drawerPosition = ui->subZoneDrawerWidget->mapFromGlobal(cursorPosition);
-    if (ui->subZoneDrawerWidget->rect().contains(drawerPosition)) {
-        return;
-    }
-
-    for (int i = 0; i < m_zones.size(); ++i) {
-        QPushButton* button = m_zones[i].button;
-        if (button->rect().contains(button->mapFromGlobal(cursorPosition))) {
-            showSubZoneDrawer(i);
-            return;
-        }
-    }
-
-    hideSubZoneDrawer();
-}
-
-QRect MainWindow::subZoneDrawerGeometry(int zoneIndex) const {
-    QWidget* parent = ui->centralwidget;
-    const QPushButton* button = m_zones[zoneIndex].button;
-    QPoint buttonTopLeft = button->mapTo(parent, QPoint(0, 0));
-    QSize drawerSize = ui->subZoneDrawerWidget->size();
-
-    int x = buttonTopLeft.x() + (button->width() - drawerSize.width()) / 2;
-    x = qBound(0, x, qMax(0, parent->width() - drawerSize.width()));
-    int y = qMax(0, buttonTopLeft.y() - drawerSize.height() + 4);
-    return QRect(x, y, drawerSize.width(), drawerSize.height());
-}
-bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
-    // Handle hover events for zone buttons to show/hide the subzone drawer
-    for (int i = 0; i < m_zones.size(); ++i) {
-        if (watched != m_zones[i].button) {
-            continue;
-        }
-        if (event->type() == QEvent::Enter) {
-            showSubZoneDrawer(i);
-        } else if (event->type() == QEvent::Leave) {
-            m_subZoneDrawerCloseTimer->start();
-        }
-        break;
-    }
-
-    bool isDrawerWidget = watched == ui->subZoneDrawerWidget ||
-                          watched == ui->subZonesSelectionButtonsWidget ||
-                          watched == ui->addSubZoneButton;
-    if (isDrawerWidget) {
-        if (event->type() == QEvent::Enter) {
-            m_subZoneDrawerCloseTimer->stop();
-        } else if (event->type() == QEvent::Leave) {
-            m_subZoneDrawerCloseTimer->start();
-        }
-    }
-
-    return QMainWindow::eventFilter(watched, event);
 }

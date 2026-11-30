@@ -56,6 +56,7 @@ set(EDITOR_UI_SOURCES
     ui/main_window.h ui/main_window.cpp ui/main_window.ui
     ui/map_view.h ui/map_view.cpp
     ui/asset_browser_panel.h ui/asset_browser_panel.cpp
+    ui/sub_zone_drawer.h ui/sub_zone_drawer.cpp
 )
 
 qt_add_executable(StardewValleyLevelEditor

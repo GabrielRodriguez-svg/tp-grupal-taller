@@ -3,8 +3,6 @@
 
 #include <QHash>
 #include <QMainWindow>
-#include <QPropertyAnimation>
-#include <QRect>
 #include <QString>
 #include <QVector>
 
@@ -16,10 +14,10 @@
 QT_BEGIN_NAMESPACE
 class MapScene;
 class QPushButton;
-class QTimer;
 class TriggerManager;
 class QWidget;
 class AssetBrowserPanel;
+class SubZoneDrawer;
 class BrushState;
 namespace Ui {
 class MainWindow;
@@ -62,11 +60,6 @@ private:
     MapScene* sceneFor(int zoneIndex,
                        int subZoneId) const;  // nullptr if there is no subzone doesn't exist
 
-    void populateSubZoneButtons(int zoneIndex);
-    void showSubZoneDrawer(int zoneIndex);
-    void hideSubZoneDrawer();
-    void hideSubZoneDrawerIfPointerOutside();
-    QRect subZoneDrawerGeometry(int zoneIndex) const;
 
     bool ensureTriggerPlacementInactive();  // Checks if a trigger is being placed. Usually called
                                             // when a incompatible action is prompted
@@ -78,6 +71,7 @@ private:
     Ui::MainWindow* ui;
     MapScene* m_mapScene;
     AssetBrowserPanel* m_assetBrowser;
+    SubZoneDrawer* m_subZoneDrawer;
     BrushState* m_brushState;  // The brush shared by every scene
     TriggerManager* m_triggerManager;
     AssetLibrary m_assets;
@@ -96,16 +90,11 @@ private:
     int m_activeZoneIndex;
 
     int m_activeSubZoneId;
-    int m_subZoneDrawerZoneIndex;
-    bool m_isSubZoneDrawerOpen;
-    QPropertyAnimation* m_subZoneDrawerAnimation;
-    QTimer* m_subZoneDrawerCloseTimer;
     QString m_lastMapSaveDirectory;
 
     bool m_hasCenteredMapView;
 
 protected:
-    bool eventFilter(QObject* watched, QEvent* event) override;
     void resizeEvent(QResizeEvent* event)
             override;  // Protected event called when window is resized manually
     void showEvent(QShowEvent* event)
