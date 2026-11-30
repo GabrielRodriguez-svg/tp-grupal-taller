@@ -22,10 +22,17 @@ public:
 
 private:
     std::unordered_map<uint8_t, SDL2pp::Texture> tools;
+    std::unordered_map<uint8_t, SDL2pp::Texture> products;
     SDL2pp::Texture crops_sheet;
+    SDL2pp::Texture ores_sheet;
+    SDL2pp::Texture chest;
+
+    static Sprite whole_sprite(SDL2pp::Texture& texture);
 
     std::optional<Sprite> tool_sprite(uint8_t subtype);
+    std::optional<Sprite> product_sprite(uint8_t subtype);
     std::optional<Sprite> plant_sprite(uint8_t column, uint8_t subtype);
+    std::optional<Sprite> ore_sprite(uint8_t subtype);
 
 public:
     explicit ItemCatalog(SDL2pp::Renderer& renderer);
