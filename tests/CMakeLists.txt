@@ -25,6 +25,7 @@ target_sources(taller_tests
     server/game/market/market_chat_test.cpp
     server/game/market/merchant_names_test.cpp
     server/game/market/market_catalog_test.cpp
+    server/game/inventory/item/item_factory_test.cpp
 
     ${CMAKE_SOURCE_DIR}/server/game/plant/plant.cpp
     ${CMAKE_SOURCE_DIR}/server/game/entity/player/vitals.cpp
