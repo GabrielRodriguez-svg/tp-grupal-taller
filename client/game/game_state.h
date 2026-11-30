@@ -8,6 +8,7 @@
 #include <string>
 #include <unordered_map>
 #include <utility>
+#include <vector>
 
 #include "common/center_state/game_sets.h"
 #include "common/entity/entity_state.h"
@@ -40,6 +41,8 @@ private:
     std::deque<GiftOfferDTO> pending_gifts;
     std::map<SetType, bool> center_sets;
     std::optional<ChestContentDTO> opened_chest;
+    std::optional<ServerOp::WorldMapDTO> world;
+    std::vector<PlayerOnMap> players_on_map_list;
 
     // Mensajes que el cliente todavía no usa: se ignoran hasta que haya algo que mostrar.
     template <typename T>
@@ -62,6 +65,8 @@ private:
     void handle(const GiftResultDTO& result);
     void handle(const CenterStateDTO& center);
     void handle(const ChestContentDTO& content);
+    void handle(const ServerOp::WorldMapDTO& map);
+    void handle(const PlayersOnMapDTO& players);
     void set_clock(uint16_t day, uint16_t minutes);
     void set_stats(uint16_t health, uint16_t max_health, uint16_t energy, uint16_t max_energy,
                    uint32_t coins);
@@ -97,6 +102,8 @@ public:
     EntityState own_state() const;
     const std::optional<ChestContentDTO>& open_chest() const;
     void close_chest();
+    const std::optional<ServerOp::WorldMapDTO>& world_map() const;
+    const std::vector<PlayerOnMap>& players_on_map() const;
 };
 
 #endif  // CLIENT_GAME_STATE_H_

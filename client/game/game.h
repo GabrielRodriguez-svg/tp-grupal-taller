@@ -35,6 +35,7 @@
 #include "game/ui/hud.h"
 #include "game/ui/name_tag.h"
 #include "game/ui/text_renderer.h"
+#include "game/world_map_window.h"
 #include "lobby/model/appearance.h"
 #include "lobby/widgets/character_renderer.h"
 #include "net/connection.h"
@@ -64,6 +65,7 @@ private:
     SettingsMenu menu;
     InventoryWindow inventory_window;
     ChestWindow chest_window;
+    WorldMapWindow world_map_window;
     GiftOfferWindow gift_window;
     CommunityCenterWindow center_window;
     GameCompletedScreen completed_screen;
@@ -106,6 +108,8 @@ private:
     void open_completed();
     void sync_chest();
     void handle_chest_event(const SDL_Event& event);
+    void open_world_map();
+    void handle_world_map_event(const SDL_Event& event);
 
 public:
     Game(const CharacterRenderer& character_renderer, const Appearance& appearance,

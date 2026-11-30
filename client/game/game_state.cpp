@@ -243,3 +243,13 @@ void GameState::handle(const ChestContentDTO& content) { opened_chest = content;
 const std::optional<ChestContentDTO>& GameState::open_chest() const { return opened_chest; }
 
 void GameState::close_chest() { opened_chest.reset(); }
+
+void GameState::handle(const ServerOp::WorldMapDTO& map) { world = map; }
+
+void GameState::handle(const PlayersOnMapDTO& players) {
+    players_on_map_list = players.all_players_on_map;
+}
+
+const std::optional<ServerOp::WorldMapDTO>& GameState::world_map() const { return world; }
+
+const std::vector<PlayerOnMap>& GameState::players_on_map() const { return players_on_map_list; }
