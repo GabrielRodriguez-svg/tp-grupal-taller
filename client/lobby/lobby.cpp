@@ -209,11 +209,11 @@ void Lobby::on_list_games_requested() {
 void Lobby::on_code_submitted(const QString& code) {
     Connection* conn = server_link.get();
     const std::string code_text = code.toStdString();
-    const auto status = std::make_shared<LobbyStatus>(LobbyStatus::SUCCESS);
+    const auto status = std::make_shared<LobbyStatus>(LobbyStatus::INVALID_OPERATION);
 
     async_runner.run([conn, code_text, status]() { *status = conn->check_code(code_text); },
                      [this, code, status]() {
-                         if (*status != LobbyStatus::SUCCESS) {
+                         if (*status != LobbyStatus::VALID_CODE) {
                              QMessageBox::warning(&frame, "No se pudo unir a la partida",
                                                   LobbyStatusText::describe(*status));
                              return;

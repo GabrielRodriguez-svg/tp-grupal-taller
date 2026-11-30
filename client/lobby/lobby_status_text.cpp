@@ -4,6 +4,8 @@ QString LobbyStatusText::describe(LobbyStatus status) {
     switch (status) {
         case LobbyStatus::SUCCESS:
             return "La operación se realizó correctamente.";
+        case LobbyStatus::VALID_CODE:
+            return "El código corresponde a una partida existente.";
         case LobbyStatus::INVALID_CODE:
             return "El código no corresponde a ninguna partida.";
         case LobbyStatus::GAME_FULL:
