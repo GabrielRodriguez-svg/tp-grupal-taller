@@ -22,6 +22,7 @@
 #include "game/game_completed_screen.h"
 #include "game/game_state.h"
 #include "game/gift_offer_window.h"
+#include "game/house_renderer.h"
 #include "game/inventory_window.h"
 #include "game/movement_input.h"
 #include "game/projectile_sprites.h"
@@ -44,6 +45,7 @@ class Game {
 private:
     SDL2pp::Window window;
     SDL2pp::Renderer renderer;
+    HouseRenderer house_renderer;
     EntitySprites entity_sprites;
     EnemySprites enemy_sprites;
     ProjectileSprites projectile_sprites;

@@ -11,6 +11,7 @@ ZoneRenderer::ZoneRenderer(const ZoneInfoDTO& zone):
             throw std::invalid_argument("Una capa de la zona no coincide con su tamaño");
         }
     }
+    house_areas = HouseFinder::find(layers, width, height);
 }
 
 int ZoneRenderer::pixel_width() const { return width * TILE_SIZE; }
@@ -28,7 +29,8 @@ void ZoneRenderer::draw(SDL2pp::Renderer& renderer, TileLoader& loader,
         for (int row = first_row; row <= last_row; ++row) {
             for (int col = first_col; col <= last_col; ++col) {
                 const TileType type = layer.tiles[static_cast<size_t>(row) * width + col].type;
-                if (type != TileType::EMPTY && !is_tall(type)) {
+                if (type != TileType::EMPTY && !is_tall(type) &&
+                    !is_part_of_house(type, col, row)) {
                     draw_tile(renderer, loader, camera, layer, type, row, col);
                 }
             }
@@ -123,4 +125,16 @@ unsigned ZoneRenderer::edges_of(const LayerInfo& layer, TileType type, int col, 
         edges |= TileLoader::EDGE_RIGHT;
     }
     return edges;
+}
+
+const std::vector<HouseArea>& ZoneRenderer::houses() const { return house_areas; }
+
+bool ZoneRenderer::is_part_of_house(TileType type, int col, int row) const {
+    if (!HouseFinder::is_house_part(type)) {
+        return false;
+    }
+    return std::any_of(house_areas.begin(), house_areas.end(), [col, row](const HouseArea& house) {
+        return col >= house.col && col < house.col + house.cols && row >= house.row &&
+               row < house.row + house.rows;
+    });
 }

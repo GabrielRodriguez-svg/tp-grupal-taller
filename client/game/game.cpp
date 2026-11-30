@@ -22,6 +22,7 @@ Game::Game(const CharacterRenderer& character_renderer, const Appearance& appear
         window("Stardew Valley", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, WINDOW_WIDTH,
                WINDOW_HEIGHT, SDL_WINDOW_SHOWN),
         renderer(window, -1, SDL_RENDERER_ACCELERATED),
+        house_renderer(renderer),
         entity_sprites(renderer),
         enemy_sprites(renderer),
         projectile_sprites(renderer),
@@ -272,6 +273,7 @@ void Game::draw() {
         DrawQueue queue;
         remote_players.enqueue(state, smoother, camera, CHARACTER_SCALE, queue);
         enqueue_world_entities(queue);
+        house_renderer.enqueue(zone->houses(), camera, queue);
 
         if (state.has_own_entity()) {
             const EntityID own_id = *state.player_id();
