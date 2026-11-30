@@ -1,6 +1,7 @@
 #ifndef SUB_ZONE_DRAWER_H
 #define SUB_ZONE_DRAWER_H
 
+#include <QEasingCurve>
 #include <QHash>
 #include <QList>
 #include <QObject>
@@ -12,6 +13,8 @@
 
 class MapDocument;
 class QEvent;
+class QGraphicsOpacityEffect;
+class QParallelAnimationGroup;
 class QPropertyAnimation;
 class QPushButton;
 class QTimer;
@@ -53,6 +56,9 @@ protected:
 
 private:
     void show(ZoneType zone);
+    // Slides the drawer from where it is to `geometry` while fading it to `opacity`
+    void animateTo(const QRect& geometry, qreal opacity, int durationMs, QEasingCurve::Type easing);
+    void stopAnimation();  // Leaves the drawer where it is, fully visible (full opacity)
     void hideIfPointerOutside();
     void populate(ZoneType zone);
     void addRow(ZoneType zone, int subZoneId);
@@ -62,7 +68,10 @@ private:
 
     const MapDocument& m_document;
     Widgets m_widgets;
-    QPropertyAnimation* m_animation;
+    QGraphicsOpacityEffect* m_opacity;  // Only enabled while animating
+    QPropertyAnimation* m_slide;
+    QPropertyAnimation* m_fade;
+    QParallelAnimationGroup* m_animation;  // Slide and fade together
     QTimer* m_closeTimer;
     std::optional<ZoneType> m_zone;  // The zone whose subzones are listed
     bool m_isOpen;

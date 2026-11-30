@@ -3,7 +3,9 @@
 #include <QBoxLayout>
 #include <QCursor>
 #include <QEvent>
+#include <QGraphicsOpacityEffect>
 #include <QLayoutItem>
+#include <QParallelAnimationGroup>
 #include <QPoint>
 #include <QPropertyAnimation>
 #include <QPushButton>
@@ -24,7 +26,9 @@ constexpr int ROW_HEIGHT = 64;
 constexpr int ROW_SPACING = 4;
 constexpr int SMALL_BUTTON_SIZE = 30;  // Trigger and dimensions buttons
 constexpr int SLIDE_OFFSET = 18;       // How far below its place the drawer starts and ends
-constexpr int ANIMATION_DURATION_MS = 180;
+// Closing is a bit faster than opening, so the drawer gets out of the way
+constexpr int OPEN_DURATION_MS = 180;
+constexpr int CLOSE_DURATION_MS = 130;
 // Time to move the mouse from the zone button to the drawer before it closes
 constexpr int CLOSE_DELAY_MS = 160;
 constexpr int BUTTON_OVERLAP = 4;  // The drawer covers the top of the zone button a little
@@ -34,16 +38,26 @@ SubZoneDrawer::SubZoneDrawer(const MapDocument& document, const Widgets& widgets
         QObject(parent),
         m_document(document),
         m_widgets(widgets),
-        m_animation(new QPropertyAnimation(widgets.drawer, "geometry", this)),
+        m_opacity(new QGraphicsOpacityEffect()),
+        m_slide(new QPropertyAnimation(widgets.drawer, "geometry")),
+        m_fade(new QPropertyAnimation(m_opacity, "opacity")),
+        m_animation(new QParallelAnimationGroup(this)),
         m_closeTimer(new QTimer(this)),
         m_isOpen(false),
         m_activeSubZoneId(-1) {
     m_widgets.drawer->hide();
-    m_animation->setDuration(ANIMATION_DURATION_MS);
-    m_animation->setEasingCurve(QEasingCurve::OutCubic);
-    connect(m_animation, &QPropertyAnimation::finished, this, [this]() {
-        if (!m_isOpen) {
-            m_widgets.drawer->hide();
+
+    // While the effect is enabled the drawer is drawn to an image first and then faded, so it is
+    // only enabled during the animation: once open, the drawer looks exactly as without it
+    m_opacity->setEnabled(false);
+    m_widgets.drawer->setGraphicsEffect(m_opacity);
+    m_animation->addAnimation(m_slide);
+    m_animation->addAnimation(m_fade);
+    connect(m_animation, &QParallelAnimationGroup::finished, this, [this]() {
+        if (m_isOpen) {
+            m_opacity->setEnabled(false);
+        } else {
+            m_widgets.drawer->hide();  // Already invisible, so it doesn't vanish at once
         }
     });
 
@@ -73,11 +87,9 @@ void SubZoneDrawer::hide() {
     }
 
     m_isOpen = false;
-    const QRect startGeometry = m_widgets.drawer->geometry();
-    m_animation->stop();
-    m_animation->setStartValue(startGeometry);
-    m_animation->setEndValue(startGeometry.translated(0, SLIDE_OFFSET));
-    m_animation->start();
+    // It speeds up while leaving (InCubic), instead of slowing down and then vanishing
+    animateTo(m_widgets.drawer->geometry().translated(0, SLIDE_OFFSET), 0.0, CLOSE_DURATION_MS,
+              QEasingCurve::InCubic);
 }
 
 void SubZoneDrawer::refresh() {
@@ -96,7 +108,7 @@ void SubZoneDrawer::setActiveSubZone(ZoneType zone, int subZoneId) {
 
 void SubZoneDrawer::updateGeometry() {
     if (m_isOpen && m_zone) {
-        m_animation->stop();
+        stopAnimation();
         m_widgets.drawer->setGeometry(geometryFor(*m_zone));
     }
 }
@@ -141,18 +153,42 @@ void SubZoneDrawer::show(ZoneType zone) {
     drawer->setFixedWidth(zoneButton(zone)->width());
     m_zone = zone;
 
+    // A hidden drawer comes from a bit below and invisible. One that is still closing goes back
+    // from where it is
     const QRect targetGeometry = geometryFor(zone);
-    const QRect startGeometry =
-            drawer->isVisible() ? drawer->geometry() : targetGeometry.translated(0, SLIDE_OFFSET);
+    if (!drawer->isVisible()) {
+        m_animation->stop();
+        m_opacity->setOpacity(0.0);
+        drawer->setGeometry(targetGeometry.translated(0, SLIDE_OFFSET));
+    }
 
     m_isOpen = true;
-    m_animation->stop();
-    drawer->setGeometry(startGeometry);
     drawer->show();
     drawer->raise();
-    m_animation->setStartValue(startGeometry);
-    m_animation->setEndValue(targetGeometry);
+    // It lands softly in its place (OutCubic)
+    animateTo(targetGeometry, 1.0, OPEN_DURATION_MS, QEasingCurve::OutCubic);
+}
+
+void SubZoneDrawer::animateTo(const QRect& geometry, qreal opacity, int durationMs,
+                              QEasingCurve::Type easing) {
+    m_animation->stop();
+    m_opacity->setEnabled(true);
+
+    m_slide->setStartValue(m_widgets.drawer->geometry());
+    m_slide->setEndValue(geometry);
+    m_fade->setStartValue(m_opacity->opacity());
+    m_fade->setEndValue(opacity);
+    for (QPropertyAnimation* animation: {m_slide, m_fade}) {
+        animation->setDuration(durationMs);
+        animation->setEasingCurve(easing);
+    }
     m_animation->start();
+}
+
+void SubZoneDrawer::stopAnimation() {
+    m_animation->stop();
+    m_opacity->setOpacity(1.0);
+    m_opacity->setEnabled(false);
 }
 
 void SubZoneDrawer::hideIfPointerOutside() {
