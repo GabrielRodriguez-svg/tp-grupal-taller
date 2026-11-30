@@ -18,6 +18,7 @@
 #include "common/map/tile_info.h"
 #include "common/map/zone_type.h"
 #include "common/protocol/game/game_operations.h"
+#include "common/protocol/game/server_to_client/world_map.h"
 #include "common/protocol/inventory/ore_type.h"
 #include "inventory/item/crop/crop.h"
 #include "inventory/item/decoration/decoration.h"
@@ -199,6 +200,8 @@ public:
 
     // capas estaticas de la zona y subzona especificadas, con sus respectivos tiles
     std::vector<LayerInfo> get_static_zone(const ZoneType& zone, const SubzoneID& subzone) const;
+
+    std::vector<ServerOp::ZoneMap> get_world_map() const;
 
     // tiles dinamicos de la zona (con subzone = 0)
     std::vector<TileRuntimeInfo> get_runtime_zone(const ZoneType& zone) const;

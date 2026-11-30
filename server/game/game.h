@@ -110,7 +110,9 @@ private:
 
     PlayerInfo get_player_info(const std::string& name, const Player& player);
 
-    AllEntityInfo make_entity_info(Entity& entity);
+    AllEntityInfo make_entity_info(const Entity& entity);
+
+    void broadcast_player_added(const Player& player);
 
     void send_to(const std::string& name, ServerMessage&& msg);
 
@@ -179,7 +181,7 @@ private:
 
     // manda el mensaje de bienvenida al jugador que se acaba de unir
     // en el mismo le manda todo lo necesario para el comienzo de renderizado
-    void send_first_join(const Player& player, ClientQueue client_queue);
+    void send_first_join(Player& player, ClientQueue client_queue);
 
     void update_unconscious_players();
 

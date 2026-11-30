@@ -57,14 +57,6 @@ Game::Game(const std::string& name, const std::string& creator_name, const GameM
     }
 }
 
-
-/*
-
-    PRIVATE
-
-*/
-
-
 /* HELPERS */
 
 Inventory Game::make_default_inventory() {

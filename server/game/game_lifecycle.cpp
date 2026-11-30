@@ -15,8 +15,10 @@
 #include "common/protocol/game/client_to_server/kind.h"
 #include "common/protocol/game/direction.h"
 #include "common/protocol/game/server_to_client/chat_message.h"
+#include "common/protocol/game/server_to_client/clock.h"
 #include "common/protocol/game/server_to_client/day_ended.h"
 #include "common/protocol/game/server_to_client/day_started.h"
+#include "common/protocol/game/server_to_client/entity_added.h"
 #include "common/protocol/game/server_to_client/server_msg.h"
 #include "entity/player/vitals.h"
 #include "entity/position.h"
@@ -75,13 +77,18 @@ AddPlayerResult Game::add_player(const std::string& name, ClientQueue client_que
 
             new_player.connect();  // lo conectamos, ya que se acaba de unir al juego
 
-            send_first_join(new_player, client_queue);
-            players.emplace(name, std::make_pair(client_queue, std::move(new_player)));
+            auto [player_it, inserted] =
+                    players.emplace(name, std::make_pair(client_queue, std::move(new_player)));
+            if (!inserted) {
+                return AddPlayerResult::NAME_TAKEN;
+            }
             day_cycle.track_player(name);
 
             // guardamos el entity en el map
-            const auto& it = players.find(name);
-            all_entities.emplace(entity_id, &it->second.second);
+            auto& inserted_player = player_it->second.second;
+            all_entities.emplace(entity_id, &inserted_player);
+            send_first_join(inserted_player, client_queue);
+            broadcast_player_added(inserted_player);
 
             // avisamos a todos los jugadores que se unió uno nuevo
             broadcast(ServerMessage(ChatMessageDTO(KindMessage::SYSTEM, "SERVER",
@@ -121,6 +128,7 @@ ReconnectPlayerResult Game::reconnect_player(const std::string& name, ClientQueu
 
             // se manda al entrar al juego, antes de las snapshots
             send_first_join(player, queue);
+            broadcast_player_added(player);
 
             // avisamos a todos los jugadores que se unió uno nuevo
             broadcast(ServerMessage(ChatMessageDTO(KindMessage::SYSTEM, "SERVER",
@@ -215,6 +223,7 @@ void Game::start_next_day() {
         }
         // antes de start_new_day, que es el que borra quién durmió en cama
         player.wake_up(day_cycle.slept_in_bed(player_name));
+        send_self_stats(player_name);
 
         // to do: reposicionar en la cama si durmió ahí, o en la granja si se desmayó
     }
@@ -225,6 +234,9 @@ void Game::start_next_day() {
     day_end_notified = false;
 
     broadcast(ServerMessage(DayStartedDTO(static_cast<uint16_t>(clock.day()))),
+              [](const Player&) { return true; });
+    broadcast(ServerMessage(ClockDTO(static_cast<uint16_t>(clock.day()),
+                                     static_cast<uint16_t>(clock.minutes_of_day()))),
               [](const Player&) { return true; });
 }
 

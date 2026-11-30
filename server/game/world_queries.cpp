@@ -1,4 +1,6 @@
+#include <algorithm>
 #include <cstdint>
+#include <iterator>
 #include <vector>
 
 #include "common/constants.h"
@@ -26,6 +28,35 @@ std::vector<LayerInfo> World::get_static_zone(const ZoneType& zone) const {
 std::vector<LayerInfo> World::get_static_zone(const ZoneType& zone,
                                               const SubzoneID& subzone) const {
     return static_map.get_layers_info(zone, subzone);
+}
+
+std::vector<ServerOp::ZoneMap> World::get_world_map() const {
+    std::vector<ServerOp::ZoneMap> zones;
+    const auto& all_zones = static_map.get_all_zones();
+    zones.reserve(all_zones.size());
+
+    std::transform(all_zones.begin(), all_zones.end(), std::back_inserter(zones),
+                   [this](const auto* zone) {
+                       const auto& dimensions = zone->get_dimensions();
+                       const auto& all_subzones = zone->get_all_subzones();
+
+                       std::vector<ServerOp::SubzoneMap> subzones;
+                       subzones.reserve(all_subzones.size());
+
+                       std::transform(all_subzones.begin(), all_subzones.end(),
+                                      std::back_inserter(subzones),
+                                      [zone, this](const auto* subzone) {
+                                          return ServerOp::SubzoneMap(
+                                                  subzone->get_id(),
+                                                  static_map.get_layers_info(zone->get_type(),
+                                                                             subzone->get_id()));
+                                      });
+
+                       return ServerOp::ZoneMap(zone->get_type(), dimensions.get_width(),
+                                                dimensions.get_height(), std::move(subzones));
+                   });
+
+    return zones;
 }
 
 std::vector<TileRuntimeInfo> World::get_runtime_zone(const ZoneType& zone) const {
