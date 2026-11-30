@@ -93,8 +93,10 @@ void MapScene::mouseMoveEvent(QGraphicsSceneMouseEvent* event) {
     QGraphicsScene::mouseMoveEvent(event);
 }
 
+bool MapScene::handleKey(int key) { return activeTool()->keyPress(key); }
+
 void MapScene::keyPressEvent(QKeyEvent* event) {
-    if (activeTool()->keyPress(event->key())) {
+    if (handleKey(event->key())) {
         event->accept();
         return;
     }

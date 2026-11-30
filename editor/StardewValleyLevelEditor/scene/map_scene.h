@@ -51,6 +51,9 @@ public:
     void hoverAt(QPointF scenePos);
     // The mouse left the map view: the active tool hides its preview
     void hoverLeft();
+    // Sends a key to the active tool, also when the map view doesn't have the focus (the window
+    // forwards Escape). Returns true if the tool used it
+    bool handleKey(int key);
 
 public slots:
     void setCurrentLayer(int layer);

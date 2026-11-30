@@ -7,6 +7,7 @@
 #include <QPair>
 #include <QPushButton>
 #include <QScrollBar>
+#include <QShortcut>
 #include <memory>
 #include <utility>
 #include <vector>
@@ -115,6 +116,16 @@ void MainWindow::configureAssetBrowser() {
 }
 
 void MainWindow::connectUiSignals() {
+    // Keys only reach the widget with the focus, and the map view only takes it when clicked: after
+    // choosing a tile the focus is in the asset browser. So Escape is caught by the whole window
+    // and sent to the scene shown (drops the brush, or cancels the trigger being placed)
+    QShortcut* escapeShortcut = new QShortcut(QKeySequence(Qt::Key_Escape), this);
+    connect(escapeShortcut, &QShortcut::activated, this, [this]() {
+        if (m_mapScene) {
+            m_mapScene->handleKey(Qt::Key_Escape);
+        }
+    });
+
     connect(ui->layerComboBox, &QComboBox::currentIndexChanged, this,
             &MainWindow::handleLayerChanged);
 
