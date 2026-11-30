@@ -25,7 +25,6 @@ private:
     SDL2pp::Texture ores;
 
     static void fill(SDL2pp::Renderer& renderer, SDL_Color color, const SDL2pp::Rect& area);
-    static int ore_row_of(uint8_t sub_type);
     static int crop_column_of(const TileRuntimeInfo& tile);
     static bool is_visible(const SDL2pp::Rect& cell, const Camera& camera);
 

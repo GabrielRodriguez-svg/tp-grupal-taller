@@ -2,31 +2,25 @@
 
 #include <algorithm>
 
+#include "game/ore_cells.h"
 #include "game/tile_status.h"
 #include "game/zone_renderer.h"
 
 static constexpr const char* CROPS_SHEET_PATH = ASSETS_DIR "/items/crops.png";
-static constexpr const char* ORES_SHEET_PATH = ASSETS_DIR "/tiles/Ores.png";
 
 static constexpr int CROP_CELL = 16;
 static constexpr int CROP_BLOCK_HEIGHT = 32;
 static constexpr int CROP_TYPES = 4;
 static constexpr int CROP_STAGES = 6;
 
-static constexpr int ORE_CELL = 32;
-static constexpr int ORE_TYPES = 4;
-static constexpr int ORE_ROWS[ORE_TYPES] = {1, 2, 0, 3};
-
 DynamicTileRenderer::DynamicTileRenderer(SDL2pp::Renderer& renderer):
-        crops(renderer, CROPS_SHEET_PATH), ores(renderer, ORES_SHEET_PATH) {}
+        crops(renderer, CROPS_SHEET_PATH), ores(renderer, OreCells::SHEET_PATH) {}
 
 void DynamicTileRenderer::fill(SDL2pp::Renderer& renderer, SDL_Color color,
                                const SDL2pp::Rect& area) {
     renderer.SetDrawColor(color.r, color.g, color.b, color.a);
     renderer.FillRect(area);
 }
-
-int DynamicTileRenderer::ore_row_of(uint8_t sub_type) { return ORE_ROWS[sub_type]; }
 
 int DynamicTileRenderer::crop_column_of(const TileRuntimeInfo& tile) {
     if (TileStatus(tile.flags).ready_to_harvest()) {
@@ -66,11 +60,11 @@ void DynamicTileRenderer::draw_plant(SDL2pp::Renderer& renderer, const TileRunti
 
 void DynamicTileRenderer::draw_ore(SDL2pp::Renderer& renderer, const TileRuntimeInfo& tile,
                                    const SDL2pp::Rect& cell) {
-    if (tile.sub_type >= ORE_TYPES) {
+    const std::optional<SDL2pp::Rect> source = OreCells::cell_of(tile.sub_type);
+    if (!source) {
         return;
     }
-    const SDL2pp::Rect source(0, ore_row_of(tile.sub_type) * ORE_CELL, ORE_CELL, ORE_CELL);
-    renderer.Copy(ores, source, cell);
+    renderer.Copy(ores, *source, cell);
 }
 
 void DynamicTileRenderer::draw_content(SDL2pp::Renderer& renderer, const TileRuntimeInfo& tile,
