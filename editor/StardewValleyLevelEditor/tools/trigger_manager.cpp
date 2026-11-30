@@ -18,7 +18,6 @@
 namespace {
 const QColor SOURCE_COLOR(220, 45, 45);
 const QColor DESTINATION_COLOR(35, 175, 75);
-constexpr qreal MARKER_Z_VALUE = 9000;  // Above every tile layer, below the brush preview
 constexpr int MARKER_FILL_ALPHA = 110;
 constexpr int MARKER_OUTLINE_WIDTH = 2;
 
@@ -224,7 +223,7 @@ QGraphicsRectItem* TriggerManager::createMarker(MapScene* scene, QPoint tile, co
     marker->setBrush(fillColor);
     marker->setPen(QPen(color, MARKER_OUTLINE_WIDTH));
     marker->setToolTip(label);
-    marker->setZValue(MARKER_Z_VALUE);
+    marker->setZValue(ZOrder::TRIGGER_MARKERS);
     marker->setAcceptedMouseButtons(Qt::NoButton);  // Clicks reach the scene below
     marker->setVisible(scene->currentLayer() == EditorConfig::TRIGGER_LAYER);
     scene->addItem(marker);

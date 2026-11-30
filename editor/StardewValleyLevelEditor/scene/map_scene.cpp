@@ -11,6 +11,12 @@
 #include "model/sub_zone.h"
 #include "tools/brush_state.h"
 
+namespace {
+const QColor GRID_LINE_COLOR(255, 255, 255, 60);
+const QColor OUTSIDE_MAP_COLOR(70, 70, 70);
+const QColor MAP_AREA_COLOR(Qt::gray);
+}  // namespace
+
 MapScene::MapScene(SubZone& subZone, const AssetLibrary& assets, const BrushState& brushState,
                    QObject* parent):
         QGraphicsScene(parent),
@@ -180,7 +186,7 @@ void MapScene::drawForeground(QPainter* painter, const QRectF& rect) {
     painter->setClipRect(mapRect);
 
     // Pencil for grid lines
-    QPen pen(QColor(255, 255, 255, 60));
+    QPen pen(GRID_LINE_COLOR);
     pen.setWidth(0);
     painter->setPen(pen);
 
@@ -205,11 +211,8 @@ void MapScene::drawForeground(QPainter* painter, const QRectF& rect) {
 }
 
 void MapScene::drawBackground(QPainter* painter, const QRectF& rect) {
-    QRectF mapRect = mapBounds();
-    painter->fillRect(rect,
-                      QColor(70, 70, 70));  // Fill the entire background with a dark gray color
-    painter->fillRect(rect.intersected(mapRect),
-                      Qt::gray);  // Fill the map area with a lighter gray color
+    painter->fillRect(rect, OUTSIDE_MAP_COLOR);
+    painter->fillRect(rect.intersected(mapBounds()), MAP_AREA_COLOR);
 }
 
 void MapScene::redrawFromSubZone(int& unresolvedTileCount) {

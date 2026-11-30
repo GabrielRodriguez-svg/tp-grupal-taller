@@ -18,6 +18,11 @@
 #include "tools/brush_state.h"
 
 namespace {
+constexpr qreal PREVIEW_OPACITY = 0.45;
+const QColor VALID_PLACEMENT_COLOR(80, 230, 100);
+const QColor INVALID_PLACEMENT_COLOR(240, 70, 70);
+const QColor BLOCKED_TILE_TINT(255, 40, 40, 110);  // Cells of a prefab that are already occupied
+
 bool isFullyTransparent(const QPixmap& pixmap) {
     const QImage image = pixmap.toImage();
     if (!image.hasAlphaChannel()) {
@@ -43,12 +48,12 @@ PaintTool::PaintTool(MapScene& scene, SubZone& subZone, const AssetLibrary& asse
         m_brushState(brushState),
         m_preview(new QGraphicsPixmapItem()),
         m_previewOutline(new QGraphicsRectItem()) {
-    m_preview->setOpacity(0.45);
-    m_preview->setZValue(10000);
+    m_preview->setOpacity(PREVIEW_OPACITY);
+    m_preview->setZValue(ZOrder::BRUSH_PREVIEW);
     m_preview->setAcceptedMouseButtons(Qt::NoButton);  // Ignore mouse events for the preview
     scene.addItem(m_preview);
 
-    m_previewOutline->setZValue(10001);
+    m_previewOutline->setZValue(ZOrder::TOOL_OUTLINE);
     m_previewOutline->setAcceptedMouseButtons(Qt::NoButton);
     m_previewOutline->setBrush(Qt::NoBrush);  // Transparent fill
     scene.addItem(m_previewOutline);
@@ -191,11 +196,10 @@ void PaintTool::updatePreview(QPoint tile) {
     // Tint in red the cells of the prefab that are already occupied
     if (isPrefab) {
         QPainter previewPainter(&previewImage);
-        const QColor blockedTileTint(255, 40, 40, 110);
         for (int x = 0; x < size.width(); ++x) {
             for (int y = 0; y < size.height(); ++y) {
                 if (m_subZone.isOccupied(layer, origin + QPoint(x, y))) {
-                    previewPainter.fillRect(Grid::tileAreaToPixels(x, y), blockedTileTint);
+                    previewPainter.fillRect(Grid::tileAreaToPixels(x, y), BLOCKED_TILE_TINT);
                 }
             }
         }
@@ -207,7 +211,7 @@ void PaintTool::updatePreview(QPoint tile) {
     m_preview->setPos(originScenePos);
     m_previewOutline->setRect(Grid::tileAreaToScene(QRect(QPoint(0, 0), size)));
     m_previewOutline->setPos(originScenePos);
-    m_previewOutline->setPen(QPen(valid ? QColor(80, 230, 100) : QColor(240, 70, 70), 1));
+    m_previewOutline->setPen(QPen(valid ? VALID_PLACEMENT_COLOR : INVALID_PLACEMENT_COLOR, 1));
     m_preview->show();
     m_previewOutline->show();
 }

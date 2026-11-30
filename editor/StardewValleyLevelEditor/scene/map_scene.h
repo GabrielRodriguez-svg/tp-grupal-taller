@@ -25,6 +25,14 @@ class MapTool;
 class QKeyEvent;
 class SubZone;
 
+// Drawing order of the map items, from bottom to top. Tile layers use their index (0 to
+// LAYER_COUNT - 1)
+namespace ZOrder {
+constexpr qreal TRIGGER_MARKERS = 9000;  // Trigger sources and destinations
+constexpr qreal BRUSH_PREVIEW = 10000;   // The tile or prefab about to be painted
+constexpr qreal TOOL_OUTLINE = 10001;    // Brush preview outline / trigger hover outline
+}  // namespace ZOrder
+
 // Draws ONE subzone (The tile data and the editing rules live in SubZone) and sends the user's
 // mouse and keyboard input to the tool of the current layer: PaintTool in the tile layers,
 // TriggerTool in the trigger layer. This class only keeps the graphic items (SubZone, the assets

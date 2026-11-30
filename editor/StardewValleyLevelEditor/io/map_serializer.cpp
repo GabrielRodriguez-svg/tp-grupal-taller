@@ -289,12 +289,6 @@ bool MapSerializer::loadMap(const QString& mapFilePath, const AssetLibrary& asse
         }
     }
 
-    // Placeholder for now as defined by the professor the zone house shouldn't be editable in the
-    // editor if (seenZoneTypes.size() != static_cast<qsizetype>(ALL_ZONES.size())) {
-    //     errorMessage = "El mapa no contiene todas las zonas esperadas por el editor.";
-    //     return false;
-    // }
-
     // Triggers can lead to any zone, so they are added once every zone was read
     for (const Trigger& trigger: triggers) {
         if (!document.addTrigger(trigger)) {

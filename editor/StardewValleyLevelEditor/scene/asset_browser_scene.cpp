@@ -1,11 +1,16 @@
 #include "scene/asset_browser_scene.h"
 
+#include <QColor>
 #include <QGraphicsPixmapItem>
 #include <QPen>
 
 #include "core/grid.h"
 
 namespace {
+const QColor SELECTION_COLOR(Qt::red);
+constexpr int SELECTION_WIDTH = 2;
+constexpr qreal SELECTION_Z_VALUE = 10;  // Above the tilesets
+
 bool containsScenePoint(const QRectF& bounds, const QPointF& point) {
     return point.x() >= bounds.left() && point.x() < bounds.right() && point.y() >= bounds.top() &&
            point.y() < bounds.bottom();
@@ -16,13 +21,10 @@ AssetBrowserScene::AssetBrowserScene(QObject* parent):
         QGraphicsScene(parent), selectedTileX(0), selectedTileY(0), selectionBox(nullptr) {}
 
 void AssetBrowserScene::addSelectionBox() {
-    // Red border indicating selection
+    // Border around the selected tile or prefab
     selectionBox = new QGraphicsRectItem(Grid::tileAreaToScene(QRect(0, 0, 1, 1)));
-    QPen redPen(Qt::red);
-    redPen.setWidth(2);
-    selectionBox->setPen(redPen);
-
-    selectionBox->setZValue(10);
+    selectionBox->setPen(QPen(SELECTION_COLOR, SELECTION_WIDTH));
+    selectionBox->setZValue(SELECTION_Z_VALUE);
     addItem(selectionBox);
 }
 
