@@ -45,6 +45,31 @@
 #include "world.h"
 
 
+bool World::is_valid_dungeon_room(SubzoneID room) const {
+    return room != 0 && room <= dungeon_rules.level_count &&
+           dynamic_map.has_zone(ZoneType::DUNGEON);
+}
+
+void World::spawn_orc_horde(SubzoneID room) {
+    if (!is_valid_dungeon_room(room)) {
+        return;
+    }
+
+    std::vector<Position> spawn_positions;
+    for (const auto& [_, entity]: entities) {
+        if (entity->get_kind() == EntityKind::ENEMY &&
+            entity->get_location() == ZoneLocation{.zone = ZoneType::DUNGEON, .subzone = room}) {
+            spawn_positions.push_back(entity->get_position());
+        }
+    }
+    const int count =
+            generator.get_random_int(dungeon_rules.orc_group_min, dungeon_rules.orc_group_max);
+    const auto group_id = next_enemy_group_id++;
+    for (int i = 0; i < count; ++i) {
+        spawn_enemy(EnemyType::ORC, room, spawn_positions, group_id);
+    }
+}
+
 EnemyConfig World::enemy_config(EnemyType type) const {
     if (enemies_config != nullptr) {
         return enemies_config->get_enemy_config(type);
@@ -65,7 +90,8 @@ EnemyConfig World::enemy_config(EnemyType type) const {
         case EnemyType::GREEN_SKULL:
             return {.health = NONE_HEALTH, .damage = DEFAULT_GREEN_SKULL_DAMAGE};
     }
-    return {.health = DEFAULT_SKELETON_HEALTH, .damage = DEFAULT_SKELETON_DAMAGE};
+    // tipo desconocido: no debería pasar
+    return {.health = NONE_HEALTH, .damage = NONE_DAMAGE};
 }
 
 bool World::spawn_enemy(EnemyType type, SubzoneID room, std::vector<Position>& spawn_positions,
@@ -103,22 +129,6 @@ bool World::spawn_enemy(EnemyType type, SubzoneID room, std::vector<Position>& s
     return true;
 }
 
-void World::spawn_orc_horde(SubzoneID room) {
-    std::vector<Position> spawn_positions;
-    for (const auto& [_, entity]: entities) {
-        if (entity->get_kind() == EntityKind::ENEMY &&
-            entity->get_location() == ZoneLocation{.zone = ZoneType::DUNGEON, .subzone = room}) {
-            spawn_positions.push_back(entity->get_position());
-        }
-    }
-    const auto count =
-            generator.get_random_int(dungeon_rules.orc_group_min, dungeon_rules.orc_group_max);
-    const auto group_id = next_enemy_group_id++;
-    for (int i = 0; i < count; ++i) {
-        spawn_enemy(EnemyType::ORC, room, spawn_positions, group_id);
-    }
-}
-
 void World::initialize_dungeon_resources(SubzoneID room) {
     if (initialized_dungeon_rooms.contains(room)) {
         return;
@@ -129,12 +139,14 @@ void World::initialize_dungeon_resources(SubzoneID room) {
     std::vector<const TilePosition*> positions;
     for (const auto& [tile, _]: dungeon.get_tiles()) {
         if (is_walkable(ZoneType::DUNGEON, room, *tile) &&
-            !static_map.has_trigger(ZoneType::DUNGEON, room, *tile)) {
+            !static_map.has_trigger(ZoneType::DUNGEON, room, *tile) &&
+            !static_map.is_near_to_trigger(ZoneType::DUNGEON, room, *tile)) {
             positions.push_back(tile);
         }
     }
     generator.shuffle(positions);
 
+    // geneerador de ores en la dungeon
     size_t index = 0;
     for (uint8_t count = 0; count < dungeon_rules.ore_nodes_per_level && index < positions.size();
          ++count) {
@@ -148,9 +160,11 @@ void World::initialize_dungeon_resources(SubzoneID room) {
                 .tile = dungeon.get_tile_info(position, clock.minutes_of_day())});
     }
 
+    // generador de cofres abandonados
     for (uint8_t count = 0;
          count < dungeon_rules.abandoned_chests_per_level && index < positions.size(); ++count) {
         const auto& position = *positions[index++];
+        // ubicamos siempre que podamos ese cofre en esa posición
         Chest chest;
         const auto gold_amount =
                 generator.get_random_int(DUNGEON_CHEST_GOLD_MIN, DUNGEON_CHEST_GOLD_MAX);
@@ -165,8 +179,7 @@ void World::initialize_dungeon_resources(SubzoneID room) {
 }
 
 void World::spawn_dungeon_enemies(SubzoneID room) {
-    if (room == 0 || room > dungeon_rules.level_count || !dynamic_map.has_zone(ZoneType::DUNGEON) ||
-        spawned_dungeon_rooms.contains(room)) {
+    if (!is_valid_dungeon_room(room) || spawned_dungeon_rooms.contains(room)) {
         return;
     }
     spawned_dungeon_rooms.insert(room);
@@ -174,7 +187,7 @@ void World::spawn_dungeon_enemies(SubzoneID room) {
 
     std::vector<Position> spawn_positions;
     spawn_enemy(EnemyType::SKELETON, room, spawn_positions, next_enemy_group_id++);
-    const auto orc_count =
+    const int orc_count =
             generator.get_random_int(dungeon_rules.orc_group_min, dungeon_rules.orc_group_max);
     const auto orc_group_id = next_enemy_group_id++;
     for (int i = 0; i < orc_count; ++i) {
@@ -183,13 +196,14 @@ void World::spawn_dungeon_enemies(SubzoneID room) {
     const auto vampire_group_id = next_enemy_group_id++;
     spawn_enemy(EnemyType::FEMALE_VAMPIRE, room, spawn_positions, vampire_group_id);
     spawn_enemy(EnemyType::MALE_VAMPIRE, room, spawn_positions, vampire_group_id);
-    spawn_enemy(generator.get_random_int(
-                        DUNGEON_SKULL_VARIANT_FIRST_INDEX,
-                        DUNGEON_SKULL_VARIANT_FIRST_INDEX + DUNGEON_SKULL_VARIANT_COUNT - 1) ==
-                                DUNGEON_SKULL_VARIANT_FIRST_INDEX ?
-                        EnemyType::BLUE_SKULL :
-                        EnemyType::GREEN_SKULL,
-                room, spawn_positions, next_enemy_group_id++);
+    // 50/50 independiente de la cantidad de variantes
+    const int skull_roll = generator.get_random_int(
+            DUNGEON_SKULL_VARIANT_FIRST_INDEX,
+            DUNGEON_SKULL_VARIANT_FIRST_INDEX + DUNGEON_SKULL_VARIANT_COUNT - 1);
+    const bool is_blue =
+            skull_roll < DUNGEON_SKULL_VARIANT_FIRST_INDEX + (DUNGEON_SKULL_VARIANT_COUNT + 1) / 2;
+    spawn_enemy(is_blue ? EnemyType::BLUE_SKULL : EnemyType::GREEN_SKULL, room, spawn_positions,
+                next_enemy_group_id++);
 }
 
 void World::reset_dungeon_room(SubzoneID room) {
@@ -214,6 +228,9 @@ void World::reset_dungeon_room(SubzoneID room) {
 }
 
 void World::place_ore_drop(const ZoneLocation& location, OreType type) {
+    if (location.zone != ZoneType::DUNGEON || !is_valid_dungeon_room(location.subzone)) {
+        return;
+    }
     auto& dungeon = dynamic_map.dungeon(location.subzone);
     std::vector<const TilePosition*> candidates;
     for (const auto& [tile, _]: dungeon.get_tiles()) {
@@ -253,7 +270,7 @@ bool World::damage_enemies(Player& player, const TilePosition& tile, uint16_t da
         auto* enemy = dynamic_cast<Enemy*>(entity.get());
         if (enemy == nullptr || !(enemy->get_location() == player_location) ||
             enemy->is_invulnerable() || enemy->is_dead() ||
-            !attack_area.intersects(enemy->local_hitbox())) {
+            !attack_area.intersects(enemy->hitbox_at(enemy->get_position()))) {
             continue;
         }
         enemy->take_damage(damage);

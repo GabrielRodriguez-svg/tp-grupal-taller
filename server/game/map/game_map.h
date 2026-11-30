@@ -47,6 +47,9 @@ public:
 
     bool has_trigger(const ZoneType& zone, const SubzoneID& subzone,
                      const TilePosition& position) const;
+
+    bool is_near_to_trigger(const ZoneType& zone, const SubzoneID& subzone,
+                            const TilePosition& position) const;
 };
 
 #endif  // __GAME_MAP_H__

@@ -32,6 +32,7 @@ ActionResultGame Shovel::use(Context& context) {
         auto res =
                 context.world.till(context.player.get_actual_location().zone, context.tile_target);
         if (res == ActionResultGame::OK) {
+            context.player.spend_energy(energy_cost());
             context.player.start_using_tool();
         }
         return res;

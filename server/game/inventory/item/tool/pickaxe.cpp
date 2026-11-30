@@ -56,6 +56,7 @@ ActionResultGame Pickaxe::use(Context& context) {
             if (pair.second != nullptr) {
                 context.player.add_item(std::move(pair.second), ONE_UNIT);
             }
+            context.player.spend_energy(energy_cost());
             context.player.start_using_tool();
         }
         return pair.first;

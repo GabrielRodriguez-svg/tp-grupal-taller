@@ -90,7 +90,7 @@ void Properties::load_tile_properties() {
                                                                 .is_trigger = false,
                                                                 .is_tillable = false,
                                                                 .is_placeable = false}});
-    tile_properties.insert({TileType::STAIRS_UP, TileProperty{.is_solid = true,
+    tile_properties.insert({TileType::STAIRS_UP, TileProperty{.is_solid = false,
                                                               .is_trigger = true,
                                                               .is_tillable = false,
                                                               .is_placeable = false}});
@@ -106,7 +106,7 @@ void Properties::load_tile_properties() {
                                                              .is_trigger = false,
                                                              .is_tillable = false,
                                                              .is_placeable = false}});
-    tile_properties.insert({TileType::CAVE_ENTRANCE, TileProperty{.is_solid = true,
+    tile_properties.insert({TileType::CAVE_ENTRANCE, TileProperty{.is_solid = false,
                                                                   .is_trigger = true,
                                                                   .is_tillable = false,
                                                                   .is_placeable = false}});

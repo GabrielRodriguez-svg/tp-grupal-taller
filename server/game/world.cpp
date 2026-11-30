@@ -44,7 +44,6 @@
 #include "server/game/random_generator.h"
 #include "server/game/world_events.h"
 
-
 void World::add_npc(EntityID id, std::unique_ptr<Npc>&& npc) {
     entities.emplace(id, std::unique_ptr<Entity>(std::move(npc)));
     dynamic_map.village().add_entity(id, entities.at(id).get());
@@ -66,11 +65,11 @@ void World::add_npcs() {
     }
 }
 
-World::World(const GameMap& static_map, RuntimeMap&& dynamic_map, const GameClock& clock,
+World::World(const GameMap& static_map, RuntimeMap&& runtime_map, const GameClock& clock,
              RandomGenerator& generator, EntityIDGenerator& id_generator,
              const EnemiesConfig* enemies_config):
         static_map(static_map),
-        dynamic_map(std::move(dynamic_map)),
+        dynamic_map(std::move(runtime_map)),
         clock(clock),
         generator(generator),
         id_generator(id_generator),
@@ -84,6 +83,7 @@ World::World(const GameMap& static_map, RuntimeMap&& dynamic_map, const GameCloc
                  INITIAL_FARM_CHICKEN_COUNT)) {
         throw std::runtime_error("could not find valid farm spawn positions for initial animals");
     }
+    world_events.clear();
 }
 
 void World::add_enemy(std::unique_ptr<Enemy>&& enemy) {
@@ -228,7 +228,11 @@ std::optional<Position> World::random_spawn_position(const ZoneType& zone, Subzo
 bool World::is_placeable(const ZoneType& zone, const SubzoneID& subzone,
                          const TilePosition& position) const {
 
-    auto& static_zone = static_map.get_zone(zone);
+    const auto& static_zone = static_map.get_zone(zone);
+
+    if (!static_zone.is_in_range(position.get_x(), position.get_y())) {
+        return false;
+    }
 
     auto tile_gr =
             static_zone.get_tile(subzone, LayerType::GROUND, position.get_x(), position.get_y())
@@ -369,6 +373,9 @@ void World::update(CollisionChecker& collision_checker, const std::vector<Player
         if (enemy->is_dead() && enemy->get_enemy_type() == EnemyType::ORC) {
             dead_orcs.push_back(enemy->get_id());
         }
+        if (enemy->is_dead()) {
+            continue;
+        }
 
         const auto target_id = enemy->get_target_entity();
         if (!target_id) {
@@ -383,7 +390,7 @@ void World::update(CollisionChecker& collision_checker, const std::vector<Player
             for (auto* player: players) {
                 if (player->get_id() == *target_id &&
                     player->get_actual_location() == enemy->get_location() &&
-                    melee->area.intersects(player->local_hitbox())) {
+                    melee->area.intersects(player->hitbox_at(player->get_position()))) {
                     const bool deals_damage =
                             melee->damage > 0 && player->get_vitals().get_life() > 0;
                     player->take_damage(melee->damage);
@@ -404,6 +411,13 @@ void World::update(CollisionChecker& collision_checker, const std::vector<Player
                     projectile->damage);
             entities.emplace(id, std::move(flame));
             dynamic_map.dungeon(location.subzone).add_entity(id, entities.at(id).get());
+            const auto* spawned = entities.at(id).get();
+            world_events.emplace_back(EntitySpawnedEvent{
+                    .location = location,
+                    .info = AllEntityInfo(spawned->get_id(), spawned->get_kind(),
+                                          spawned->get_subtype(), spawned->get_position().get_x(),
+                                          spawned->get_position().get_y(), spawned->get_direction(),
+                                          spawned->get_state(), spawned->flags())});
         }
     }
 
@@ -420,8 +434,10 @@ void World::update(CollisionChecker& collision_checker, const std::vector<Player
         if (!projectile->is_expired()) {
             const auto hit_player = std::find_if(
                     players.begin(), players.end(), [projectile](const Player* player) {
-                        return player->get_actual_location() == projectile->get_location() &&
-                               projectile->local_hitbox().intersects(player->local_hitbox());
+                        return player->connected() && !player->is_unconscious() &&
+                               player->get_actual_location() == projectile->get_location() &&
+                               projectile->hitbox_at(projectile->get_position())
+                                       .intersects(player->hitbox_at(player->get_position()));
                     });
             if (hit_player != players.end()) {
                 const bool deals_damage =
@@ -446,6 +462,8 @@ void World::update(CollisionChecker& collision_checker, const std::vector<Player
         }
         const auto location = projectile->second->get_location();
         dynamic_map.dungeon(location.subzone).remove_entity(id);
+        world_events.emplace_back(EntityRemovedEvent{
+                .location = location, .id = id, .reason = EntityRemovedReason::DIED});
         entities.erase(projectile);
     }
 
@@ -456,6 +474,9 @@ void World::update(CollisionChecker& collision_checker, const std::vector<Player
         }
         const auto location = orc->second->get_location();
         dynamic_map.dungeon(location.subzone).remove_entity(id);
+        world_events.emplace_back(EntityRemovedEvent{
+                .location = location, .id = id, .reason = EntityRemovedReason::DIED});
+        processed_enemy_deaths.erase(id);
         entities.erase(orc);
     }
 }
@@ -474,7 +495,7 @@ void World::advance_day() {
                                .location = ZoneLocation{.zone = zone, .subzone = subzone_id},
                                .tile = tile});
                    });
-    last_minute_checked = 0;
+    last_minute_checked = -1;
 }
 
 std::vector<WorldEvent> World::take_events() { return std::exchange(world_events, {}); }

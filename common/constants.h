@@ -68,6 +68,7 @@ constexpr uint16_t DEFAULT_BLUE_SKULL_DAMAGE = 10;
 constexpr uint16_t DEFAULT_GREEN_SKULL_DAMAGE = 10;
 
 constexpr uint16_t NONE_HEALTH = 0;
+constexpr uint16_t NONE_DAMAGE = 0;
 
 constexpr uint16_t DEFAULT_SPIKES_DAMAGE = 10;
 constexpr uint16_t DEFAULT_FLAMETHROWER_DAMAGE = 15;

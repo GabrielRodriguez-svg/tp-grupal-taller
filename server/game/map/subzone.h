@@ -37,6 +37,9 @@ public:
     const TriggerTarget& get_target(const TilePosition& position) const;
 
     bool has_trigger(const TilePosition& position) const;
+
+    // retorna un booleano si la posición está cerca de 2 tiles de un trigger
+    bool is_near_to_trigger(const TilePosition& position, uint16_t width, uint16_t height) const;
 };
 
 #endif  // __SUBZONE_H__

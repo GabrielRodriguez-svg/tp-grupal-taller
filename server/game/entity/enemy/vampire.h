@@ -23,7 +23,9 @@ public:
             EntityState state, EnemyConfig config, EnemyType vampire_type);
 
     uint8_t get_subtype() const override;
+
     uint16_t get_damage() const override;
+
     std::optional<uint32_t> revive_delay_ticks() const override;
 };
 

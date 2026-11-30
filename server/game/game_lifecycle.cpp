@@ -32,12 +32,6 @@
 #include "game.h"
 #include "games_monitor.h"
 
-/*
-
-    PUBLIC
-
-*/
-
 const std::string& Game::get_name() const { return game_name; }
 
 uint8_t Game::get_max() const { return configuration.game_config.size_per_game; }
