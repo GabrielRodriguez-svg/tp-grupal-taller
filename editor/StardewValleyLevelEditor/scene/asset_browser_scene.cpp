@@ -2,6 +2,7 @@
 
 #include <QColor>
 #include <QGraphicsPixmapItem>
+#include <QImage>
 #include <QPen>
 
 #include "core/grid.h"
@@ -14,6 +15,25 @@ constexpr qreal SELECTION_Z_VALUE = 10;  // Above the tilesets
 bool containsScenePoint(const QRectF& bounds, const QPointF& point) {
     return point.x() >= bounds.left() && point.x() < bounds.right() && point.y() >= bounds.top() &&
            point.y() < bounds.bottom();
+}
+
+// True if every pixel of the tile is fully transparent (nothing drawn on it)
+bool isTileEmpty(const QPixmap& image, QPoint tile) {
+    if (!image.hasAlphaChannel()) {
+        return false;
+    }
+    // QPixmap is made for drawing and can't be read pixel by pixel, so we use QImage.
+    // copy() only the selected tile from the tileset (a new 16x16 pixmap), so just those pixels are
+    // converted
+    const QImage pixels = image.copy(Grid::tileAreaToPixels(tile.x(), tile.y(), 1, 1)).toImage();
+    for (int y = 0; y < pixels.height(); ++y) {
+        for (int x = 0; x < pixels.width(); ++x) {
+            if (qAlpha(pixels.pixel(x, y)) != 0) {
+                return false;
+            }
+        }
+    }
+    return true;
 }
 }  // namespace
 
@@ -105,7 +125,9 @@ void AssetBrowserScene::mousePressEvent(QGraphicsSceneMouseEvent* event) {
             }
 
             const QPoint tile = Grid::sceneToTile(clickPos - tileset.bounds.topLeft());
-            selectTile(i, tile.x(), tile.y());
+            if (!isTileEmpty(tileset.data.image, tile)) {
+                selectTile(i, tile.x(), tile.y());
+            }
             event->accept();
             return;
         }
