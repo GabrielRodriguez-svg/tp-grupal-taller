@@ -1,6 +1,7 @@
 #ifndef ZONE_TYPE_H
 #define ZONE_TYPE_H
 
+#include <QString>
 #include <algorithm>
 #include <array>
 #include <optional>
@@ -43,6 +44,11 @@ constexpr const ZoneInfo& zoneInfo(ZoneType type) {
     const auto it = std::find_if(ALL_ZONES.begin(), ALL_ZONES.end(),
                                  [type](const ZoneInfo& info) { return info.type == type; });
     return *it;
+}
+
+// Name of a subzone shown to the user
+inline QString subZoneDisplayName(ZoneType type, int subZoneId) {
+    return QString("%1 - Subzona %2").arg(zoneInfo(type).displayName).arg(subZoneId);
 }
 
 #endif  // ZONE_TYPE_H

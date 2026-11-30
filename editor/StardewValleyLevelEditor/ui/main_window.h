@@ -81,6 +81,7 @@ private:
     void selectSubZone(int zoneIndex, int subZoneId);
     // Connects a new scene to the trigger manager and keeps it by id
     void attachScene(int zoneIndex, int subZoneId, MapScene* scene);
+    int zoneIndexOf(ZoneType type) const;  // Index in m_zones (and in the zone bar)
     Zone& documentZone(int zoneIndex);
     const Zone& documentZone(int zoneIndex) const;
     MapScene* sceneFor(int zoneIndex,
@@ -95,10 +96,8 @@ private:
     bool ensureTriggerPlacementInactive();  // Checks if a trigger is being placed. Usually called
                                             // when a incompatible action is prompted
     void startTriggerPlacement(int targetZoneIndex, int targetSubZoneId);
-    QString subZoneLabel(int zoneIndex, int subZoneId) const;  // To show inside each trigger box
-    // Gives every trigger of the document to the trigger manager, which creates its markers (image
-    // of trigger). Used after loading a map
-    void registerDocumentTriggers();
+    // "Farm - Subzona 1", for the subzone drawer and the current subzone title
+    QString subZoneLabel(int zoneIndex, int subZoneId) const;
     void updateWindowTitle();
 
     Ui::MainWindow* ui;

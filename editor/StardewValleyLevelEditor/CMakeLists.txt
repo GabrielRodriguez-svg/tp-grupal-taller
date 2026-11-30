@@ -40,7 +40,6 @@ set(EDITOR_IO_SOURCES
 set(EDITOR_SCENE_SOURCES
     scene/map_scene.h scene/map_scene.cpp
     scene/asset_browser_scene.h scene/asset_browser_scene.cpp
-    scene/trigger_marker_item.h scene/trigger_marker_item.cpp
 )
 
 set(EDITOR_TOOLS_SOURCES

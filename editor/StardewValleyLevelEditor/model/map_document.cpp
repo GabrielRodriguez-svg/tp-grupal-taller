@@ -42,23 +42,25 @@ bool MapDocument::addTrigger(const Trigger& trigger) {
     return true;
 }
 
-bool MapDocument::removeTriggerAt(const MapLocation& location) {
+std::optional<Trigger> MapDocument::removeTriggerAt(const MapLocation& location) {
     // The one that starts there has priority (there can only be one), else the last one arriving
     auto starts =
             std::find_if(m_triggers.begin(), m_triggers.end(),
                          [&location](const Trigger& trigger) { return trigger.from == location; });
     if (starts != m_triggers.end()) {
+        const Trigger removed = *starts;
         m_triggers.erase(starts);
-        return true;
+        return removed;
     }
     auto arrives =
             std::find_if(m_triggers.rbegin(), m_triggers.rend(),
                          [&location](const Trigger& trigger) { return trigger.to == location; });
     if (arrives != m_triggers.rend()) {
+        const Trigger removed = *arrives;
         m_triggers.erase(std::next(arrives).base());
-        return true;
+        return removed;
     }
-    return false;
+    return std::nullopt;
 }
 
 bool MapDocument::isValidTarget(const MapLocation& location) const {

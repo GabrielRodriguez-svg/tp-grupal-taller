@@ -1,84 +1,75 @@
 #ifndef TRIGGER_MANAGER_H
 #define TRIGGER_MANAGER_H
 
+#include <QHash>
 #include <QObject>
 #include <QPoint>
 #include <QString>
 #include <QVector>
+#include <functional>
+#include <optional>
 
 #include "core/zone_type.h"
+#include "model/map_location.h"
 
 class MapDocument;
 class MapScene;
 class QColor;
-class TriggerMarkerItem;
+class QGraphicsRectItem;
 
-struct TriggerEndpoint {
-    MapScene* scene = nullptr;
-    int zoneIndex = -1;
-    ZoneType zoneType = ZoneType::Farm;
-    int subZoneId = -1;
-    QString label;
-};
-
-// Places and erases the triggers of the map (they are kept in MapDocument, each in its source
-// subzone) and shows their markers
+// Places and erases the triggers of the map (they are kept in MapDocument) and draws their
+// markers from it
 // Placing one takes two clicks in the trigger layer: the source tile and then the destination tile
 class TriggerManager: public QObject {
     Q_OBJECT
 
 public:
-    explicit TriggerManager(MapDocument& document, QObject* parent = nullptr);
+    // Finds the scene that draws a subzone (nullptr if there is none)
+    using SceneLookup = std::function<MapScene*(ZoneType zone, int subZoneId)>;
 
+    TriggerManager(MapDocument& document, SceneLookup sceneFor, QObject* parent = nullptr);
+
+    // Listens to the clicks and layer changes of a scene. Called once for every new scene
     void registerScene(MapScene* scene);
-    void unregisterScene(MapScene* scene);
     bool isPlacementActive() const;
-    void startPlacement(const TriggerEndpoint& source, const TriggerEndpoint& target);
-    void addLoadedConnection(const TriggerEndpoint& source, const TriggerEndpoint& target,
-                             QPoint sourceTile, QPoint destinationTile);
+    void startPlacement(ZoneType sourceZone, int sourceSubZoneId, ZoneType targetZone,
+                        int targetSubZoneId);
+    // Redraws the markers of every subzone from the document (for example after loading a map)
+    void rebuildAllMarkers();
 
 public slots:
     void cancelPlacement();
-    void removeTriggerPair(int triggerId);
 
 signals:
     void layerChangeRequested(int layer);
-    void subZoneChangeRequested(int zoneIndex, int subZoneId);
+    void subZoneChangeRequested(ZoneType zone, int subZoneId);
     void errorOccurred(const QString& message);
 
 private:
     enum class PlacementStage { None, Source, Destination };
 
-    struct TriggerConnection {
-        int id;
-        TriggerEndpoint source;
-        TriggerEndpoint target;
-        QPoint sourceTile;
-        QPoint destinationTile;
-        // Owned by the source scene (MapScene)
-        TriggerMarkerItem* sourceMarker = nullptr;
-        // Owned by the target scene (MapScene). nullptr if the target zone is not in the map
-        TriggerMarkerItem* destinationMarker = nullptr;
-    };
-
     MapDocument& m_document;
+    SceneLookup m_sceneFor;
+
     PlacementStage m_placementStage;
-    int m_nextTriggerId;
-    QVector<MapScene*> m_scenes;
-    QVector<TriggerConnection> m_connections;
-    TriggerEndpoint m_source;
-    TriggerEndpoint m_target;
-    QPoint m_sourceTile;
-    // Source already chosen and it's waiting for a destination
-    TriggerMarkerItem* m_waitingSourceMarker;
+    MapLocation m_source;  // Its tile is set by the first click
+    MapLocation m_target;  // Its tile is set by the second click
+    // Source already chosen and it's waiting for a destination (owned by the source scene)
+    QGraphicsRectItem* m_waitingSourceMarker;
+
+    // Markers drawn in each scene (owned by the scene)
+    QHash<MapScene*, QVector<QGraphicsRectItem*>> m_markers;
 
     void handleTileClicked(MapScene* scene, QPoint tile, Qt::MouseButton button);
-    void removeTriggerAt(MapScene* scene, QPoint tile);
     void finishPlacement(QPoint destinationTile);
+    void removeTriggerAt(MapScene* scene, QPoint tile);
     void clearPlacementState();
-    bool isSourceTile(const TriggerEndpoint& endpoint, QPoint tile) const;
+    // Location of `tile` in the subzone the scene draws (nullopt if the scene is not found)
+    std::optional<MapLocation> locationOf(MapScene* scene, QPoint tile) const;
+
+    void rebuildMarkers(ZoneType zone, int subZoneId);
     void setMarkersVisible(MapScene* scene, bool visible);
-    static TriggerMarkerItem* createMarker(MapScene* scene, QPoint tile, const QColor& color,
+    static QGraphicsRectItem* createMarker(MapScene* scene, QPoint tile, const QColor& color,
                                            const QString& label);
 };
 

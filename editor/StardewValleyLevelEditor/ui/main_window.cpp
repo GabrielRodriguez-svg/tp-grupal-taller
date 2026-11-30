@@ -18,7 +18,6 @@
 #include <vector>
 
 #include "core/editor_config.h"
-#include "model/trigger.h"
 #include "scene/asset_browser_scene.h"
 #include "scene/map_scene.h"
 #include "tools/brush_state.h"
@@ -52,7 +51,10 @@ MainWindow::MainWindow(const QString& mapName, bool createDefaultSubZones, QWidg
     ui->setupUi(this);
     m_document.setName(mapName.trimmed().isEmpty() ? QString("Nuevo mapa") : mapName.trimmed());
 
-    m_triggerManager = new TriggerManager(m_document, this);
+    m_triggerManager = new TriggerManager(
+            m_document,
+            [this](ZoneType zone, int subZoneId) { return sceneFor(zoneIndexOf(zone), subZoneId); },
+            this);
     m_brushState = new BrushState(this);
 
     configureSubZoneDrawer();
@@ -190,7 +192,7 @@ void MainWindow::connectUiSignals() {
     connect(m_triggerManager, &TriggerManager::layerChangeRequested, ui->layerComboBox,
             &QComboBox::setCurrentIndex);
     connect(m_triggerManager, &TriggerManager::subZoneChangeRequested, this,
-            &MainWindow::selectSubZone);
+            [this](ZoneType zone, int subZoneId) { selectSubZone(zoneIndexOf(zone), subZoneId); });
     connect(m_triggerManager, &TriggerManager::errorOccurred, this,
             [this](const QString& message) { QMessageBox::warning(this, "Trigger", message); });
     setTilesetZoom(ui->tilesetZoomSlider->value());
@@ -351,7 +353,7 @@ bool MainWindow::loadMapFromFile(const QString& mapFilePath, QString& errorMessa
         }
     }
 
-    registerDocumentTriggers();
+    m_triggerManager->rebuildAllMarkers();
 
     m_lastMapSaveDirectory = loadedData.mapDirectory;
     updateWindowTitle();
@@ -369,33 +371,6 @@ bool MainWindow::loadMapFromFile(const QString& mapFilePath, QString& errorMessa
     }
 
     return true;
-}
-
-void MainWindow::registerDocumentTriggers() {
-    auto endpointFor = [this](int zoneIndex, int subZoneId) {
-        return TriggerEndpoint{sceneFor(zoneIndex, subZoneId), zoneIndex,
-                               m_zones.at(zoneIndex).type, subZoneId,
-                               subZoneLabel(zoneIndex, subZoneId)};
-    };
-    auto zoneIndexOf = [this](ZoneType type) {
-        for (int zoneIndex = 0; zoneIndex < m_zones.size(); ++zoneIndex) {
-            if (m_zones.at(zoneIndex).type == type) {
-                return zoneIndex;
-            }
-        }
-        return -1;
-    };
-
-    for (const Trigger& trigger: m_document.triggers()) {
-        const int sourceZoneIndex = zoneIndexOf(trigger.from.zone);
-        const int targetZoneIndex = zoneIndexOf(trigger.to.zone);
-        if (sourceZoneIndex < 0 || targetZoneIndex < 0) {
-            continue;
-        }
-        m_triggerManager->addLoadedConnection(endpointFor(sourceZoneIndex, trigger.from.subZoneId),
-                                              endpointFor(targetZoneIndex, trigger.to.subZoneId),
-                                              trigger.from.tile, trigger.to.tile);
-    }
 }
 
 void MainWindow::initializeZone(ZoneType type, bool createDefaultSubZone) {
@@ -469,6 +444,15 @@ void MainWindow::attachScene(int zoneIndex, int subZoneId, MapScene* scene) {
     });
     m_triggerManager->registerScene(scene);
     m_zones[zoneIndex].scenes.insert(subZoneId, scene);
+}
+
+int MainWindow::zoneIndexOf(ZoneType type) const {
+    for (int zoneIndex = 0; zoneIndex < m_zones.size(); ++zoneIndex) {
+        if (m_zones.at(zoneIndex).type == type) {
+            return zoneIndex;
+        }
+    }
+    return -1;
 }
 
 Zone& MainWindow::documentZone(int zoneIndex) {
@@ -652,29 +636,20 @@ bool MainWindow::ensureTriggerPlacementInactive() {
 }
 
 QString MainWindow::subZoneLabel(int zoneIndex, int subZoneId) const {
-    return QString("%1 - Subzona %2")
-            .arg(zoneInfo(m_zones.at(zoneIndex).type).displayName)
-            .arg(subZoneId);
+    return subZoneDisplayName(m_zones.at(zoneIndex).type, subZoneId);
 }
 
 void MainWindow::startTriggerPlacement(int targetZoneIndex, int targetSubZoneId) {
-    if (m_activeZoneIndex == targetZoneIndex && m_activeSubZoneId == targetSubZoneId) {
-        return;
-    }
-
-    MapScene* sourceScene = sceneFor(m_activeZoneIndex, m_activeSubZoneId);
-    MapScene* targetScene = sceneFor(targetZoneIndex, targetSubZoneId);
-    if (!sourceScene || !targetScene) {
+    // A trigger leads to another subzone, and it needs an active subzone to start from (the
+    // trigger manager checks that both subzones exist)
+    if (m_activeZoneIndex < 0 ||
+        (m_activeZoneIndex == targetZoneIndex && m_activeSubZoneId == targetSubZoneId)) {
         return;
     }
 
     hideSubZoneDrawer();
-    TriggerEndpoint source{sourceScene, m_activeZoneIndex, m_zones.at(m_activeZoneIndex).type,
-                           m_activeSubZoneId, subZoneLabel(m_activeZoneIndex, m_activeSubZoneId)};
-    TriggerEndpoint target{targetScene, targetZoneIndex, m_zones.at(targetZoneIndex).type,
-                           targetSubZoneId, subZoneLabel(targetZoneIndex, targetSubZoneId)};
-
-    m_triggerManager->startPlacement(source, target);
+    m_triggerManager->startPlacement(m_zones.at(m_activeZoneIndex).type, m_activeSubZoneId,
+                                     m_zones.at(targetZoneIndex).type, targetSubZoneId);
 }
 
 void MainWindow::showSubZoneDrawer(int zoneIndex) {

@@ -3,6 +3,7 @@
 
 #include <QString>
 #include <QVector>
+#include <optional>
 #include <vector>
 
 #include "core/zone_type.h"
@@ -30,8 +31,8 @@ public:
     // trigger and `to` is a valid target (Returns false otherwise)
     bool addTrigger(const Trigger& trigger);
     // Removes the trigger that starts at `location`, or else one that arrives there
-    // Returns false if no trigger starts nor ends there
-    bool removeTriggerAt(const MapLocation& location);
+    // Returns the removed trigger (nullopt if no trigger starts nor ends there)
+    std::optional<Trigger> removeTriggerAt(const MapLocation& location);
 
     // `location` is a valid place for a trigger to lead to:
     // - If its zone is part of the map: that subzone exists and the tile is inside it
