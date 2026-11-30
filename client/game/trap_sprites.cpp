@@ -29,7 +29,6 @@ TrapSprites::Sheet& TrapSprites::sheet_for(uint8_t sub_type, Direction direction
         case Direction::UP:
         case Direction::DOWN:
         case Direction::NONE:
-        case Direction::COUNT:
             break;
     }
     return flame_down;

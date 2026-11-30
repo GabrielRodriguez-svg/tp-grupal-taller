@@ -276,8 +276,6 @@ void Game::update() {
             break;
         case Direction::NONE:
             break;
-        case Direction::COUNT:
-            break;
     }
     camera.center_on(state.player_x(), state.player_y(), zone->pixel_width(), zone->pixel_height());
 }

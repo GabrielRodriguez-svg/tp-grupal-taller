@@ -21,7 +21,6 @@ double ProjectileSprites::angle_for(Direction direction) {
             return ANGLE_LEFT;
         case Direction::UP:
         case Direction::NONE:
-        case Direction::COUNT:
             break;
     }
     return ANGLE_UP;

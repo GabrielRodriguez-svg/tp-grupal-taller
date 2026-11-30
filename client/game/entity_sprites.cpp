@@ -47,7 +47,6 @@ int EntitySprites::row_for(const SheetLayout& layout, Direction direction) {
             return layout.row_right;
         case Direction::DOWN:
         case Direction::NONE:
-        case Direction::COUNT:
             break;
     }
     return layout.row_down;
