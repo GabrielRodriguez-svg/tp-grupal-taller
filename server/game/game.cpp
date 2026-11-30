@@ -1,10 +1,12 @@
 #include "game.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <functional>
 #include <map>
 #include <memory>
+#include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
@@ -26,6 +28,7 @@
 #include "server/game/configuration.h"
 #include "server/game/entity/collision_checker.h"
 #include "server/game/entity/player/player.h"
+#include "server/game/entity/rectangle.h"
 #include "server/game/inventory/inventory.h"
 #include "server/game/inventory/item/tool/pickaxe.h"
 #include "server/game/inventory/item/tool/shovel.h"
@@ -69,6 +72,55 @@ Inventory Game::make_default_inventory() {
 }
 
 ZoneLocation Game::default_location() { return ZoneLocation{.zone = ZoneType::FARM, .subzone = 0}; }
+
+Position Game::random_player_spawn_position() {
+    const auto& dimensions = world.get_zone_dimensions(ZoneType::FARM);
+    const auto max_x = static_cast<float>(dimensions.get_width()) - PLAYER_WIDTH;
+    const auto max_y = static_cast<float>(dimensions.get_height()) - PLAYER_HEIGHT;
+    if (max_x < 0 || max_y < 0) {
+        throw std::runtime_error("la granja no tiene espacio para ubicar al jugador");
+    }
+
+    for (int attempt = 0; attempt < MAX_RANDOM_SPAWN_ATTEMPTS; ++attempt) {
+        const Position candidate(static_cast<float>(generator.get_random_real(0, max_x)),
+                                 static_cast<float>(generator.get_random_real(0, max_y)));
+        const auto hitbox = Rectangle{.width = PLAYER_WIDTH,
+                                      .height = PLAYER_HEIGHT,
+                                      .x = candidate.get_x(),
+                                      .y = candidate.get_y()};
+        const auto first_tile_x = static_cast<uint16_t>(std::floor(hitbox.x));
+        const auto last_tile_x = static_cast<uint16_t>(std::ceil(hitbox.x + hitbox.width) - 1);
+        const auto first_tile_y = static_cast<uint16_t>(std::floor(hitbox.y));
+        const auto last_tile_y = static_cast<uint16_t>(std::ceil(hitbox.y + hitbox.height) - 1);
+
+        bool blocked = world.has_trigger(ZoneType::FARM, 0, first_tile_x, first_tile_y);
+        for (auto y = first_tile_y; !blocked && y <= last_tile_y; ++y) {
+            for (auto x = first_tile_x; x <= last_tile_x; ++x) {
+                if (world.is_tile_blocking(ZoneType::FARM, 0, x, y)) {
+                    blocked = true;
+                    break;
+                }
+            }
+        }
+        if (blocked || !world.get_obstacle_hitboxes(ZoneType::FARM, 0, hitbox).empty()) {
+            continue;
+        }
+
+        const auto overlaps_player =
+                std::any_of(all_entities.begin(), all_entities.end(), [&hitbox](const auto& entry) {
+                    const auto* other = entry.second;
+                    return other->get_kind() == EntityKind::PLAYER &&
+                           other->get_location() ==
+                                   ZoneLocation{.zone = ZoneType::FARM, .subzone = 0} &&
+                           hitbox.intersects(other->local_hitbox());
+                });
+        if (!overlaps_player) {
+            return candidate;
+        }
+    }
+
+    throw std::runtime_error("no se encontro una posicion libre para el jugador en la granja");
+}
 
 uint32_t Game::get_random_wallet_amount() { return generator.get_random_int(0, 100); }
 
