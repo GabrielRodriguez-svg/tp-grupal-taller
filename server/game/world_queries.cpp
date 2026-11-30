@@ -8,6 +8,7 @@
 #include "common/map/layer_info.h"
 #include "common/map/layer_type.h"
 #include "common/map/tile_info.h"
+#include "common/map/tile_type.h"
 #include "common/map/zone_type.h"
 #include "common/protocol/game/game_operations.h"
 #include "map/tile_position.h"
@@ -120,6 +121,10 @@ bool World::is_walkable(const ZoneType& zone, const SubzoneID& subzone,
     const auto& prop_gr = properties.get_tile_property(tile_gr.get_type());
     const auto& prop_str = properties.get_tile_property(tile_str.get_type());
     const auto& prop_obj = properties.get_tile_property(tile_obj.get_type());
+
+    if (tile_gr.get_type() == TileType::GRASS && tile_str.get_type() == TileType::BRIDGE) {
+        return true;
+    }
 
     if (prop_gr.is_solid || prop_str.is_solid || prop_obj.is_solid) {
         return false;
