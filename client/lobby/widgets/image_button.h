@@ -6,6 +6,8 @@
 #include <QString>
 
 class ImageButton: public QAbstractButton {
+    Q_OBJECT
+
 private:
     QPixmap normal;
     QPixmap hover;

@@ -109,7 +109,7 @@ void Lobby::reconnect() {
                      [this]() { frame.reset_to(main_menu_page); });
 }
 
-void Lobby::enter_game(LobbyStatus status, GameID game_id, const Appearance& appearance) {
+void Lobby::enter_game(LobbyStatus status, const Appearance& appearance) {
     if (status != LobbyStatus::SUCCESS) {
         QMessageBox::warning(&frame, "No se pudo entrar a la partida",
                              LobbyStatusText::describe(status));
@@ -188,7 +188,7 @@ void Lobby::on_load_game_selected(GameID game_id) {
                          if (stale) {
                              saved_games.remove(game_id);
                          }
-                         enter_game(*status, game_id, appearance);
+                         enter_game(*status, appearance);
                          if (stale) {
                              on_load_game_requested();
                          }
@@ -243,7 +243,7 @@ void Lobby::on_character_confirmed(const QString& name, const Appearance& appear
                 if (result->status == LobbyStatus::SUCCESS) {
                     saved_games.add({result->game_id, name.toStdString(), appearance});
                 }
-                enter_game(result->status, result->game_id, appearance);
+                enter_game(result->status, appearance);
             });
 }
 

@@ -55,7 +55,7 @@ private:
     SavedGames saved_games;
 
     void reconnect();
-    void enter_game(LobbyStatus status, GameID game_id, const Appearance& appearance);
+    void enter_game(LobbyStatus status, const Appearance& appearance);
     void on_connect_requested(const QString& host, const QString& port);
     void on_new_game_requested();
     void on_new_game_confirmed(const QString& game_name, MapID map_id);
