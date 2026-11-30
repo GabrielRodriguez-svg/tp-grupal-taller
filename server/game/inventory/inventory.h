@@ -11,6 +11,9 @@
 
 #include "../context.h"
 #include "./item/item.h"
+#include "common/protocol/inventory/item_type.h"
+#include "common/protocol/inventory/quality.h"
+#include "server/game/action_result_game.h"
 
 #include "inventory_status.h"
 
@@ -32,8 +35,6 @@ private:
     std::vector<Slot> slots;
 
     uint32_t empty_slots() const;
-
-    bool is_full() const;
 
     // retorna un indice donde dado el item recibido por parámetro, busca en todos los slots
     // si ya existe y si tiene espacio en su stack; retorna dado indice donde se ubique tal slot
@@ -75,12 +76,23 @@ public:
     // si no hay ningun item en el slot del índice o el item no puede usarse en el contexto pedido
     // retorna false. Si se pudo usar retorna true y se resta 1 al amount del item si el mismo
     // no es una herramienta
-    bool use_item(const uint8_t inventory_idx, Context& context);
+    ActionResultGame use_item(const uint8_t inventory_idx, Context& context);
+
+    std::pair<std::unique_ptr<Item>, uint16_t> take_out_item(const uint8_t slot_idx,
+                                                             const uint16_t amount);
 
     // Reduce la cantidad del item; si es tool siempre va a ser 1, pero nunca se borran
     // si es cualquier otro objeto apilable le reduce la cantidad. Si era 1 anteriormente
     // también se lo elimina del inventario
     InventoryResponse reduce_amount_of_item(uint8_t inventory_idx, const uint32_t amount_to_reduce);
+
+    bool is_full() const;
+
+    // son consultas de solo 1 item.
+    bool can_put_in(const std::unique_ptr<Item>& item) const;
+    bool can_put_in(const ItemInfo& info) const;
+
+    InventoryResponse swap_slots(const uint8_t slot_a, const uint8_t slot_b);
 
     // lista los ítems en formato item, cantidad (correspondiente al stack que guarda ese item)
     std::vector<SlotInfo> list_items() const;

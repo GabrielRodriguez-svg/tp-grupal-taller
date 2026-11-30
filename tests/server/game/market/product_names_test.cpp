@@ -1,14 +1,16 @@
-#include <gtest/gtest.h>
+#include "../../../../server/game/market/product_names.h"
+
 #include <string>
 #include <utility>
 #include <vector>
 
+#include <gtest/gtest.h>
+
 #include "../../../../common/protocol/inventory/crop_type.h"
+#include "../../../../common/protocol/inventory/decoration_type.h"
 #include "../../../../common/protocol/inventory/ore_type.h"
 #include "../../../../common/protocol/inventory/product_type.h"
 #include "../../../../common/protocol/inventory/seed_type.h"
-#include "../../../../common/protocol/inventory/decoration_type.h"
-#include "../../../../server/game/market/product_names.h"
 
 
 TEST(ProductToBuy, PumpkinIsTheSeed) {
@@ -47,9 +49,7 @@ TEST(ProductToBuy, AnUnknownNameIsNotAProduct) {
     EXPECT_FALSE(product_to_buy("espada_mágica").has_value());
 }
 
-TEST(ProductToBuy, OresCannotBeBought) {
-    EXPECT_FALSE(product_to_buy("gold").has_value());
-}
+TEST(ProductToBuy, OresCannotBeBought) { EXPECT_FALSE(product_to_buy("gold").has_value()); }
 
 TEST(ProductToBuy, EveryDecorationHasItsName) {
     const std::vector<std::pair<std::string, ItemDecorationType>> decorations = {

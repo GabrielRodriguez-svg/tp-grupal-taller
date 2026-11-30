@@ -12,6 +12,15 @@
 
 #include "../../../common/constants.h"
 #include "../../../common/loader/loader_constants.h"
+#include "common/entity/animal_type.h"
+#include "common/entity/enemy_type.h"
+#include "common/loader/price_config.h"
+#include "common/printer.h"
+#include "common/protocol/inventory/crop_type.h"
+#include "common/protocol/inventory/decoration_type.h"
+#include "common/protocol/inventory/ore_type.h"
+#include "common/protocol/inventory/product_type.h"
+#include "common/protocol/inventory/seed_type.h"
 
 namespace {
 

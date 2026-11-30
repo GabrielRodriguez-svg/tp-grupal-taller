@@ -3,6 +3,7 @@
 #include "../../../common/constants.h"
 #include "../../../server/game/plant/crop_data.h"
 #include "../../../server/game/plant/plant.h"
+#include "common/protocol/inventory/crop_type.h"
 
 namespace {
 

@@ -2,6 +2,7 @@
 #define __SEED_H__
 
 #include <cstdint>
+#include <memory>
 
 #include "../../../../../common/protocol/inventory/item_type.h"
 #include "../../../../../common/protocol/inventory/seed_type.h"
@@ -24,10 +25,9 @@ public:
 
     Quality get_quality() const override;
 
-    bool use(Context& context) override;
+    ActionResultGame use(Context& context) override;
 
     std::unique_ptr<Item> clone() const override;
-
 };
 
 #endif  // __SEED_H__

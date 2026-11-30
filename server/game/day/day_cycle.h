@@ -32,7 +32,6 @@ public:
 
     int tracked_count() const;
     int ok_count() const;
-    
 };
 
 #endif  // __DAY_CYCLE_H__

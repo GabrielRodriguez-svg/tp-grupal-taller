@@ -34,7 +34,6 @@ public:
                            Wallet& wallet, Inventory& inventory) const;
 
     std::string catalog(NpcType merchant) const;
-
 };
 
 #endif

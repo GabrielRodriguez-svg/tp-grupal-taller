@@ -1,11 +1,14 @@
 #include "market.h"
 
+#include <algorithm>
 #include <memory>
+#include <utility>
+#include <vector>
 
-#include "merchant_rules.h"
 #include "../inventory/item/seed/seed.h"
 
 #include "market_prices.h"
+#include "merchant_rules.h"
 #include "product_names.h"
 
 namespace {
@@ -31,7 +34,7 @@ void add_to_list(std::string& list, const std::string& name, uint16_t price) {
     list += name + " " + std::to_string(price);
 }
 
-}
+}  // namespace
 
 
 Market::Market(PricesConfig prices, QualityConfig qualities):
@@ -59,12 +62,12 @@ TransactionResult Market::buy(NpcType merchant, const std::string& product, uint
     if (wallet.get_amount() < total) {
         return TransactionResult::NOT_ENOUGH_MONEY;
     }
-    
+
     auto item = std::make_unique<Seed>(static_cast<SeedType>(entry->subtype));
     if (inventory.add_item(std::move(item), amount) != InventoryResponse::OK) {
         return TransactionResult::INVENTORY_FULL;
     }
-    
+
     wallet.deduct_amount(static_cast<uint32_t>(total));
 
     return TransactionResult::OK;
@@ -147,7 +150,7 @@ std::string Market::catalog(NpcType merchant) const {
 
     auto who = merchant_display_name(merchant);
     std::string text;
-    
+
     if (!sells.empty()) {
         text += who + " vende: " + sells + ".";
     }
@@ -155,9 +158,9 @@ std::string Market::catalog(NpcType merchant) const {
     if (!buys.empty()) {
         text += (text.empty() ? "" : " ") + who + " compra: " + buys + ".";
     }
-    
+
     if (text.empty()) {
         return who + " no tiene nada para ofrecerte.";
     }
-    return text;;
+    return text;
 }

@@ -1,7 +1,14 @@
 #include "plant.h"
 
+#include <algorithm>
 #include <memory>
 #include <optional>
+
+#include "common/constants.h"
+#include "common/protocol/inventory/crop_type.h"
+#include "common/protocol/inventory/seed_type.h"
+#include "server/game/inventory/item/crop/crop.h"
+#include "server/game/plant/quality_rules.h"
 
 #include "crop_data.h"
 
@@ -68,6 +75,13 @@ bool Plant::needs_water(int now) const {
     int open_windows = calculate_open_windows(day_minutes_elapsed);
 
     return times_watered_today < open_windows;
+}
+
+bool Plant::is_watered(int now) const {
+    if (ready_to_harvest()) {
+        return false;  // lista para cosechar: el riego ya no importa
+    }
+    return times_watered_today > 0 && !needs_water(now);
 }
 
 bool Plant::water(int now) {

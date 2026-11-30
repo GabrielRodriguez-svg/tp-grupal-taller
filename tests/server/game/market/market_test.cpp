@@ -1,8 +1,8 @@
+#include "../../../../server/game/market/market.h"
+
 #include <gtest/gtest.h>
 
-#include "../../../../server/game/market/market.h"
 #include "../../../../server/game/inventory/item/crop/crop.h"
-
 
 #include "market_test_helpers.h"
 
@@ -17,7 +17,7 @@ TEST(MarketBuy, BuyingSeedsChargesTheWalletAndFillsTheInventory) {
     EXPECT_EQ(wallet.get_amount(), 60u);
 
     auto items = inventory.list_items();
-    
+
     EXPECT_EQ(items[0].info.item_type, static_cast<uint8_t>(ItemType::SEED));
     EXPECT_EQ(items[0].info.subtype, static_cast<uint8_t>(SeedType::PUMPKIN));
     EXPECT_EQ(items[0].amount, 2);
@@ -170,7 +170,8 @@ TEST(MarketSell, AMerchantThatDoesNotBuyTheProductRejectsIt) {
     Inventory inventory;
     inventory.add_item(std::make_unique<Crop>(CropType::PUMPKIN, Quality::Base), 3);
 
-    auto result = market.sell(NpcType::CLINT, "pumpkin", 2, wallet, inventory);  // Clint solo compra minerales
+    auto result = market.sell(NpcType::CLINT, "pumpkin", 2, wallet,
+                              inventory);  // Clint solo compra minerales
 
     EXPECT_EQ(result, TransactionResult::NOT_OFFERED);
     EXPECT_EQ(wallet.get_amount(), 0u);

@@ -1,0 +1,273 @@
+#include "../../../../server/game/entity/collision_checker.h"
+
+#include <cstddef>
+#include <cstdint>
+#include <map>
+#include <utility>
+#include <vector>
+
+#include <gtest/gtest.h>
+
+#include "../../../../common/constants.h"
+#include "../../../../common/entity/enemy_type.h"
+#include "../../../../common/entity/entity_kind.h"
+#include "../../../../common/map/layer_type.h"
+#include "../../../../common/map/tile_type.h"
+#include "../../../../common/map/zone_type.h"
+#include "../../../../server/game/entity/enemy/enemy.h"
+#include "../../../../server/game/entity/enemy/skeleton.h"
+#include "../../../../server/game/entity/entity.h"
+#include "../../../../server/game/entity/entity_id_generator.h"
+#include "../../../../server/game/entity/position.h"
+#include "../../../../server/game/entity/projectile/projectile.h"
+#include "../../../../server/game/game_clock.h"
+#include "../../../../server/game/map/game_map.h"
+#include "../../../../server/game/map/layer.h"
+#include "../../../../server/game/map/runtime/runtime_map.h"
+#include "../../../../server/game/map/runtime/runtime_subzone.h"
+#include "../../../../server/game/map/runtime/runtime_tile.h"
+#include "../../../../server/game/map/runtime/runtime_zone.h"
+#include "../../../../server/game/map/subzone.h"
+#include "../../../../server/game/map/tile_position.h"
+#include "../../../../server/game/map/zone.h"
+#include "../../../../server/game/random_generator.h"
+#include "../../../../server/game/world.h"
+#include "common/entity/entity_state.h"
+#include "common/loader/enemy_config.h"
+#include "common/protocol/game/direction.h"
+#include "common/protocol/inventory/ore_type.h"
+#include "server/game/entity/enemy/target_view.h"
+#include "server/game/entity/rectangle.h"
+#include "server/game/map/tile.h"
+#include "server/game/map/zone_location.h"
+
+namespace {
+
+constexpr uint16_t MAP_SIZE = 8;
+
+class CollisionTestEntity final: public Entity {
+public:
+    CollisionTestEntity(ZoneLocation location, EntityID id, Position position):
+            Entity(std::move(location), id, std::move(position), Direction::NONE,
+                   EntityState::IDLE) {}
+
+    Rectangle local_hitbox() const override {
+        return Rectangle{
+                .width = 0.5f, .height = 0.5f, .x = position.get_x(), .y = position.get_y()};
+    }
+
+    Rectangle hitbox_at(const Position& candidate) const override {
+        return Rectangle{
+                .width = 0.5f, .height = 0.5f, .x = candidate.get_x(), .y = candidate.get_y()};
+    }
+
+    EntityKind get_kind() const override { return EntityKind::NPC; }
+    uint8_t get_subtype() const override { return 0; }
+    uint8_t flags() const override { return 0; }
+};
+
+std::map<LayerType, Layer> make_layers(bool add_wall) {
+    std::vector<Tile> ground(MAP_SIZE * MAP_SIZE, Tile(TileType::FLOOR));
+    std::vector<Tile> structures(MAP_SIZE * MAP_SIZE, Tile(TileType::EMPTY));
+    std::vector<Tile> objects(MAP_SIZE * MAP_SIZE, Tile(TileType::EMPTY));
+    if (add_wall) {
+        structures[3 * MAP_SIZE + 3] = Tile(TileType::WALL);
+    }
+
+    std::map<LayerType, Layer> layers;
+    layers.emplace(LayerType::GROUND, Layer(LayerType::GROUND, std::move(ground)));
+    layers.emplace(LayerType::STRUCTURES, Layer(LayerType::STRUCTURES, std::move(structures)));
+    layers.emplace(LayerType::OBJECTS, Layer(LayerType::OBJECTS, std::move(objects)));
+    return layers;
+}
+
+GameMap make_static_map() {
+    std::map<ZoneType, Zone> zones;
+    for (const auto zone_type: {ZoneType::FARM, ZoneType::HOUSE, ZoneType::VILLAGE,
+                                ZoneType::DUNGEON, ZoneType::COMUNITY_CENTER}) {
+        std::map<SubzoneID, SubZone> subzones;
+        const bool add_wall = zone_type == ZoneType::DUNGEON;
+        subzones.emplace(0, SubZone(0, make_layers(add_wall), {}));
+        if (zone_type == ZoneType::DUNGEON) {
+            subzones.emplace(1, SubZone(1, make_layers(false), {}));
+        }
+        zones.emplace(zone_type, Zone(zone_type, std::move(subzones), MAP_SIZE, MAP_SIZE));
+    }
+    return GameMap(0, "collision-test", std::move(zones));
+}
+
+RuntimeMap make_runtime_map(CollisionTestEntity& obstacle) {
+    std::map<ZoneType, RuntimeZone> zones;
+    for (const auto zone_type: {ZoneType::FARM, ZoneType::HOUSE, ZoneType::VILLAGE,
+                                ZoneType::DUNGEON, ZoneType::COMUNITY_CENTER}) {
+        std::map<SubzoneID, RuntimeSubzone> subzones;
+        const auto subzone_ids = zone_type == ZoneType::DUNGEON ? std::vector<SubzoneID>{0, 1} :
+                                                                  std::vector<SubzoneID>{0};
+        for (const auto subzone_id: subzone_ids) {
+            std::map<TilePosition, RuntimeTile> tiles;
+            for (uint16_t y = 0; y < MAP_SIZE; ++y) {
+                for (uint16_t x = 0; x < MAP_SIZE; ++x) {
+                    tiles.emplace(TilePosition(x, y), RuntimeTile{});
+                }
+            }
+            if (zone_type == ZoneType::DUNGEON && subzone_id == 0) {
+                RuntimeTile ore_tile;
+                ore_tile.content = OreType::SILVER;
+                tiles.at(TilePosition(2, 2)) = std::move(ore_tile);
+            }
+            subzones.emplace(subzone_id, RuntimeSubzone(subzone_id, std::move(tiles)));
+        }
+        zones.emplace(zone_type, RuntimeZone(zone_type, std::move(subzones)));
+    }
+
+    RuntimeMap runtime_map(std::move(zones));
+    runtime_map.dungeon(0).add_entity(obstacle.get_id(), &obstacle);
+    return runtime_map;
+}
+
+class CollisionCheckerTest: public ::testing::Test {
+protected:
+    CollisionTestEntity obstacle{ZoneLocation{.zone = ZoneType::DUNGEON, .subzone = 0}, 100,
+                                 Position(4.0f, 4.0f)};
+    GameMap static_map{make_static_map()};
+    RuntimeMap runtime_map{make_runtime_map(obstacle)};
+    GameClock clock{1};
+    RandomGenerator random_generator;
+    EntityIDGenerator id_generator;
+    World world{static_map, std::move(runtime_map), clock, random_generator, id_generator};
+    CollisionChecker checker{world};
+};
+
+TEST_F(CollisionCheckerTest, RejectsPositionsOutsideTheMapAndAtNegativeCoordinates) {
+    CollisionTestEntity entity{ZoneLocation{.zone = ZoneType::DUNGEON, .subzone = 0}, 200,
+                               Position(1.0f, 1.0f)};
+
+    EXPECT_FALSE(checker.can_move_to(entity, Position(-0.1f, 1.0f)));
+    EXPECT_FALSE(checker.can_move_to(entity, Position(7.8f, 1.0f)));
+    EXPECT_TRUE(checker.can_move_to(entity, Position(1.0f, 1.0f)));
+}
+
+TEST_F(CollisionCheckerTest, RejectsSolidMapTilesAndDynamicTileContents) {
+    CollisionTestEntity entity{ZoneLocation{.zone = ZoneType::DUNGEON, .subzone = 0}, 200,
+                               Position(1.0f, 1.0f)};
+
+    EXPECT_FALSE(checker.can_move_to(entity, Position(3.0f, 3.0f)));
+    EXPECT_FALSE(checker.can_move_to(entity, Position(2.0f, 2.0f)));
+}
+
+TEST_F(CollisionCheckerTest, RejectsOverlappingEntityHitboxesButIgnoresTheMovingEntity) {
+    CollisionTestEntity entity{ZoneLocation{.zone = ZoneType::DUNGEON, .subzone = 0}, 200,
+                               Position(4.0f, 4.0f)};
+
+    EXPECT_TRUE(checker.can_move_to(obstacle, Position(4.0f, 4.0f)));
+    EXPECT_FALSE(checker.can_move_to(entity, Position(4.2f, 4.2f)));
+    EXPECT_TRUE(checker.can_move_to(entity, Position(5.0f, 4.0f)));
+}
+
+TEST_F(CollisionCheckerTest, FindsTheFurthestValidPositionBeforeASolidTile) {
+    CollisionTestEntity entity{ZoneLocation{.zone = ZoneType::DUNGEON, .subzone = 0}, 200,
+                               Position(1.0f, 3.0f)};
+
+    const auto closest = checker.get_closest_valid_position(entity, Position(5.0f, 3.0f));
+
+    EXPECT_NEAR(closest.get_x(), 2.5f, 0.01f);
+    EXPECT_FLOAT_EQ(closest.get_y(), 3.0f);
+    EXPECT_TRUE(checker.can_move_to(entity, closest));
+}
+
+TEST_F(CollisionCheckerTest, SpawnsOneEnemySetPerDungeonRoom) {
+    world.spawn_dungeon_enemies(1);
+
+    size_t skeletons = 0;
+    size_t orcs = 0;
+    size_t female_vampires = 0;
+    size_t male_vampires = 0;
+    size_t skulls = 0;
+    for (const auto& [_, entity]: world.get_entities()) {
+        const auto* enemy = dynamic_cast<const Enemy*>(entity.get());
+        if (enemy == nullptr) {
+            continue;
+        }
+        switch (enemy->get_enemy_type()) {
+            case EnemyType::SKELETON:
+                ++skeletons;
+                break;
+            case EnemyType::ORC:
+                ++orcs;
+                break;
+            case EnemyType::FEMALE_VAMPIRE:
+                ++female_vampires;
+                break;
+            case EnemyType::MALE_VAMPIRE:
+                ++male_vampires;
+                break;
+            case EnemyType::BLUE_SKULL:
+            case EnemyType::GREEN_SKULL:
+                ++skulls;
+                break;
+        }
+    }
+
+    EXPECT_EQ(skeletons, 1);
+    EXPECT_GE(orcs, ORC_GROUP_MIN);
+    EXPECT_LE(orcs, ORC_GROUP_MAX);
+    EXPECT_EQ(female_vampires, 1);
+    EXPECT_EQ(male_vampires, 1);
+    EXPECT_EQ(skulls, 1);
+
+    const auto entity_count = world.get_entities().size();
+    world.spawn_dungeon_enemies(1);
+    EXPECT_EQ(world.get_entities().size(), entity_count);
+}
+
+TEST_F(CollisionCheckerTest, EnemyMovementStopsAtSolidTiles) {
+    Skeleton enemy(
+            ZoneLocation{.zone = ZoneType::DUNGEON, .subzone = 0}, 200, Position(1.0f, 3.0f),
+            Direction::NONE, EntityState::IDLE,
+            EnemyConfig{.health = DEFAULT_SKELETON_HEALTH, .damage = DEFAULT_SKELETON_DAMAGE});
+    enemy.decide({TargetView{.entity = 201, .position = Position(5.0f, 3.0f)}});
+
+    for (int tick = 0; tick < 100; ++tick) {
+        enemy.update(checker);
+    }
+
+    EXPECT_GT(enemy.get_position().get_x(), 2.0f);
+    EXPECT_LE(enemy.get_position().get_x(), 2.21f);
+}
+
+TEST_F(CollisionCheckerTest, ProjectileTravelsInOneDirectionUntilItLeavesTheDungeon) {
+    Projectile flame(ZoneLocation{.zone = ZoneType::DUNGEON, .subzone = 0}, 200,
+                     Position(1.0f, 1.0f), Direction::RIGHT, EnemyType::BLUE_SKULL,
+                     FLAME_BASE_SPEED, DEFAULT_BLUE_SKULL_DAMAGE);
+
+    for (int tick = 0; tick < TICKS_PER_SECOND; ++tick) {
+        flame.update(checker);
+    }
+
+    EXPECT_GT(flame.get_position().get_x(), 1.0f + SKULL_ATTACK_RANGE);
+    EXPECT_FLOAT_EQ(flame.get_position().get_y(), 1.0f);
+    EXPECT_EQ(flame.get_direction(), Direction::RIGHT);
+    EXPECT_FALSE(flame.is_expired());
+
+    for (int tick = 0; tick < TICKS_PER_SECOND && !flame.is_expired(); ++tick) {
+        flame.update(checker);
+    }
+    EXPECT_TRUE(flame.is_expired());
+}
+
+TEST_F(CollisionCheckerTest, ProjectileExpiresWhenItCollidesWithAWall) {
+    Projectile flame(ZoneLocation{.zone = ZoneType::DUNGEON, .subzone = 0}, 200,
+                     Position(2.0f, 3.0f), Direction::RIGHT, EnemyType::BLUE_SKULL,
+                     FLAME_BASE_SPEED, DEFAULT_BLUE_SKULL_DAMAGE);
+
+    for (int tick = 0; tick < TICKS_PER_SECOND && !flame.is_expired(); ++tick) {
+        flame.update(checker);
+    }
+
+    EXPECT_TRUE(flame.is_expired());
+    EXPECT_LT(flame.get_position().get_x(), 3.0f);
+    EXPECT_FLOAT_EQ(flame.get_position().get_y(), 3.0f);
+    EXPECT_EQ(flame.get_direction(), Direction::RIGHT);
+}
+
+}  // namespace

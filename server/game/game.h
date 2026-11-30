@@ -11,6 +11,7 @@
 #include <mutex>
 #include <optional>
 #include <random>
+#include <set>
 #include <string>
 #include <thread>
 #include <utility>
@@ -19,10 +20,12 @@
 #include "../../common/constants.h"
 #include "../../common/protocol/game/game_operations.h"
 #include "../../common/protocol/game/server_to_client/server_msg.h"
+#include "../../common/protocol/inventory/seed_type.h"
 #include "../../common/queue.h"
 #include "../../common/thread.h"
 #include "../commands/command.h"
 #include "common/protocol/game/client_to_server/client_msg.h"
+#include "day/day_cycle.h"
 #include "entity/entity.h"
 #include "entity/entity_id_generator.h"
 #include "entity/player/appearance.h"
@@ -31,17 +34,17 @@
 #include "map/game_map.h"
 #include "map/runtime/runtime_map.h"
 #include "map/zone_location.h"
-#include "server/game/client_message_handler.h"
 #include "market/market.h"
+#include "server/game/client_message_handler.h"
+#include "server/game/community_center.h"
+#include "server/game/entity/collision_checker.h"
+#include "server/game/game_clock.h"
+#include "server/game/random_generator.h"
 
 #include "code_generator.h"
 #include "configuration.h"
-#include "day/day_cycle.h"
 #include "game_result.h"
 #include "world.h"
-
-constexpr uint8_t MAX_SIZE_GAME = 4;
-constexpr uint8_t MAX_ZONES = 4;
 
 using ClientQueue = std::shared_ptr<Queue<ServerMessage>>;
 
@@ -60,28 +63,44 @@ private:
     mutable std::mutex mutex;
 
     GameQueue receiver;
+    RandomGenerator& generator;
     CodeGenerator& code_generator;
     Configuration& configuration;
+    GameClock clock;
     Market market;
-    World world;
-    DayCycle day_cycle;
-    friend class ClientMessageHandler;
-
-
-    std::atomic<uint64_t> total_ticks{0};
-    std::atomic<int> minute_of_day{0};
-    std::atomic<int> day_counting{1};
-    bool day_ended = false;
-    std::mt19937 gen{std::random_device{}()};
-
-
     EntityIDGenerator id_generator;  // generador de ids por partida
+    World world;
+    CommunityCenter community_center;
+    DayCycle day_cycle;
+    bool day_end_notified = false;
+    friend class ClientMessageHandler;
+    CollisionChecker collision_checker;
+
+
     Players players;
     Entities all_entities;
 
-    std::string name;          // game name
+    struct PendingGift {
+        std::string sender;
+        std::string recipient;
+        uint8_t sender_slot;
+        uint16_t amount;
+        ItemInfo item;
+    };
+    struct PendingSeedReward {
+        SeedType type;
+        uint8_t amount;
+    };
+    std::map<uint16_t, PendingGift> pending_gifts;
+    std::map<EntityID, std::vector<PendingSeedReward>> pending_seed_rewards;
+    uint16_t next_gift_id = 1;
+    std::map<EntityID, SubzoneID> active_skull_encounters;
+    std::set<EntityID> damaged_during_skull_encounter;
+
+    std::string game_name;     // game name
     std::string creator_name;  // name of the player that created the game
     std::optional<std::string> code;
+    bool thread_started = false;
 
     Inventory make_default_inventory();
 
@@ -89,7 +108,21 @@ private:
 
     uint32_t get_random_wallet_amount();
 
+    PlayerInfo get_player_info(const std::string& name, const Player& player);
+
+    void send_to(const std::string& name, ServerMessage&& msg);
+
+    void process_switched_zone(const std::string& name, Player& player);
+
+    void process_map_subscribed(const std::string& name, Client& client);
+
     void broadcast(const ServerMessage& message, const std::function<bool(const Player&)>& filter);
+
+    void broadcast_center_state();
+
+    void complete_center_set(SetType set);
+
+    void retry_pending_seed_rewards();
 
     /* COMMANDS TO PROCESS  */
 
@@ -113,12 +146,12 @@ private:
     void send_chat(const std::string& player_name, const std::string& text, const KindMessage& kind,
                    const std::optional<std::string>& recipient = std::nullopt);
 
+    void give_gift(const std::string& name, const GiveGiftDTO& gift);
+
     void send_npc_command(const std::string& player_name, const std::string& text,
-                            const std::optional<std::string>& merchant_name);
+                          const std::optional<std::string>& merchant_name);
 
-    void give_gift();
-
-    void answer_gift();
+    void answer_gift(const std::string& name, const AnswerGiftDTO& answer);
 
     void day_ok(const std::string& name);
 
@@ -151,16 +184,24 @@ private:
     void check_day_end();
 
     void start_next_day();
-    
+
     void send_players_on_map(const Client& client);
 
     // manda a un cliente la información de todas la entidades de su zona, para que pueda
     // renderizarlas y saber sus posiciones
     void send_entities(const Client& client);
 
+    void send_self_stats(const std::string& player_name);
+
     void send_snapshots();
 
     /* GENERAL ACTIONS TO GAME */
+
+    void update_entities();
+
+    void update_players();
+
+    void notify_players();
 
     void process_commands();
 
@@ -168,13 +209,12 @@ private:
 
 public:
     Game(const std::string& name, const std::string& creator_name, const GameMap& game_map,
-         RuntimeMap&& run_map, CodeGenerator& code_generator, Configuration& configuration);
+         RuntimeMap&& run_map, CodeGenerator& code_generator, Configuration& configuration,
+         RandomGenerator& generator);
 
     const std::string& get_name() const;
 
     uint8_t get_max() const;
-
-    uint64_t get_ticks() const;
 
     std::string get_code() const;
 

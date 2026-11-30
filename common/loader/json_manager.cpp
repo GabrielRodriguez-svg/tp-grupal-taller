@@ -1,6 +1,7 @@
 #include "json_manager.h"
 
 #include <filesystem>
+#include <fstream>
 
 #include "file_error.h"
 #include "json_error.h"

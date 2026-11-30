@@ -1,4 +1,5 @@
 #include "market_prices.h"
+
 #include "price_calculator.h"
 
 std::optional<uint16_t> unit_buy_price(const CatalogEntry& entry, const PricesConfig& prices) {
@@ -14,7 +15,8 @@ std::optional<uint16_t> unit_buy_price(const CatalogEntry& entry, const PricesCo
 }
 
 std::optional<uint16_t> unit_sell_price(const CatalogEntry& entry, Quality quality,
-                                        const PricesConfig& prices, const QualityConfig& qualities) {
+                                        const PricesConfig& prices,
+                                        const QualityConfig& qualities) {
     switch (entry.type) {
         case ItemType::CROP: {
             auto base = prices.get_price_of_crop(static_cast<CropType>(entry.subtype)).price;

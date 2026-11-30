@@ -1,5 +1,12 @@
 #include "trigger_target.h"
 
+#include <cstdint>
+#include <utility>
+
+#include "common/constants.h"
+#include "common/map/zone_type.h"
+#include "server/game/map/tile_position.h"
+
 TriggerTarget::TriggerTarget(const ZoneType& zone, const SubzoneID& subzone,
                              TilePosition&& position):
         zone(zone), subzone(subzone), pos(std::move(position)) {}

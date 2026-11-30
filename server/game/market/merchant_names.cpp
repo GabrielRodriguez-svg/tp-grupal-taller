@@ -1,16 +1,24 @@
 #include "merchant_names.h"
 
+#include <algorithm>
+#include <cctype>
+
 std::optional<NpcType> merchant_from_name(const std::string& name) {
-    if (name == "pierre") {
+    std::string normalized_name = name;
+    std::transform(
+            normalized_name.begin(), normalized_name.end(), normalized_name.begin(),
+            [](unsigned char character) { return static_cast<char>(std::tolower(character)); });
+
+    if (normalized_name == "pierre") {
         return NpcType::PIERRE;
     }
-    if (name == "clint") {
+    if (normalized_name == "clint") {
         return NpcType::CLINT;
     }
-    if (name == "marnie") {
+    if (normalized_name == "marnie") {
         return NpcType::MARNIE;
     }
-    if (name == "robin") {
+    if (normalized_name == "robin") {
         return NpcType::ROBIN;
     }
     return std::nullopt;

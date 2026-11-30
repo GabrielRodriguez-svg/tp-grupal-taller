@@ -1,6 +1,8 @@
 #include "day_cycle.h"
 
 #include <algorithm>
+#include <set>
+#include <string>
 
 #include "../../../common/constants.h"
 
@@ -78,10 +80,6 @@ void DayCycle::start_new_day() {
     in_bed.clear();
 }
 
-int DayCycle::tracked_count() const {
-    return static_cast<int>(players.size());
-}
+int DayCycle::tracked_count() const { return static_cast<int>(players.size()); }
 
-int DayCycle::ok_count() const {
-    return static_cast<int>(ok.size());
-}
+int DayCycle::ok_count() const { return static_cast<int>(ok.size()); }

@@ -1,5 +1,13 @@
 #include "server.h"
 
+#include <exception>
+#include <filesystem>
+#include <string>
+#include <string_view>
+#include <utility>
+
+#include "common/socket.h"
+
 constexpr std::string_view END_INPUT = "q";
 constexpr std::string_view MAPS_DIR = "maps/";
 constexpr std::string_view TOML_CONFIG = "config.toml";

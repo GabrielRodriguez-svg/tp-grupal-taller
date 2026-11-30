@@ -1,12 +1,13 @@
+#include "../../../../server/game/market/merchant_rules.h"
+
 #include <gtest/gtest.h>
 
-#include "../../../../server/game/market/merchant_rules.h"
 #include "../../../../common/protocol/inventory/crop_type.h"
+#include "../../../../common/protocol/inventory/decoration_type.h"
 #include "../../../../common/protocol/inventory/ore_type.h"
 #include "../../../../common/protocol/inventory/product_type.h"
 #include "../../../../common/protocol/inventory/seed_type.h"
 #include "../../../../common/protocol/inventory/tool_type.h"
-#include "../../../../common/protocol/inventory/decoration_type.h"
 
 TEST(MerchantBuys, PierreBuysCrops) {
     CatalogEntry pumpkin{ItemType::CROP, static_cast<uint8_t>(CropType::PUMPKIN)};

@@ -1,5 +1,7 @@
 #include "wallet.h"
 
+#include <cstdint>
+
 Wallet::Wallet(uint32_t amount): amount(amount) {}
 
 void Wallet::add_amount(uint32_t more_amount) { amount += more_amount; }

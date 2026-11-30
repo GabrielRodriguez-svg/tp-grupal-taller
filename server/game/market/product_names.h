@@ -15,4 +15,4 @@ std::vector<std::string> buyable_product_names();
 
 std::vector<std::string> sellable_product_names();
 
-#endif 
+#endif

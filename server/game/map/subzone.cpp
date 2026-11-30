@@ -1,8 +1,15 @@
 #include "subzone.h"
 
 #include <algorithm>
-#include <cstdint>
 #include <iterator>
+#include <map>
+#include <utility>
+#include <vector>
+
+#include "common/loader/trigger_target.h"
+#include "common/map/layer_info.h"
+#include "common/map/layer_type.h"
+#include "server/game/map/layer.h"
 
 #include "layer_manager.h"
 #include "tile_position.h"
@@ -31,7 +38,11 @@ std::vector<LayerInfo> SubZone::get_all_layers_with_tiles() const {
     return all_layers;
 }
 
-
 const TriggerTarget& SubZone::get_target(const TilePosition& position) const {
     return triggers.at(position);
+}
+
+
+bool SubZone::has_trigger(const TilePosition& position) const {
+    return triggers.find(position) != triggers.end();
 }

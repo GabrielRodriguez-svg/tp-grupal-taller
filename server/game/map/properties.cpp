@@ -1,5 +1,8 @@
 #include "properties.h"
 
+#include "common/map/decoration_type.h"
+#include "common/map/tile_type.h"
+
 #include "property.h"
 
 void Properties::load_tile_properties() {

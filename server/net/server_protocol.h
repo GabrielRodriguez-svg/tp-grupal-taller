@@ -66,7 +66,7 @@ constexpr float POSITION_SCALE = 16.0f;  // 1/16 de tile = 1 px
 
 class ServerProtocol: public SVYProtocol {
 private:
-    // uint16_t encode_position(float position);
+    uint16_t encode_position(float position);
 
     // all lobby operations
 

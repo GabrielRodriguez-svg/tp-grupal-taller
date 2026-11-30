@@ -1,6 +1,6 @@
-#include <gtest/gtest.h>
-
 #include "../../../../server/game/market/market_command.h"
+
+#include <gtest/gtest.h>
 
 TEST(MarketCommandParser, ConsultCatalogIsRecognized) {
     auto command = parse_market_command("/consultar_catalogo");
@@ -87,4 +87,3 @@ TEST(MarketCommandParser, ExtraWordsAfterTheAmountAreInvalid) {
 
     EXPECT_EQ(command.kind, MarketCommandKind::INVALID);
 }
-

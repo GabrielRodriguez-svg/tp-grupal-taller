@@ -7,8 +7,8 @@ namespace {
 std::string answer_to_buy(TransactionResult result, const MarketCommand& command, uint32_t paid) {
     switch (result) {
         case TransactionResult::OK:
-            return "Compraste " + std::to_string(command.amount) + " " + command.product +
-                   " por " + std::to_string(paid) + ".";
+            return "Compraste " + std::to_string(command.amount) + " " + command.product + " por " +
+                   std::to_string(paid) + ".";
         case TransactionResult::NOT_ENOUGH_MONEY:
             return "No te alcanza para comprar este producto.";
         case TransactionResult::UNKNOWN_PRODUCT:
@@ -27,8 +27,8 @@ std::string answer_to_sell(TransactionResult result, const MarketCommand& comman
                            uint32_t earned) {
     switch (result) {
         case TransactionResult::OK:
-            return "Vendiste " + std::to_string(command.amount) + " " + command.product +
-                   " por " + std::to_string(earned) + ".";
+            return "Vendiste " + std::to_string(command.amount) + " " + command.product + " por " +
+                   std::to_string(earned) + ".";
         case TransactionResult::NOT_ENOUGH_ITEMS:
             return "No tenés tantos para vender.";
         case TransactionResult::UNKNOWN_PRODUCT:
@@ -42,7 +42,7 @@ std::string answer_to_sell(TransactionResult result, const MarketCommand& comman
     return "";
 }
 
-}  
+}  // namespace
 
 
 std::string run_market_command(const Market& market, NpcType merchant, const std::string& text,

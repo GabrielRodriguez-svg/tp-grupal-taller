@@ -1,5 +1,13 @@
 #include "code_generator.h"
 
+#include <cstddef>
+#include <random>
+#include <string>
+#include <unordered_set>
+#include <utility>
+
+#include "common/constants.h"
+
 CodeGenerator::CodeGenerator() {}
 
 CodeGenerator::CodeGenerator(std::unordered_set<std::string>&& used_codes):

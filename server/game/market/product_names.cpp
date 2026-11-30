@@ -1,12 +1,12 @@
 #include "product_names.h"
 
+#include <map>
+
 #include "../../../common/protocol/inventory/crop_type.h"
+#include "../../../common/protocol/inventory/decoration_type.h"
 #include "../../../common/protocol/inventory/ore_type.h"
 #include "../../../common/protocol/inventory/product_type.h"
 #include "../../../common/protocol/inventory/seed_type.h"
-#include "../../../common/protocol/inventory/decoration_type.h"
-
-#include <map>
 
 namespace {
 
@@ -44,9 +44,7 @@ CatalogEntry crop(CropType type) {
     return CatalogEntry{ItemType::CROP, static_cast<uint8_t>(type)};
 }
 
-CatalogEntry ore(OreType type) {
-    return CatalogEntry{ItemType::ORE, static_cast<uint8_t>(type)};
-}
+CatalogEntry ore(OreType type) { return CatalogEntry{ItemType::ORE, static_cast<uint8_t>(type)}; }
 
 CatalogEntry animal_product(ProductType type) {
     return CatalogEntry{ItemType::ANIMAL_PRODUCT, static_cast<uint8_t>(type)};
@@ -65,7 +63,7 @@ const std::map<std::string, CatalogEntry> SELLABLE_PRODUCTS = {
         {"egg", animal_product(ProductType::EGG)},
 };
 
-}
+}  // namespace
 
 
 std::optional<CatalogEntry> product_to_buy(const std::string& name) {

@@ -1,7 +1,17 @@
 #include "seed.h"
 
+#include <cstdint>
 #include <memory>
 
+#include "common/protocol/inventory/item_info.h"
+#include "common/protocol/inventory/item_type.h"
+#include "common/protocol/inventory/quality.h"
+#include "common/protocol/inventory/seed_type.h"
+#include "server/game/action_result_game.h"
+#include "server/game/context.h"
+#include "server/game/entity/player/player.h"
+#include "server/game/inventory/item/item.h"
+#include "server/game/world.h"
 Seed::Seed(SeedType seed_type): seed_type(seed_type) {}
 
 SeedType Seed::get_seed_type() const { return seed_type; }
@@ -16,8 +26,9 @@ ItemInfo Seed::get_info() const {
 
 Quality Seed::get_quality() const { return quality; }
 
-bool Seed::use(Context& context) {
-    return true;  // to do: plantar la semilla en el tile
+ActionResultGame Seed::use(Context& context) {
+    return context.world.plant(context.player.get_actual_location().zone, context.tile_target,
+                               std::make_unique<Seed>(*this));
 }
 
 std::unique_ptr<Item> Seed::clone() const { return std::make_unique<Seed>(*this); }

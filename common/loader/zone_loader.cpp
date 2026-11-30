@@ -1,5 +1,28 @@
 #include "zone_loader.h"
 
+#include <cstdint>
+#include <exception>
+#include <filesystem>
+#include <map>
+#include <optional>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "common/constants.h"
+#include "common/loader/json_manager.h"
+#include "common/loader/loader_constants.h"
+#include "common/loader/trigger_target.h"
+#include "common/map/layer_type.h"
+#include "common/map/tile_type.h"
+#include "common/map/zone_type.h"
+#include "common/printer.h"
+#include "server/game/map/layer.h"
+#include "server/game/map/subzone.h"
+#include "server/game/map/tile.h"
+#include "server/game/map/tile_position.h"
+#include "server/game/map/zone.h"
+
 ZoneLoader::ZoneLoader(JsonManager& manager, Printer& printer):
         manager(manager), printer(printer) {}
 

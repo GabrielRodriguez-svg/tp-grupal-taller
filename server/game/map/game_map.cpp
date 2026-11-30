@@ -1,5 +1,18 @@
 #include "game_map.h"
 
+#include <cstdint>
+#include <map>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "common/constants.h"
+#include "common/loader/trigger_target.h"
+#include "common/map/layer_info.h"
+#include "common/map/zone_type.h"
+#include "server/game/map/tile_position.h"
+#include "server/game/map/zone.h"
+
 #include "zone_manager.h"
 
 GameMap::GameMap(const uint16_t id, const std::string& name, std::map<ZoneType, Zone>&& zones):
@@ -23,4 +36,14 @@ std::vector<LayerInfo> GameMap::get_layers_info(const ZoneType& zone,
                                                 const SubzoneID& subzone) const {
     auto& zone_ = manager.get_zone(zone);
     return zone_.get_all_tiles(subzone);
+}
+
+const TriggerTarget& GameMap::get_trigger_target(const ZoneType& zone, const SubzoneID& subzone,
+                                                 const TilePosition& position) const {
+    return manager.get_zone(zone).get_subzone(subzone).get_target(position);
+}
+
+bool GameMap::has_trigger(const ZoneType& zone, const SubzoneID& subzone,
+                          const TilePosition& position) const {
+    return manager.get_zone(zone).get_subzone(subzone).has_trigger(position);
 }

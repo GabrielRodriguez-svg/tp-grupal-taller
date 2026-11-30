@@ -14,4 +14,4 @@ struct MarketCommand {
 
 MarketCommand parse_market_command(const std::string& text);
 
-#endif 
+#endif

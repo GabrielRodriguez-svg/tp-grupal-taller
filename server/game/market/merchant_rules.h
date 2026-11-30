@@ -10,4 +10,4 @@ bool merchant_buys(NpcType merchant, const CatalogEntry& entry);
 // true si lo vende
 bool merchant_sells(NpcType merchant, const CatalogEntry& entry);
 
-#endif  
+#endif

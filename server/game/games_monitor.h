@@ -17,6 +17,7 @@
 #include "../../common/queue.h"
 #include "../commands/command.h"
 #include "entity/player/appearance.h"
+#include "server/game/random_generator.h"
 
 #include "code_generator.h"
 #include "configuration.h"
@@ -35,6 +36,8 @@ private:
     std::map<AddPlayerResult, LobbyStatus> result_add_player_translation;
     std::map<ReconnectPlayerResult, LobbyStatus> result_reconnect_player_translation;
 
+
+    RandomGenerator generator;
     CodeGenerator code_generator;
     std::unordered_set<std::string> used_codes;
 

@@ -20,7 +20,7 @@ double multiplier_of(Quality quality, const QualityConfig& config) {
     return config.base_multiplier;
 }
 
-}
+}  // namespace
 
 
 uint16_t sale_price(uint16_t base_price, Quality quality, const QualityConfig& config) {

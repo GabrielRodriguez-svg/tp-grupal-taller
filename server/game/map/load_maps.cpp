@@ -1,5 +1,13 @@
 #include "load_maps.h"
 
+#include <filesystem>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+#include "common/loader/map_loader.h"
+#include "server/game/map/game_map.h"
+
 constexpr std::string_view MAP_CONFIG = "map.json";
 
 MapsLoader::MapsLoader(const fileManager::path& map_directory, MapLoader& map_loader):

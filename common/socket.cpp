@@ -2,12 +2,11 @@
 
 #include <stdexcept>
 
-#include <arpa/inet.h>
+#include <asm-generic/socket.h>
 #include <assert.h>
 #include <errno.h>
 #include <netdb.h>
 #include <sys/socket.h>
-#include <sys/types.h>
 #include <unistd.h>
 
 #include "liberror.h"

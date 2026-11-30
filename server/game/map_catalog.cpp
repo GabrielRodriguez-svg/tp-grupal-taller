@@ -3,7 +3,13 @@
 #include <cstdint>
 #include <map>
 #include <utility>
+#include <vector>
 
+#include "common/constants.h"
+#include "common/map/layer_type.h"
+#include "common/map/map_info.h"
+#include "common/map/tile_type.h"
+#include "common/map/zone_type.h"
 #include "map/game_map.h"
 #include "map/properties.h"
 #include "map/runtime/runtime_map.h"

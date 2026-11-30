@@ -1,16 +1,15 @@
 #ifndef __TOOL_H__
 #define __TOOL_H__
 
-#include "../../../../../common/protocol/inventory/tool_type.h"
+#include <cstdint>
+
 #include "../item.h"
 
 class Tool: public Item {
 public:
-    virtual ItemType get_type() const override;
+    virtual uint8_t get_tool_type() const = 0;
 
-    virtual ToolType get_tool_type() const;
-
-    virtual bool use(Context& context) override;
+    virtual uint16_t energy_cost() const = 0;
 };
 
 #endif  // __TOOL_H__

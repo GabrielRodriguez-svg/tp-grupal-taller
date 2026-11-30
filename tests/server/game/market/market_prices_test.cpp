@@ -1,20 +1,19 @@
+#include "../../../../server/game/market/market_prices.h"
+
 #include <gtest/gtest.h>
 
-#include "../../../../server/game/market/market_prices.h"
 #include "../../../../common/protocol/inventory/tool_type.h"
 
 namespace {
 
 PricesConfig test_prices() {
-    return PricesConfig({{ItemDecorationType::LAMP, PriceConfig{25}}},
-                        {{OreType::GOLD, PriceConfig{80}}},
-                        {{AnimalType::COW, PriceConfig{80}}},
-                        {{CropType::PUMPKIN, PriceConfig{50}}},
-                        {{SeedType::PUMPKIN, PriceConfig{20}}},
-                        {{ProductType::MILK, PriceConfig{30}}});
+    return PricesConfig(
+            {{ItemDecorationType::LAMP, PriceConfig{25}}}, {{OreType::GOLD, PriceConfig{80}}},
+            {{AnimalType::COW, PriceConfig{80}}}, {{CropType::PUMPKIN, PriceConfig{50}}},
+            {{SeedType::PUMPKIN, PriceConfig{20}}}, {{ProductType::MILK, PriceConfig{30}}});
 }
 
-}
+}  // namespace
 
 
 TEST(UnitBuyPrice, ASeedCostsItsConfiguredPrice) {
@@ -124,4 +123,3 @@ TEST(UnitSellPrice, OnlyCropsDependOnQuality) {
     EXPECT_EQ(unit_sell_price(gold, Quality::Perfect, prices, qualities).value(), 80);
     EXPECT_EQ(unit_sell_price(milk, Quality::Perfect, prices, qualities).value(), 30);
 }
-

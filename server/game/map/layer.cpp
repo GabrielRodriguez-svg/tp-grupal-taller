@@ -3,6 +3,13 @@
 #include <algorithm>
 #include <cstdint>
 #include <iterator>
+#include <utility>
+#include <vector>
+
+#include "common/map/layer_type.h"
+#include "common/map/tile_info.h"
+#include "common/map/tile_type.h"
+#include "server/game/map/tile.h"
 
 Layer::Layer(const LayerType& type, std::vector<Tile>&& tiles):
         type(type), tiles(std::move(tiles)) {}

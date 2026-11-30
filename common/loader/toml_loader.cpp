@@ -1,5 +1,37 @@
 #include "toml_loader.h"
 
+#include <array>
+#include <cstdint>
+#include <filesystem>
+#include <initializer_list>
+#include <map>
+#include <string>
+#include <string_view>
+#include <utility>
+
+#include <toml++/impl/node.hpp>
+#include <toml++/impl/node_view.hpp>
+#include <toml++/impl/parse_error.hpp>
+#include <toml++/impl/parser.hpp>
+
+#include "common/constants.h"
+#include "common/entity/animal_type.h"
+#include "common/entity/enemy_type.h"
+#include "common/loader/enemies_config.h"
+#include "common/loader/enemy_config.h"
+#include "common/loader/game_config.h"
+#include "common/loader/player_config.h"
+#include "common/loader/price_config.h"
+#include "common/loader/prices_config.h"
+#include "common/loader/quality_config.h"
+#include "common/loader/trap_config.h"
+#include "common/printer.h"
+#include "common/protocol/inventory/crop_type.h"
+#include "common/protocol/inventory/decoration_type.h"
+#include "common/protocol/inventory/ore_type.h"
+#include "common/protocol/inventory/product_type.h"
+#include "common/protocol/inventory/seed_type.h"
+
 #include "loader_constants.h"
 
 TomlLoader::TomlLoader(const std::filesystem::path& path, Printer& printer): printer(printer) {

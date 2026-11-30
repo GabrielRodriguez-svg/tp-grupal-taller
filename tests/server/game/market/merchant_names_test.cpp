@@ -1,6 +1,6 @@
-#include <gtest/gtest.h>
-
 #include "../../../../server/game/market/merchant_names.h"
+
+#include <gtest/gtest.h>
 
 TEST(MerchantNames, EachMerchantIsFoundByItsName) {
     auto pierre = merchant_from_name("pierre");
@@ -21,4 +21,9 @@ TEST(MerchantNames, EachMerchantIsFoundByItsName) {
 TEST(MerchantNames, AnUnknownNameIsNotAMerchant) {
     EXPECT_FALSE(merchant_from_name("gabriel").has_value());
     EXPECT_FALSE(merchant_from_name("").has_value());
+}
+
+TEST(MerchantNames, NamesAreMatchedWithoutCaseSensitivity) {
+    EXPECT_EQ(merchant_from_name("Pierre"), NpcType::PIERRE);
+    EXPECT_EQ(merchant_from_name("CLINT"), NpcType::CLINT);
 }

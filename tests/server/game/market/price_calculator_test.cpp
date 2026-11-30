@@ -1,6 +1,6 @@
-#include <gtest/gtest.h>
-
 #include "../../../../server/game/market/price_calculator.h"
+
+#include <gtest/gtest.h>
 
 TEST(SalePrice, BaseQualityPaysTheBasePrice) {
     QualityConfig config{1.0, 1.25, 2.0, 4.0, 8.0};  // base, good, excellent, incredible, perfect
@@ -33,7 +33,7 @@ TEST(SalePrice, PerfectQualityMultipliesThePriceByEight) {
 }
 
 TEST(SalePrice, TheMultipliersComeFromTheConfiguration) {
-    QualityConfig config{1.0, 1.5, 3.0, 5.0, 10.0}; // valores distintos
+    QualityConfig config{1.0, 1.5, 3.0, 5.0, 10.0};  // valores distintos
 
     EXPECT_EQ(sale_price(100, Quality::Good, config), 150);
     EXPECT_EQ(sale_price(100, Quality::Perfect, config), 1000);

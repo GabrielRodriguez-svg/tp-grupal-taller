@@ -224,7 +224,7 @@ TEST(DayCycleNewDay, NobodyIsUnconsciousInANewDay) {
     cycle.track_player("player1");
     cycle.set_unconscious("player1");
     cycle.start_new_day();
-    
+
     EXPECT_FALSE(cycle.all_unconscious());
 }
 
@@ -242,7 +242,7 @@ TEST(DayCycleNewDay, NobodyIsInBedInANewDay) {
     cycle.track_player("player1");
     cycle.set_in_bed("player1", true);
     cycle.start_new_day();
-    
+
     EXPECT_FALSE(cycle.slept_in_bed("player1"));
 }
 
@@ -252,7 +252,7 @@ TEST(DayCycleNewDay, PlayersKeepBeingTrackedInANewDay) {
     cycle.give_ok("player1");
     cycle.start_new_day();
     cycle.give_ok("player1");
-    
+
     EXPECT_TRUE(cycle.all_ok());
 }
 

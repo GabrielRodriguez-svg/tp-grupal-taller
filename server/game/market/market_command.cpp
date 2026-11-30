@@ -28,7 +28,7 @@ std::optional<uint32_t> parse_amount(const std::string& token) {
     return static_cast<uint32_t>(value);
 }
 
-} 
+}  // namespace
 
 
 MarketCommand parse_market_command(const std::string& text) {
