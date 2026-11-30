@@ -122,7 +122,7 @@ bool World::is_walkable(const ZoneType& zone, const SubzoneID& subzone,
     const auto& prop_str = properties.get_tile_property(tile_str.get_type());
     const auto& prop_obj = properties.get_tile_property(tile_obj.get_type());
 
-    if (tile_gr.get_type() == TileType::GRASS && tile_str.get_type() == TileType::BRIDGE) {
+    if (tile_gr.get_type() == TileType::WATER && tile_str.get_type() == TileType::BRIDGE) {
         return true;
     }
 
