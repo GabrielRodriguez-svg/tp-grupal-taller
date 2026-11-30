@@ -258,6 +258,7 @@ void Game::update() {
         return;
     }
     character.set_direction(state.own_walking() ? state.own_direction() : Direction::NONE);
+    character.set_state(state.own_state());
     const EntityID own_id = *state.player_id();
     camera.center_on(smoother.x_of(own_id), smoother.y_of(own_id), zone->pixel_width(),
                      zone->pixel_height());

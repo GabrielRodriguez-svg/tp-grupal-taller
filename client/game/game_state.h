@@ -10,6 +10,7 @@
 #include <utility>
 
 #include "common/center_state/game_sets.h"
+#include "common/entity/entity_state.h"
 #include "common/map/tile_info.h"
 #include "common/protocol/game/server_to_client/gift_offer.h"
 #include "common/protocol/game/server_to_client/gift_result.h"
@@ -91,6 +92,7 @@ public:
     bool is_set_completed(SetType set) const;
     bool own_walking() const;
     Direction own_direction() const;
+    EntityState own_state() const;
 };
 
 #endif  // CLIENT_GAME_STATE_H_

@@ -36,7 +36,7 @@ public:
     RemotePlayers(SDL2pp::Renderer& renderer, const CharacterRenderer& character_renderer,
                   TextRenderer& name_text);
 
-    void enqueue(const GameState& state, const EntitySmoother smoother, const Camera& camera,
+    void enqueue(const GameState& state, const EntitySmoother& smoother, const Camera& camera,
                  int scale, DrawQueue& queue);
 };
 

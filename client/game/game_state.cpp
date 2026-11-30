@@ -232,3 +232,8 @@ Direction GameState::own_direction() const {
     const AllEntityInfo* own = own_entity();
     return own != nullptr ? own->direction : Direction::NONE;
 }
+
+EntityState GameState::own_state() const {
+    const AllEntityInfo* own = own_entity();
+    return own != nullptr ? own->state : EntityState::IDLE;
+}

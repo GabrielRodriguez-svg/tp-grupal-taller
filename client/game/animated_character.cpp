@@ -8,17 +8,16 @@
 
 #include "lobby/widgets/character_renderer.h"
 
-namespace {
-constexpr std::array<int, 4> WALK_CYCLE = {0, 1, 0, 2};
-constexpr std::chrono::milliseconds STEP_DURATION{120};
-}  // namespace
+static constexpr std::array<int, 4> WALK_CYCLE = {0, 1, 0, 2};
+static constexpr std::chrono::milliseconds STEP_DURATION{120};
 
 AnimatedCharacter::AnimatedCharacter(SDL2pp::Renderer& renderer, const QPixmap& sheet_pixmap):
         sheet(to_texture(renderer, sheet_pixmap)),
         row(CharacterRenderer::ROW_FRONT),
         flipped(false),
         walking(false),
-        walking_since() {}
+        walking_since(),
+        pose(CharacterPose::of(EntityState::IDLE)) {}
 
 void AnimatedCharacter::set_direction(Direction direction) {
     switch (direction) {
@@ -49,14 +48,17 @@ void AnimatedCharacter::set_direction(Direction direction) {
     }
 }
 
+void AnimatedCharacter::set_state(EntityState state) { pose = CharacterPose::of(state); }
+
 void AnimatedCharacter::draw(SDL2pp::Renderer& renderer, int x, int y, int scale) {
     const int width = CharacterRenderer::WIDTH;
     const int height = CharacterRenderer::HEIGHT;
 
+    sheet.SetColorMod(pose.red, pose.green, pose.blue);
     renderer.Copy(sheet, SDL2pp::Rect(current_step() * width, row * height, width, height),
                   SDL2pp::Rect(x - width * scale / 2, y - height * scale / 2, width * scale,
                                height * scale),
-                  0.0, SDL2pp::NullOpt, flipped ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
+                  pose.angle, SDL2pp::NullOpt, flipped ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
 }
 
 int AnimatedCharacter::top_of(int y, int scale) {
