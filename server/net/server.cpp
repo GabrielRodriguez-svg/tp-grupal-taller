@@ -16,7 +16,7 @@ Server::Server(const std::string& port):
         printer(),
         json_manager(),
         map_loader(json_manager, printer),
-        maps_loader(std::filesystem::path("/maps"), map_loader),
+        maps_loader(std::filesystem::path("maps"), map_loader),
         catalog(std::move(maps_loader.load())),
         toml_loader(std::filesystem::path("config.toml"), printer),
         monitor(catalog, toml_loader),

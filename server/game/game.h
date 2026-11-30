@@ -114,6 +114,8 @@ private:
 
     AllEntityInfo make_entity_info(const Entity& entity);
 
+    void remove_dungeon_entities_from_snapshot(const ZoneLocation& location);
+
     void broadcast_player_added(const Player& player);
 
     void send_to(const std::string& name, ServerMessage&& msg);

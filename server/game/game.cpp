@@ -133,6 +133,19 @@ PlayerInfo Game::get_player_info(const std::string& name, const Player& player) 
     return PlayerInfo(name, std::move(appear_dto));
 }
 
+void Game::remove_dungeon_entities_from_snapshot(const ZoneLocation& location) {
+    for (auto entity = all_entities.begin(); entity != all_entities.end();) {
+        const auto* current = entity->second;
+        if (current->get_location() == location &&
+            (current->get_kind() == EntityKind::ENEMY ||
+             current->get_kind() == EntityKind::PROJECTILE)) {
+            entity = all_entities.erase(entity);
+        } else {
+            ++entity;
+        }
+    }
+}
+
 void Game::process_switched_zone(const std::string& player_name, Player& player) {
     const auto previous_location = player.get_actual_location();
     auto& location = player.get_actual_location();
@@ -181,17 +194,8 @@ void Game::process_switched_zone(const std::string& player_name, Player& player)
                          return entry.first != player_name && entry.second.second.connected() &&
                                 entry.second.second.get_actual_location() == previous_location;
                      })) {
+        remove_dungeon_entities_from_snapshot(previous_location);
         world.reset_dungeon_room(previous_location.subzone);
-        for (auto entity = all_entities.begin(); entity != all_entities.end();) {
-            const auto entity_location = entity->second->get_location();
-            if (entity_location == previous_location &&
-                (entity->second->get_kind() == EntityKind::ENEMY ||
-                 entity->second->get_kind() == EntityKind::PROJECTILE)) {
-                entity = all_entities.erase(entity);
-            } else {
-                ++entity;
-            }
-        }
     }
 
     const auto& queue = players.at(player_name).first;

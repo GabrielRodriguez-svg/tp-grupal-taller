@@ -4,6 +4,7 @@
 #include <charconv>
 #include <fstream>
 #include <stdexcept>
+
 #include <nlohmann/json.hpp>
 
 void TileCodec::load_from_json(const std::string& json_path) {
@@ -18,15 +19,13 @@ void TileCodec::load_from_json(const std::string& json_path) {
     id_to_index_.clear();
     next_base_id_ = 1;
 
-    for (const auto& ts : data.at("tilesets")) {
-        TilesetInfo info{
-            .id        = ts.at("id").get<std::string>(),
-            .image     = ts.at("image").get<std::string>(),
-            .tile_size = ts.at("tileSize").get<uint32_t>(),
-            .columns   = ts.at("columns").get<uint32_t>(),
-            .rows      = ts.at("rows").get<uint32_t>(),
-            .base_id   = next_base_id_
-        };
+    for (const auto& ts: data.at("tilesets")) {
+        TilesetInfo info{.id = ts.at("id").get<std::string>(),
+                         .image = ts.at("image").get<std::string>(),
+                         .tile_size = ts.at("tileSize").get<uint32_t>(),
+                         .columns = ts.at("columns").get<uint32_t>(),
+                         .rows = ts.at("rows").get<uint32_t>(),
+                         .base_id = next_base_id_};
 
         id_to_index_[info.id] = tilesets_.size();
         next_base_id_ += info.columns * info.rows;
@@ -35,7 +34,8 @@ void TileCodec::load_from_json(const std::string& json_path) {
 }
 
 uint32_t TileCodec::encode(std::string_view ref) const {
-    if (ref.empty()) return 0;
+    if (ref.empty())
+        return 0;
 
     size_t colon = ref.find(':');
     size_t comma = ref.find(',', colon + 1);
@@ -67,15 +67,15 @@ uint32_t TileCodec::encode(std::string_view ref) const {
 }
 
 DecodedTile TileCodec::decode(uint32_t id) const {
-    if (id == 0) return {nullptr, 0, 0};
+    if (id == 0)
+        return {nullptr, 0, 0};
     if (id >= next_base_id_) {
         throw std::out_of_range("Tile ID fuera de rango: " + std::to_string(id));
     }
 
-    auto it = std::upper_bound(
-        tilesets_.begin(), tilesets_.end(), id,
-        [](uint32_t val, const TilesetInfo& ts) { return val < ts.base_id; }
-    );
+    auto it =
+            std::upper_bound(tilesets_.begin(), tilesets_.end(), id,
+                             [](uint32_t val, const TilesetInfo& ts) { return val < ts.base_id; });
     const auto& ts = *std::prev(it);
 
     uint32_t local = id - ts.base_id;
@@ -84,6 +84,7 @@ DecodedTile TileCodec::decode(uint32_t id) const {
 
 std::string TileCodec::decode_string(uint32_t id) const {
     DecodedTile d = decode(id);
-    if (!d.tileset) return "";
+    if (!d.tileset)
+        return "";
     return d.tileset->id + ":" + std::to_string(d.x) + "," + std::to_string(d.y);
 }
