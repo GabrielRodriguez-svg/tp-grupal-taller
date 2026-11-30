@@ -9,6 +9,7 @@
 #include "game/animated_character.h"
 #include "game/camera.h"
 #include "game/draw_queue.h"
+#include "game/entity_smoother.h"
 #include "game/game_state.h"
 #include "game/ui/name_tag.h"
 #include "game/ui/text_renderer.h"
@@ -35,7 +36,8 @@ public:
     RemotePlayers(SDL2pp::Renderer& renderer, const CharacterRenderer& character_renderer,
                   TextRenderer& name_text);
 
-    void enqueue(const GameState& state, const Camera& camera, int scale, DrawQueue& queue);
+    void enqueue(const GameState& state, const EntitySmoother smoother, const Camera& camera,
+                 int scale, DrawQueue& queue);
 };
 
 #endif  // CLIENT_GAME_REMOTE_PLAYERS_H_

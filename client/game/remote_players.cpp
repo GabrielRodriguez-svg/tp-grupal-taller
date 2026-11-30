@@ -11,8 +11,8 @@ RemotePlayers::RemotePlayers(SDL2pp::Renderer& renderer,
         name_text(name_text),
         players() {}
 
-void RemotePlayers::enqueue(const GameState& state, const Camera& camera, int scale,
-                            DrawQueue& queue) {
+void RemotePlayers::enqueue(const GameState& state, const EntitySmoother smoother,
+                            const Camera& camera, int scale, DrawQueue& queue) {
     drop_departed(state);
 
     for (const auto& [id, entity]: state.all_entities()) {
@@ -31,8 +31,8 @@ void RemotePlayers::enqueue(const GameState& state, const Camera& camera, int sc
                              .first;
         }
 
-        const int x = GameState::to_pixels(entity.x_position) - camera.x();
-        const int y = GameState::to_pixels(entity.y_position) - camera.y();
+        const int x = smoother.x_of(id) - camera.x();
+        const int y = smoother.y_of(id) - camera.y();
 
         const bool walking = entity.state == EntityState::WALKING;
         player->second.sprite.set_direction(walking ? entity.direction : Direction::NONE);
