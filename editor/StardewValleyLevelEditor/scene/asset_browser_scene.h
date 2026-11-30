@@ -11,6 +11,7 @@
 
 #include "catalog/asset_definitions.h"
 #include "core/editor_config.h"
+#include "core/tile_ref.h"
 
 class AssetBrowserScene: public QGraphicsScene {
     Q_OBJECT
@@ -18,9 +19,9 @@ public:
     explicit AssetBrowserScene(QObject* parent = nullptr);
     void setTilesetRows(const QList<QList<TilesetViewData>>& tilesetRows);
 signals:
-    void tileSelected(QPixmap tileImage, int srcX, int srcY, QString tilesetId);
-    void prefabSelected(QPixmap image, int sourceX, int sourceY, int widthTiles, int heightTiles,
-                        QString tilesetId, QString prefabId, QString prefabName);
+    void tileSelected(const TileRef& tile);
+    void prefabSelected(const QString& tilesetId, const PrefabDefinition& prefab);
+    void selectionCleared();  // There is nothing to select (no tilesets shown)
 
 protected:
     void mousePressEvent(QGraphicsSceneMouseEvent* event) override;

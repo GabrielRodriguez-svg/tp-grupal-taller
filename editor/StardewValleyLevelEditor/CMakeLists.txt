@@ -42,6 +42,8 @@ set(EDITOR_SCENE_SOURCES
 
 set(EDITOR_TOOLS_SOURCES
     tools/area_selection_tool.h tools/area_selection_tool.cpp
+    tools/brush.h tools/brush.cpp
+    tools/brush_state.h tools/brush_state.cpp
     tools/trigger_manager.h tools/trigger_manager.cpp
 )
 

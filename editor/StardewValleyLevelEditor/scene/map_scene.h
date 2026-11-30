@@ -15,29 +15,29 @@
 #include <QVector>
 #include <array>
 
-#include "catalog/asset_definitions.h"
 #include "core/editor_config.h"
 
 class AreaSelectionTool;
 class AssetLibrary;
+class BrushState;
 class QKeyEvent;
 class SubZone;
 
 // Draws ONE subzone and manages the user's mouse input, transforming them to subzone edit (The tile
-// data and the editing rules live in SubZone) This class only keeps the graphic items (SubZone
-// outlives the scene)
+// data and the editing rules live in SubZone) This class only keeps the graphic items (SubZone, the
+// assets and the brush outlive the scene) Every tile is drawn from the AssetLibrary
 class MapScene: public QGraphicsScene {
     Q_OBJECT
 
 public:
-    explicit MapScene(SubZone& subZone, QObject* parent = nullptr);
-
+    MapScene(SubZone& subZone, const AssetLibrary& assets, const BrushState& brushState,
+             QObject* parent = nullptr);
 
     const SubZone& subZone() const;
 
-    // Rebuilds every graphic item from the subzone data. Tiles without an image in `assets` are not
-    // drawn and are counted in `unresolvedTileCount`
-    void redrawFromSubZone(const AssetLibrary& assets, int& unresolvedTileCount);
+    // Rebuilds every graphic item from the subzone data. Tiles without an image in the asset
+    // library are not drawn and are counted in `unresolvedTileCount`
+    void redrawFromSubZone(int& unresolvedTileCount);
     void updatePlacementPreview(const QPointF scenePos);
     int currentLayer() const;
 
@@ -46,11 +46,6 @@ public:
     void cancelAreaSelection();
 
 public slots:
-    void setCurrentBrush(const QPixmap& brush, const int srcX, const int srcY,
-                         const QString& tilesetId);
-    void setCurrentPrefabBrush(const QPixmap& image, int sourceX, int sourceY, int widthTiles,
-                               int heightTiles, const QString& tilesetId, const QString& prefabId,
-                               const QString& prefabName);
     void setCurrentLayer(int layer);
     void clearPlacementPreview();
 
@@ -71,21 +66,8 @@ signals:
     void areaSelectionCancelled();
 
 private:
-    enum class BrushMode { None, Tile, Prefab };
-
     int m_currentLayer;
     QRectF mapBounds() const;
-
-    // Current brush variables
-    BrushMode m_brushMode;
-    QPixmap m_currentBrushImage;
-    QString m_currentTilesetId;
-
-    // Used only by tile brushes.
-    QPoint m_currentTileSource;
-
-    // Used only by prefab brushes.
-    PrefabDefinition m_currentPrefab;
 
     QGraphicsPixmapItem* m_placementPreview;
     QGraphicsRectItem* m_placementPreviewOutline;
@@ -95,6 +77,8 @@ private:
     AreaSelectionTool* m_areaSelectionTool;
 
     SubZone* m_subZone;
+    const AssetLibrary* m_assets;
+    const BrushState* m_brushState;
 
     // Graphic item drawn for each cell of each layer (nullptr where nothing is drawn)
     // Indexed: [layer][y][x] like the cells in subzone
@@ -104,11 +88,15 @@ private:
     void placePrefab(QPointF scenePos);
     void eraseTile(QPointF scenePos);
     QPoint prefabPlacementOrigin(QPointF scenePos) const;
+    QPixmap brushPreviewImage() const;  // Image of the current brush (null if there is none)
+    void handleBrushChanged();
 
     void resetTileItems();
     QGraphicsPixmapItem*& tileItemAt(int layer, QPoint tile);
     void setTileItem(int layer, QPoint tile, const QPixmap& image);
     void clearTileItem(int layer, QPoint tile);
+    // Redraws the given cells from the subzone data. Returns how many tiles had no image
+    int refreshCells(int layer, const QVector<QPoint>& cells);
 };
 
 #endif  // MAP_SCENE_H

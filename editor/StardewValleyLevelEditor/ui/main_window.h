@@ -22,6 +22,7 @@ class QTimer;
 class TriggerManager;
 class QWidget;
 class AssetBrowserScene;
+class BrushState;
 namespace Ui {
 class MainWindow;
 }
@@ -78,7 +79,7 @@ private:
 
     void createSubZone(int zoneIndex, bool activate = true);
     void selectSubZone(int zoneIndex, int subZoneId);
-    // Connects a new scene to the asset browser and the trigger manager and keeps it by id
+    // Connects a new scene to the trigger manager and keeps it by id
     void attachScene(int zoneIndex, int subZoneId, MapScene* scene);
     Zone& documentZone(int zoneIndex);
     const Zone& documentZone(int zoneIndex) const;
@@ -101,6 +102,7 @@ private:
     Ui::MainWindow* ui;
     MapScene* m_mapScene;
     AssetBrowserScene* m_assetBrowserScene;
+    BrushState* m_brushState;  // The brush shared by every scene
     TriggerManager* m_triggerManager;
     AssetLibrary m_assets;
 

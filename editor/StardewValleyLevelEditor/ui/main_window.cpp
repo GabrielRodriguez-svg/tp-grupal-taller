@@ -26,6 +26,7 @@
 #include "core/editor_config.h"
 #include "scene/asset_browser_scene.h"
 #include "scene/map_scene.h"
+#include "tools/brush_state.h"
 #include "tools/trigger_manager.h"
 #include "ui/main_menu.h"
 
@@ -36,6 +37,7 @@ MainWindow::MainWindow(const QString& mapName, bool createDefaultSubZones, QWidg
         ui(new Ui::MainWindow),
         m_mapScene(nullptr),
         m_assetBrowserScene(nullptr),
+        m_brushState(nullptr),
         m_triggerManager(nullptr),
         m_activeZoneIndex(-1),
         m_activeSubZoneId(-1),
@@ -56,6 +58,7 @@ MainWindow::MainWindow(const QString& mapName, bool createDefaultSubZones, QWidg
     m_document.setName(mapName.trimmed().isEmpty() ? QString("Nuevo mapa") : mapName.trimmed());
 
     m_triggerManager = new TriggerManager(this);
+    m_brushState = new BrushState(this);
 
     configureSubZoneDrawer();
     configureMapView();
@@ -124,6 +127,16 @@ void MainWindow::configureAssetBrowser() {
     }
 
     m_assetBrowserScene = new AssetBrowserScene(this);
+
+    // What is chosen in the browser becomes the brush of every scene
+    connect(m_assetBrowserScene, &AssetBrowserScene::tileSelected, this,
+            [this](const TileRef& tile) { m_brushState->setBrush(Brush::ofTile(tile)); });
+    connect(m_assetBrowserScene, &AssetBrowserScene::prefabSelected, this,
+            [this](const QString& tilesetId, const PrefabDefinition& prefab) {
+                m_brushState->setBrush(Brush::ofPrefab(tilesetId, prefab));
+            });
+    connect(m_assetBrowserScene, &AssetBrowserScene::selectionCleared, this,
+            [this]() { m_brushState->setBrush(Brush::none()); });
 
     configureTilesetView();
 }
@@ -337,8 +350,8 @@ bool MainWindow::loadMapFromFile(const QString& mapFilePath, QString& errorMessa
     int unresolvedTileCount = 0;
     for (int zoneIndex = 0; zoneIndex < m_zones.size(); ++zoneIndex) {
         for (const std::unique_ptr<SubZone>& subZone: documentZone(zoneIndex).subZones()) {
-            MapScene* scene = new MapScene(*subZone, this);
-            scene->redrawFromSubZone(m_assets, unresolvedTileCount);
+            MapScene* scene = new MapScene(*subZone, m_assets, *m_brushState, this);
+            scene->redrawFromSubZone(unresolvedTileCount);
             attachScene(zoneIndex, subZone->id(), scene);
         }
     }
@@ -535,7 +548,7 @@ void MainWindow::createSubZone(int zoneIndex, bool activate) {
 
     SubZone& subZone = documentZone(zoneIndex).addSubZone(EditorConfig::MAP_SIZE);
     const int id = subZone.id();
-    attachScene(zoneIndex, id, new MapScene(subZone, this));
+    attachScene(zoneIndex, id, new MapScene(subZone, m_assets, *m_brushState, this));
 
     if (m_subZoneDrawerZoneIndex == zoneIndex) {
         populateSubZoneButtons(zoneIndex);
@@ -546,10 +559,6 @@ void MainWindow::createSubZone(int zoneIndex, bool activate) {
 }
 
 void MainWindow::attachScene(int zoneIndex, int subZoneId, MapScene* scene) {
-    connect(m_assetBrowserScene, &AssetBrowserScene::tileSelected, scene,
-            &MapScene::setCurrentBrush);
-    connect(m_assetBrowserScene, &AssetBrowserScene::prefabSelected, scene,
-            &MapScene::setCurrentPrefabBrush);
     m_triggerManager->registerScene(scene);
     m_zones[zoneIndex].scenes.insert(subZoneId, scene);
 }

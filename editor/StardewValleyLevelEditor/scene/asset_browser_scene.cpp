@@ -66,7 +66,7 @@ void AssetBrowserScene::setTilesetRows(const QList<QList<TilesetViewData>>& tile
 
     if (m_tilesets.isEmpty()) {
         setSceneRect(QRectF());
-        emit tileSelected(QPixmap(), -1, -1, QString());
+        emit selectionCleared();
         return;
     }
 
@@ -118,9 +118,7 @@ void AssetBrowserScene::selectTile(int tilesetIndex, int selectedTileX, int sele
     selectionBox->setPos(tileset.bounds.topLeft() +
                          Grid::tileToScene(QPoint(selectedTileX, selectedTileY)));
 
-    // !!
-    QPixmap tile = tileset.data.image.copy(Grid::tileAreaToPixels(selectedTileX, selectedTileY));
-    emit tileSelected(tile, selectedTileX, selectedTileY, tileset.data.id);
+    emit tileSelected(TileRef{tileset.data.id, selectedTileX, selectedTileY});
 }
 
 void AssetBrowserScene::selectPrefab(int tilesetIndex, const PrefabDefinition& prefab) {
@@ -130,8 +128,5 @@ void AssetBrowserScene::selectPrefab(int tilesetIndex, const PrefabDefinition& p
     selectionBox->setRect(0, 0, sourcePixels.width(), sourcePixels.height());
     selectionBox->setPos(tileset.bounds.topLeft() + sourcePixels.topLeft());
 
-    QPixmap prefabImage = tileset.data.image.copy(sourcePixels);
-
-    emit prefabSelected(prefabImage, prefab.sourceX, prefab.sourceY, prefab.widthTiles,
-                        prefab.heightTiles, tileset.data.id, prefab.id, prefab.name);
+    emit prefabSelected(tileset.data.id, prefab);
 }
