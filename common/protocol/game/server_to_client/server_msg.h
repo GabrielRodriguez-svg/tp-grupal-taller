@@ -24,6 +24,7 @@
 #include "common/protocol/game/server_to_client/tiles_changed.h"
 #include "common/protocol/game/server_to_client/welcome.h"
 #include "common/protocol/game/server_to_client/world_map.h"
+#include "common/protocol/game/server_to_client/game_completed.h"
 
 #include "welcome.h"
 #include "zone_info.h"
@@ -35,7 +36,7 @@ using ServerVariant =
                      EntityAddedDTO, EntityRemovedDTO, SnapshotDTO, SelfStatsDTO, InventoryDTO,
                      ChestContentDTO, ClockDTO, DayEndedDTO, DayOkProgressDTO, DayStartedDTO,
                      ChatMessageDTO, GiftOfferDTO, GiftResultDTO, PlayersOnMapDTO, CenterStateDTO,
-                     ServerOp::MultiplayerCodeDTO, ActionResultDTO>;
+                     ServerOp::MultiplayerCodeDTO, ActionResultDTO, GameCompletedDTO>;
 
 struct ServerMessage {
     ServerVariant message;

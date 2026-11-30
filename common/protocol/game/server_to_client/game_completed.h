@@ -2,7 +2,7 @@
 #define __GAME_COMPLETED_H__
 
 struct GameCompletedDTO {
-    GameCompletedDTO();  // no guarda nada; es para que el messageSerializer lo trate como un igual
+    GameCompletedDTO() = default;  // no guarda nada; es para que el messageSerializer lo trate como un igual
 };
 
 #endif  // __GAME_COMPLETED_H__

@@ -40,6 +40,7 @@
 #include "server/game/map/zone_location.h"
 #include "server/game/market/market_chat.h"
 #include "server/game/market/merchant_names.h"
+#include "common/protocol/game/server_to_client/game_completed.h"
 
 #include "game.h"
 
@@ -353,6 +354,11 @@ void Game::complete_center_set(SetType set) {
         case SetType::MONEY_SET:
             break;
     }
+
+    if (community_center.all_sets_completed()) {
+        broadcast(ServerMessage(GameCompletedDTO()), [](const Player&) { return true; });
+    }
+
 }
 
 void Game::retry_pending_seed_rewards() {
