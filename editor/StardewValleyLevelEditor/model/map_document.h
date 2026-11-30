@@ -22,6 +22,10 @@ public:
     Zone& zone(ZoneType type);
     const Zone& zone(ZoneType type) const;
 
+    // Removes the subzone and every trigger that starts or ends in it (False if the subzone doesn't
+    // exist)
+    bool removeSubZone(ZoneType type, int id);
+
     // Triggers of the whole map. Each one connects two subzones, so the map keeps them (not the
     // subzones)
     const QVector<Trigger>& triggers() const;

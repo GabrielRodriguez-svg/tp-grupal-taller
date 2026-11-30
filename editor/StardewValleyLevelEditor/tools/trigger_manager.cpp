@@ -52,6 +52,8 @@ void TriggerManager::registerScene(MapScene* scene) {
     });
 }
 
+void TriggerManager::unregisterScene(MapScene* scene) { m_markers.remove(scene); }
+
 bool TriggerManager::isPlacementActive() const { return m_placementStage != PlacementStage::None; }
 
 void TriggerManager::startPlacement(ZoneType sourceZone, int sourceSubZoneId, ZoneType targetZone,

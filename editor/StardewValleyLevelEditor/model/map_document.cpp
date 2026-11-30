@@ -23,6 +23,29 @@ const Zone& MapDocument::zone(ZoneType type) const {
                          [type](const Zone& zone) { return zone.type() == type; });
 }
 
+bool MapDocument::removeSubZone(ZoneType type, int id) {
+    if (!zone(type).removeSubZone(id)) {
+        return false;
+    }
+
+    const auto isInRemovedSubZone = [type, id](const MapLocation& location) {
+        return location.zone == type && location.subZoneId == id;
+    };
+    m_triggers.removeIf([&isInRemovedSubZone](const Trigger& trigger) {
+        return isInRemovedSubZone(trigger.from) || isInRemovedSubZone(trigger.to);
+    });
+
+    // The subzones after the removed one moved down by one, so their triggers do too
+    for (Trigger& trigger: m_triggers) {
+        for (MapLocation* location: {&trigger.from, &trigger.to}) {
+            if (location->zone == type && location->subZoneId > id) {
+                --location->subZoneId;
+            }
+        }
+    }
+    return true;
+}
+
 const QVector<Trigger>& MapDocument::triggers() const { return m_triggers; }
 
 const Trigger* MapDocument::triggerFrom(const MapLocation& location) const {

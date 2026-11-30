@@ -31,6 +31,8 @@ public:
 
     // Listens to the clicks and layer changes of a scene. Called once for every new scene
     void registerScene(MapScene* scene);
+    // Forgets the markers of a scene (about to be deleted)
+    void unregisterScene(MapScene* scene);
     bool isPlacementActive() const;
     void startPlacement(ZoneType sourceZone, int sourceSubZoneId, ZoneType targetZone,
                         int targetSubZoneId);

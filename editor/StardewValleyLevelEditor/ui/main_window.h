@@ -52,6 +52,12 @@ private:
 
     void createSubZone(int zoneIndex, bool activate = true);
     void selectSubZone(int zoneIndex, int subZoneId);
+    // Asks for confirmation and deletes the subzone, its scene and its triggers
+    void deleteSubZone(int zoneIndex, int subZoneId);
+    // Shows the subzone that replaces the active one after `deletedSubZoneId` was deleted from
+    // `zoneIndex` (the one after it in the same zone, else another zone, else nothing)
+    void selectSubZoneAfterDeletion(int zoneIndex, int deletedSubZoneId);
+    void clearActiveSubZone();  // Nothing is shown (no subzone left in the map)
     // Connects a new scene to the trigger manager and keeps it by id
     void attachScene(int zoneIndex, int subZoneId, MapScene* scene);
     int zoneIndexOf(ZoneType type) const;  // Index in m_zones (and in the zone bar)

@@ -21,6 +21,7 @@ public:
     SubZone& addSubZone(QSize size);
     // Removes the subzone and moves the ids of the following ones down by one (Returns false if no
     // subzone with specified id)
+    // DON'T CALL IT ALONE, triggers must be deleted along the respective subzone
     bool removeSubZone(int id);
 
     SubZone* findSubZone(int id);

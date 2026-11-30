@@ -317,13 +317,14 @@ void SubZoneDrawer::addRow(ZoneType zone, int subZoneId) {
     sideButtonsLayout->setContentsMargins(0, 0, 0, 0);
     sideButtonsLayout->addLayout(smallButtonsLayout);
 
-    // Not implemented yet
     QPushButton* deleteButton = new QPushButton(row);
     deleteButton->setFixedHeight(ROW_HEIGHT);
     deleteButton->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
     deleteButton->setProperty("class", "DeleteButton");
     deleteButton->setToolTip(QString("Eliminar %1").arg(subZoneName));
     deleteButton->setAccessibleName(deleteButton->toolTip());
+    connect(deleteButton, &QPushButton::clicked, this,
+            [this, zone, subZoneId]() { emit deleteRequested(zone, subZoneId); });
     sideButtonsLayout->addWidget(deleteButton);
 
     rowLayout->addLayout(sideButtonsLayout);

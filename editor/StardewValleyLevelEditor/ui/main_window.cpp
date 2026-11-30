@@ -91,6 +91,8 @@ void MainWindow::configureSubZoneDrawer() {
         }
         createSubZone(zoneIndexOf(zone));
     });
+    connect(m_subZoneDrawer, &SubZoneDrawer::deleteRequested, this,
+            [this](ZoneType zone, int subZoneId) { deleteSubZone(zoneIndexOf(zone), subZoneId); });
 }
 
 void MainWindow::configureAssetBrowser() {
@@ -375,6 +377,89 @@ void MainWindow::createSubZone(int zoneIndex, bool activate) {
     if (activate) {
         selectSubZone(zoneIndex, id);
     }
+}
+
+void MainWindow::deleteSubZone(int zoneIndex, int subZoneId) {
+    MapScene* scene = sceneFor(zoneIndex, subZoneId);
+    if (!scene || !ensureTriggerPlacementInactive()) {
+        return;
+    }
+
+    const QString question = QString("¿Eliminar %1 y sus triggers? Esta acción no se puede "
+                                     "deshacer.")
+                                     .arg(subZoneLabel(zoneIndex, subZoneId));
+    if (QMessageBox::question(this, "Eliminar subzona", question,
+                              QMessageBox::Yes | QMessageBox::No,
+                              QMessageBox::No) != QMessageBox::Yes) {
+        return;
+    }
+
+    QHash<int, MapScene*>& scenes = m_zones[zoneIndex].scenes;
+    scenes.remove(subZoneId);
+    if (scene == m_mapScene) {
+        ui->mapView->setScene(nullptr);
+        m_mapScene = nullptr;
+    }
+    m_triggerManager->unregisterScene(scene);
+    delete scene;
+
+    m_document.removeSubZone(m_zones.at(zoneIndex).type, subZoneId);
+
+    // Key every scene by the new id of its subzone
+    QHash<int, MapScene*> renumberedScenes;
+    for (MapScene* remainingScene: scenes) {
+        renumberedScenes.insert(remainingScene->subZone().id(), remainingScene);
+    }
+    scenes = renumberedScenes;
+
+    // Markers of removed triggers go away, and the labels of the moved ones are updated
+    m_triggerManager->rebuildAllMarkers();
+    selectSubZoneAfterDeletion(zoneIndex, subZoneId);
+    m_subZoneDrawer->refresh();
+}
+
+void MainWindow::selectSubZoneAfterDeletion(int zoneIndex, int deletedSubZoneId) {
+    if (m_activeZoneIndex != zoneIndex) {
+        return;
+    }
+
+    if (deletedSubZoneId < m_activeSubZoneId) {
+        selectSubZone(zoneIndex, m_activeSubZoneId - 1);
+        return;
+    }
+    if (deletedSubZoneId > m_activeSubZoneId) {
+        return;
+    }
+
+    // The active one was deleted
+    const int subZoneCount = static_cast<int>(documentZone(zoneIndex).subZones().size());
+    if (subZoneCount > 0) {
+        selectSubZone(zoneIndex, qMin(deletedSubZoneId, subZoneCount));
+        return;
+    }
+
+    // The zone is empty now: the first zone that still has subzones
+    // TODO: Don't allow empty zones?
+    for (int index = 0; index < m_zones.size(); ++index) {
+        if (!documentZone(index).subZones().empty()) {
+            selectZone(index);
+            return;
+        }
+    }
+    clearActiveSubZone();
+}
+
+void MainWindow::clearActiveSubZone() {
+    const ZoneType previousZone = m_zones.at(m_activeZoneIndex).type;
+    m_activeZoneIndex = -1;
+    m_activeSubZoneId = -1;
+    m_mapScene = nullptr;
+    ui->mapView->setScene(nullptr);
+    for (ZoneView& zone: m_zones) {
+        zone.button->setChecked(false);
+    }
+    m_subZoneDrawer->setActiveSubZone(previousZone, -1);
+    ui->currentSubZoneLabel->setText("Sin subzonas");
 }
 
 void MainWindow::attachScene(int zoneIndex, int subZoneId, MapScene* scene) {
