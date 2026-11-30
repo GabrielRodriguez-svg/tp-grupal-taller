@@ -262,12 +262,6 @@ bool World::damage_enemies(Player& player, const TilePosition& tile, uint16_t da
     return hit_enemy;
 }
 
-/*
-
-    Private
-
-*/
-
 std::pair<ActionResultGame, std::unique_ptr<Ore>> World::extract_ore(const ZoneType& zone,
                                                                      const SubzoneID& subzone,
                                                                      const TilePosition& position) {

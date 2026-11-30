@@ -43,14 +43,24 @@ void Game::send_zone_state(const ZoneLocation& location, ClientQueue queue) {
     queue->push(ServerMessage(std::move(info_state)));
 }
 
+AllEntityInfo Game::make_entity_info(Entity& entity) {
+    const auto* player = dynamic_cast<const Player*>(&entity);
+    if (player != nullptr) {
+        return AllEntityInfo(entity.get_id(), entity.get_kind(), entity.get_subtype(),
+                             entity.get_position().get_x(), entity.get_position().get_y(),
+                             entity.get_direction(), entity.get_state(), entity.flags(),
+                             get_player_info(player->get_name(), *player));
+    }
+    return AllEntityInfo(entity.get_id(), entity.get_kind(), entity.get_subtype(),
+                         entity.get_position().get_x(), entity.get_position().get_y(),
+                         entity.get_direction(), entity.get_state(), entity.flags());
+}
+
 void Game::send_entities_added(const ZoneLocation& location, ClientQueue client_queue) {
     for (const auto& [_, ptr_entity]: all_entities) {
 
         if (ptr_entity->get_location() == location) {
-            auto entity_info = AllEntityInfo(
-                    ptr_entity->get_id(), ptr_entity->get_kind(), ptr_entity->get_subtype(),
-                    ptr_entity->get_position().get_x(), ptr_entity->get_position().get_y(),
-                    ptr_entity->get_direction(), ptr_entity->get_state(), ptr_entity->flags());
+            auto entity_info = make_entity_info(*ptr_entity);
             client_queue->push(ServerMessage(EntityAddedDTO(std::move(entity_info))));
         }
     }

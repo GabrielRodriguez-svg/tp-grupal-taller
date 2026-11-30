@@ -110,6 +110,8 @@ private:
 
     PlayerInfo get_player_info(const std::string& name, const Player& player);
 
+    AllEntityInfo make_entity_info(Entity& entity);
+
     void send_to(const std::string& name, ServerMessage&& msg);
 
     void process_switched_zone(const std::string& name, Player& player);
