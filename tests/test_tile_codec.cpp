@@ -2,11 +2,13 @@
 #include <iostream>
 #include <stdexcept>
 #include <string>
+
 #include "../common/tile_codec.h"
 
 // TODO: Add to CMAKE?
-// Runnable with: g++ -std=c++17 -I. -Icommon -Ibuild/_deps/json-src/include test_tile_codec.cpp ../common/tile_codec.cpp ../common/loader/json_manager.cpp -o test_tile_codec
-// Then: ./test_tile_codec
+// Runnable with: g++ -std=c++17 -I. -Icommon -Ibuild/_deps/json-src/include test_tile_codec.cpp
+// ../common/tile_codec.cpp ../common/loader/json_manager.cpp -o test_tile_codec Then:
+// ./test_tile_codec
 
 void test_known_ids(const TileCodec& codec) {
     // 1. EMPTY
@@ -20,7 +22,7 @@ void test_known_ids(const TileCodec& codec) {
 
     // 3. Exact border with next tileset with "dirt_path" (8x8 = 64 tiles -> IDs 41..104)
     assert(codec.encode("dirt_path:0,0") == 41);
-    assert(codec.encode("dirt_path:3,5") == 84); // 41 + (5 * 8 + 3)
+    assert(codec.encode("dirt_path:3,5") == 84);  // 41 + (5 * 8 + 3)
     assert(codec.encode("dirt_path:7,7") == 104);
 }
 
@@ -63,11 +65,11 @@ void test_error_handling(const TileCodec& codec) {
         assert(threw);
     };
 
-    expect_throw([&] { codec.encode("ground:10,0"); });   // X fuera de rango (max 9)
-    expect_throw([&] { codec.encode("dirt_path:0,8"); }); // Y fuera de rango (max 7)
-    expect_throw([&] { codec.encode("fake_tileset:0,0"); }); // Inexistent tileset
-    expect_throw([&] { codec.encode("bad_format"); });  // No ':' nor ','
-    expect_throw([&] { codec.decode(999999); });          // ID out of range
+    expect_throw([&] { codec.encode("ground:10,0"); });       // X fuera de rango (max 9)
+    expect_throw([&] { codec.encode("dirt_path:0,8"); });     // Y fuera de rango (max 7)
+    expect_throw([&] { codec.encode("fake_tileset:0,0"); });  // Inexistent tileset
+    expect_throw([&] { codec.encode("bad_format"); });        // No ':' nor ','
+    expect_throw([&] { codec.decode(999999); });              // ID out of range
 }
 
 int main() {
