@@ -348,7 +348,7 @@ QScrollBar::sub-page:horizontal {
            </widget>
           </item>
           <item>
-           <widget class="QLabel" name="tilesetZoomValue">
+           <widget class="QLabel" name="tilesetZoomLabel">
             <property name="minimumSize">
              <size>
               <width>42</width>

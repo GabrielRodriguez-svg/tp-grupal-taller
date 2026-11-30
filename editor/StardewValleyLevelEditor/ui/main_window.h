@@ -1,7 +1,6 @@
 #ifndef MAIN_WINDOW_H
 #define MAIN_WINDOW_H
 
-#include <QEasingCurve>
 #include <QHash>
 #include <QMainWindow>
 #include <QPropertyAnimation>
@@ -20,7 +19,7 @@ class QPushButton;
 class QTimer;
 class TriggerManager;
 class QWidget;
-class AssetBrowserScene;
+class AssetBrowserPanel;
 class BrushState;
 namespace Ui {
 class MainWindow;
@@ -43,25 +42,10 @@ private slots:
 
     void handleLayerChanged(int layer);
 
-    // Asset browser
-    void openAssetBrowser();
-    void closeAssetBrowser();
-    void animateAssetBrowser(int targetX, QEasingCurve::Type easing);
-    void showAssetCategory(const QString& categoryName);
-    void setTilesetZoom(int zoomPercent);
-
-    void on_btnCategoryTerrain_clicked();
-    void on_btnCategoryTerrainDecoration_clicked();
-    void on_btnCategoryDungeon_clicked();
-    void on_btnCategoryInterior_clicked();
-    void on_btnCategoryStructures_clicked();
-
 private:
     void configureSubZoneDrawer();
     void configureAssetBrowser();
-    void configureTilesetView();
     void connectUiSignals();
-    void displayCategoryTilesets(const QString& categoryName);
     void updateUIElementsGeometry();
 
     void initializeZone(ZoneType type, bool createDefaultSubZone);
@@ -93,7 +77,7 @@ private:
 
     Ui::MainWindow* ui;
     MapScene* m_mapScene;
-    AssetBrowserScene* m_assetBrowserScene;
+    AssetBrowserPanel* m_assetBrowser;
     BrushState* m_brushState;  // The brush shared by every scene
     TriggerManager* m_triggerManager;
     AssetLibrary m_assets;
@@ -118,9 +102,6 @@ private:
     QTimer* m_subZoneDrawerCloseTimer;
     QString m_lastMapSaveDirectory;
 
-    // Asset-browser state
-    bool m_isAssetBrowserOpen;
-    QString m_currentAssetCategory;
     bool m_hasCenteredMapView;
 
 protected:

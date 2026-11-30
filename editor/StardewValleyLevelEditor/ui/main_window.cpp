@@ -18,10 +18,10 @@
 #include <vector>
 
 #include "core/editor_config.h"
-#include "scene/asset_browser_scene.h"
 #include "scene/map_scene.h"
 #include "tools/brush_state.h"
 #include "tools/trigger_manager.h"
+#include "ui/asset_browser_panel.h"
 #include "ui/main_menu.h"
 #include "ui/map_view.h"
 
@@ -31,7 +31,7 @@ MainWindow::MainWindow(const QString& mapName, bool createDefaultSubZones, QWidg
         QMainWindow(parent),
         ui(new Ui::MainWindow),
         m_mapScene(nullptr),
-        m_assetBrowserScene(nullptr),
+        m_assetBrowser(nullptr),
         m_brushState(nullptr),
         m_triggerManager(nullptr),
         m_activeZoneIndex(-1),
@@ -41,8 +41,6 @@ MainWindow::MainWindow(const QString& mapName, bool createDefaultSubZones, QWidg
         m_subZoneDrawerAnimation(nullptr),
         m_subZoneDrawerCloseTimer(nullptr),
         m_lastMapSaveDirectory(),
-        m_isAssetBrowserOpen(false),
-        m_currentAssetCategory(),
         m_hasCenteredMapView(false) {
 
     ui->setupUi(this);
@@ -63,11 +61,7 @@ MainWindow::MainWindow(const QString& mapName, bool createDefaultSubZones, QWidg
         selectZone(0);  // Select the first zone (Farm) by default
     }
 
-    m_isAssetBrowserOpen = false;
-    m_currentAssetCategory.clear();
-
     connectUiSignals();
-    setTilesetZoom(ui->tilesetZoomSlider->value());
     updateWindowTitle();
 }
 MainWindow::~MainWindow() { delete ui; }
@@ -95,55 +89,28 @@ void MainWindow::configureSubZoneDrawer() {
 }
 
 void MainWindow::configureAssetBrowser() {
-    ui->assetCategoryFrame->setMinimumWidth(360);
-
     QString errorMessage;
     if (!m_assets.loadDefault(errorMessage)) {
         QMessageBox::critical(this, "Asset catalog error", errorMessage);
     }
 
-    m_assetBrowserScene = new AssetBrowserScene(this);
-
-    // What is chosen in the browser becomes the brush of every scene
-    connect(m_assetBrowserScene, &AssetBrowserScene::tileSelected, this,
-            [this](const TileRef& tile) { m_brushState->setBrush(Brush::ofTile(tile)); });
-    connect(m_assetBrowserScene, &AssetBrowserScene::prefabSelected, this,
-            [this](const QString& tilesetId, const PrefabDefinition& prefab) {
-                m_brushState->setBrush(Brush::ofPrefab(tilesetId, prefab));
-            });
-    connect(m_assetBrowserScene, &AssetBrowserScene::selectionCleared, this,
-            [this]() { m_brushState->setBrush(Brush::none()); });
-
-    configureTilesetView();
-}
-
-
-void MainWindow::configureTilesetView() {
-    ui->tilesetView->setScene(m_assetBrowserScene);
-    ui->tilesetView->setAlignment(
-            Qt::AlignLeft | Qt::AlignTop);  // Align the scene to the top-left corner of the view
-    ui->tilesetView->setTransformationAnchor(
-            QGraphicsView::NoAnchor);  // Prevent the view from automatically adjusting the scene
-                                       // when zooming
-    ui->tilesetView->setResizeAnchor(
-            QGraphicsView::NoAnchor);  // Keep the scene aligned to the top-left corner when
-                                       // resizing the view
-    ui->tilesetView->setFrameShape(
-            QFrame::NoFrame);  // Remove the frame around the view for a cleaner look
-    ui->tilesetView->setDragMode(
-            QGraphicsView::NoDrag);  // Disable dragging of the view to prevent accidental movement
-                                     // of the tileset scene
-    ui->tilesetView->setHorizontalScrollBarPolicy(
-            Qt::ScrollBarAsNeeded);  // Show horizontal scroll bar only when necessary
-    ui->tilesetView->setVerticalScrollBarPolicy(
-            Qt::ScrollBarAsNeeded);  // Show vertical scroll bar only when necessary
-
-    m_isAssetBrowserOpen = false;
-    m_currentAssetCategory = "";
+    const AssetBrowserPanel::Widgets widgets{
+            ui->assetBrowserDrawer,
+            ui->assetCategoryFrame,
+            ui->categoryButtonsWidget,
+            ui->tilesetView,
+            ui->tilesetZoomSlider,
+            ui->tilesetZoomLabel,
+            {{ui->btnCategoryTerrain, "Terrain"},
+             {ui->btnCategoryTerrainDecoration, "TerrainDecoration"},
+             {ui->btnCategoryInterior, "Interior"},
+             {ui->btnCategoryDungeon, "Dungeon"},
+             {ui->btnCategoryStructures, "Structures"}},
+    };
+    m_assetBrowser = new AssetBrowserPanel(m_assets, *m_brushState, widgets, this);
 }
 
 void MainWindow::connectUiSignals() {
-    connect(ui->tilesetZoomSlider, &QSlider::valueChanged, this, &MainWindow::setTilesetZoom);
     connect(ui->layerComboBox, &QComboBox::currentIndexChanged, this,
             &MainWindow::handleLayerChanged);
 
@@ -180,7 +147,6 @@ void MainWindow::connectUiSignals() {
             [this](ZoneType zone, int subZoneId) { selectSubZone(zoneIndexOf(zone), subZoneId); });
     connect(m_triggerManager, &TriggerManager::errorOccurred, this,
             [this](const QString& message) { QMessageBox::warning(this, "Trigger", message); });
-    setTilesetZoom(ui->tilesetZoomSlider->value());
     ui->mapView->setZoomPercent(ui->mapView->zoomPercent());  // Applies the initial zoom
 }
 
@@ -216,10 +182,7 @@ void MainWindow::updateUIElementsGeometry() {
     int stripY = ui->topBarWidget->height();
     int drawerHeight = height() - stripY - bottomScrollBarHeight;
 
-    int drawerWidth = ui->assetCategoryFrame->width() + ui->categoryButtonsWidget->width();
-    ui->assetBrowserDrawer->resize(drawerWidth, drawerHeight);
-    int targetX = m_isAssetBrowserOpen ? 0 : -ui->assetCategoryFrame->width();
-    ui->assetBrowserDrawer->move(targetX, stripY);
+    m_assetBrowser->placeDrawer(stripY, drawerHeight);
 
     ui->layersWidget->setGeometry(width() - ui->layersWidget->width() - rightScrollBarWidth, stripY,
                                   ui->layersWidget->width(), ui->layersWidget->height());
@@ -261,11 +224,6 @@ void MainWindow::showEvent(QShowEvent* event) {
     if (!m_hasCenteredMapView) {
         ui->mapView->centerOnMap();
         m_hasCenteredMapView = true;
-    }
-
-    if (!m_isAssetBrowserOpen) {
-        int targetX = -ui->assetCategoryFrame->width();
-        ui->assetBrowserDrawer->move(targetX, ui->topBarWidget->height());
     }
 }
 
@@ -424,7 +382,7 @@ void MainWindow::attachScene(int zoneIndex, int subZoneId, MapScene* scene) {
     // Escape in a tile layer drops the brush: no preview and nothing selected in the browser
     connect(scene, &MapScene::brushClearRequested, this, [this]() {
         m_brushState->setBrush(Brush::none());
-        m_assetBrowserScene->clearSelection();
+        m_assetBrowser->clearSelection();
     });
     m_triggerManager->registerScene(scene);
     m_zones[zoneIndex].scenes.insert(subZoneId, scene);
@@ -713,60 +671,6 @@ QRect MainWindow::subZoneDrawerGeometry(int zoneIndex) const {
     int y = qMax(0, buttonTopLeft.y() - drawerSize.height() + 4);
     return QRect(x, y, drawerSize.width(), drawerSize.height());
 }
-
-void MainWindow::animateAssetBrowser(int targetX, QEasingCurve::Type easing) {
-    // Animation logic
-    QPropertyAnimation* animation = new QPropertyAnimation(ui->assetBrowserDrawer, "pos");
-    animation->setDuration(300);  // 300ms
-    animation->setStartValue(ui->assetBrowserDrawer->pos());
-    animation->setEndValue(QPoint(targetX, ui->assetBrowserDrawer->y()));
-    animation->setEasingCurve(easing);
-    animation->start(QAbstractAnimation::DeleteWhenStopped);
-}
-
-void MainWindow::openAssetBrowser() {
-    if (m_isAssetBrowserOpen)
-        return;
-
-    animateAssetBrowser(0, QEasingCurve::OutCubic);
-    m_isAssetBrowserOpen = true;
-}
-void MainWindow::closeAssetBrowser() {
-    if (!m_isAssetBrowserOpen)
-        return;
-
-    animateAssetBrowser(-ui->assetCategoryFrame->width(), QEasingCurve::InCubic);
-    m_isAssetBrowserOpen = false;
-}
-
-
-void MainWindow::displayCategoryTilesets(const QString& categoryName) {
-    // The library already validated every tileset and prefab when reading the manifest
-    QList<QList<TilesetViewData>> viewRows;
-    for (const TilesetRow& categoryRow: m_assets.categories().value(categoryName)) {
-        QList<TilesetViewData> tilesets;
-        for (const TilesetDefinition& definition: categoryRow) {
-            tilesets.append({definition.id, definition.type, definition.name,
-                             m_assets.spritesheet(definition.id), definition.prefabs});
-        }
-        if (!tilesets.isEmpty()) {
-            viewRows.append(tilesets);
-        }
-    }
-    m_assetBrowserScene->setTilesetRows(viewRows);
-    ui->tilesetView->horizontalScrollBar()->setValue(0);
-    ui->tilesetView->verticalScrollBar()->setValue(0);
-}
-
-void MainWindow::setTilesetZoom(int zoomPercent) {
-    QPointF sceneCenter = ui->tilesetView->mapToScene(ui->tilesetView->viewport()->rect().center());
-    double scale = zoomPercent / 100.0;
-    ui->tilesetView->resetTransform();
-    ui->tilesetView->scale(scale, scale);
-    ui->tilesetView->centerOn(sceneCenter);
-    ui->tilesetZoomValue->setText(QString("%1%").arg(zoomPercent));
-}
-
 bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
     // Handle hover events for zone buttons to show/hide the subzone drawer
     for (int i = 0; i < m_zones.size(); ++i) {
@@ -794,26 +698,3 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
 
     return QMainWindow::eventFilter(watched, event);
 }
-
-void MainWindow::showAssetCategory(const QString& categoryName) {
-    if (m_isAssetBrowserOpen && m_currentAssetCategory == categoryName) {
-        closeAssetBrowser();
-        return;
-    }
-
-    m_currentAssetCategory = categoryName;
-    displayCategoryTilesets(categoryName);
-    openAssetBrowser();
-}
-
-void MainWindow::on_btnCategoryTerrain_clicked() { showAssetCategory("Terrain"); }
-
-void MainWindow::on_btnCategoryTerrainDecoration_clicked() {
-    showAssetCategory("TerrainDecoration");
-}
-
-void MainWindow::on_btnCategoryDungeon_clicked() { showAssetCategory("Dungeon"); }
-
-void MainWindow::on_btnCategoryInterior_clicked() { showAssetCategory("Interior"); }
-
-void MainWindow::on_btnCategoryStructures_clicked() { showAssetCategory("Structures"); }
