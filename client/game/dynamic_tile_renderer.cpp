@@ -3,12 +3,15 @@
 #include <algorithm>
 
 #include "game/decoration_cells.h"
+#include "game/farmland_cells.h"
 #include "game/ore_cells.h"
 #include "game/tile_status.h"
 #include "game/zone_renderer.h"
 
 static constexpr const char* CROPS_SHEET_PATH = ASSETS_DIR "/items/crops.png";
 static constexpr const char* CHEST_PATH = ASSETS_DIR "/items/chest.png";
+static constexpr const char* NEEDS_WATER_PATH = ASSETS_DIR "/tiles/CropNeedsWaterTile.png";
+static constexpr int NEEDS_WATER_SIZE = ZoneRenderer::TILE_SIZE / 2;
 
 static constexpr int CROP_CELL = 16;
 static constexpr int CROP_BLOCK_HEIGHT = 32;
@@ -22,7 +25,9 @@ DynamicTileRenderer::DynamicTileRenderer(SDL2pp::Renderer& renderer):
         crops(renderer, CROPS_SHEET_PATH),
         ores(renderer, OreCells::SHEET_PATH),
         chest(renderer, CHEST_PATH),
-        furniture(renderer, DecorationCells::SHEET_PATH) {}
+        furniture(renderer, DecorationCells::SHEET_PATH),
+        farmland(renderer, FarmlandCells::SHEET_PATH),
+        needs_water(renderer, NEEDS_WATER_PATH) {}
 
 void DynamicTileRenderer::fill(SDL2pp::Renderer& renderer, SDL_Color color,
                                const SDL2pp::Rect& area) {
@@ -43,13 +48,28 @@ bool DynamicTileRenderer::is_visible(const SDL2pp::Rect& cell, const Camera& cam
            cell.y < camera.view_height();
 }
 
-void DynamicTileRenderer::draw_soil(SDL2pp::Renderer& renderer, const TileRuntimeInfo& tile,
-                                    const SDL2pp::Rect& cell) {
+bool DynamicTileRenderer::is_tilled_at(const Tiles& tiles, int x, int y) {
+    if (x < 0 || y < 0) {
+        return false;
+    }
+    const auto found =
+            tiles.find(std::make_pair(static_cast<uint16_t>(x), static_cast<uint16_t>(y)));
+    return found != tiles.end() && TileStatus(found->second.flags).tilled();
+}
+
+void DynamicTileRenderer::draw_soil(SDL2pp::Renderer& renderer, const Tiles& tiles,
+                                    const TileRuntimeInfo& tile, const SDL2pp::Rect& cell) {
     const TileStatus status(tile.flags);
     if (!status.tilled()) {
         return;
     }
-    fill(renderer, status.watered() ? WET_SOIL : DRY_SOIL, cell);
+    const int x = tile.x_tile_position;
+    const int y = tile.y_tile_position;
+    const FarmlandCells::Neighbors around{.north = is_tilled_at(tiles, x, y - 1),
+                                          .east = is_tilled_at(tiles, x + 1, y),
+                                          .south = is_tilled_at(tiles, x, y + 1),
+                                          .west = is_tilled_at(tiles, x - 1, y)};
+    renderer.Copy(farmland, FarmlandCells::cell_of(status.watered(), around), cell);
 }
 
 void DynamicTileRenderer::draw_plant(SDL2pp::Renderer& renderer, const TileRuntimeInfo& tile,
@@ -62,7 +82,9 @@ void DynamicTileRenderer::draw_plant(SDL2pp::Renderer& renderer, const TileRunti
     renderer.Copy(crops, source, cell);
 
     if (TileStatus(tile.flags).needs_water()) {
-        fill(renderer, THIRSTY_MARK, SDL2pp::Rect(cell.x + 2, cell.y + 2, 6, 6));
+        renderer.Copy(needs_water, SDL2pp::NullOpt,
+                      SDL2pp::Rect(cell.x + cell.w - NEEDS_WATER_SIZE, cell.y, NEEDS_WATER_SIZE,
+                                   NEEDS_WATER_SIZE));
     }
 }
 
@@ -82,10 +104,6 @@ void DynamicTileRenderer::draw_chest(SDL2pp::Renderer& renderer, const SDL2pp::R
 void DynamicTileRenderer::draw_decoration(SDL2pp::Renderer& renderer, const TileRuntimeInfo& tile,
                                           const SDL2pp::Rect& cell) {
     const std::optional<SDL2pp::Rect> source = DecorationCells::cell_of(tile.sub_type);
-    if (!source) {
-        fill(renderer, DECORATION, cell);
-        return;
-    }
 
     const int longest_side = std::max(source->w, source->h);
     const int target_side =
@@ -128,7 +146,7 @@ void DynamicTileRenderer::draw(
         if (!is_visible(cell, camera)) {
             continue;
         }
-        draw_soil(renderer, tile, cell);
+        draw_soil(renderer, tiles, tile, cell);
         draw_content(renderer, tile, cell);
     }
 }
