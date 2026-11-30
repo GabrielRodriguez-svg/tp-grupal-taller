@@ -522,8 +522,9 @@ void ServerProtocol::send_gift_result(const GiftResultDTO& gift_result) {
 void ServerProtocol::send_player_on_map(const PlayersOnMapDTO& players) {
     send_operation(ServerOp::GameOperations::PLAYERS_ON_MAP);
 
+    send_uint8_t(static_cast<uint8_t>(players.all_players_on_map.size()));
     for (const auto& player: players.all_players_on_map) {
-        send_uint8_t(player.entity);
+        send_uint16_t(player.entity);
         send_string(player.name);
         send_uint8_t(static_cast<uint8_t>(player.zone));
         send_uint8_t(static_cast<uint8_t>(player.subzone));
