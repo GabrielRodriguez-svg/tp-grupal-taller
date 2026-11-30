@@ -10,6 +10,7 @@
 namespace {
 static constexpr int FLOOR_LEVEL = std::numeric_limits<int>::min();
 static constexpr uint8_t ITEM_TYPE_TOOL = 1;
+static constexpr int HALF_TILE = ZoneRenderer::TILE_SIZE / 2;
 
 constexpr const char* NAME_FONT_PATH = ASSETS_DIR "/fonts/PixelifySans-Bold.ttf";
 constexpr int NAME_FONT_SIZE = 18;
@@ -227,11 +228,7 @@ void Game::open_menu() {
     menu.open();
 }
 
-void Game::on_direction_changed() {
-    const Direction direction = movement.direction();
-    character.set_direction(direction);
-    connection.send_request(MoveDTO(direction));
-}
+void Game::on_direction_changed() { connection.send_request(MoveDTO(movement.direction())); }
 
 void Game::receive_messages() {
     while (std::optional<ServerMessage> message = connection.recv_message()) {
@@ -254,11 +251,15 @@ void Game::receive_messages() {
 
 void Game::update() {
     sync_gift_offer();
+    smoother.update(state);
     const auto& zone = state.zone();
     if (!zone || !state.has_own_entity()) {
         return;
     }
-    camera.center_on(state.player_x(), state.player_y(), zone->pixel_width(), zone->pixel_height());
+    character.set_direction(state.own_walking() ? state.own_direction() : Direction::NONE);
+    const EntityID own_id = *state.player_id();
+    camera.center_on(smoother.x_of(own_id), smoother.y_of(own_id), zone->pixel_width(),
+                     zone->pixel_height());
 }
 
 void Game::draw() {
@@ -269,12 +270,13 @@ void Game::draw() {
         zone->draw(renderer, loader, camera);
         dynamic_tile_renderer.draw(renderer, state.dynamic_tiles(), camera);
         DrawQueue queue;
-        remote_players.enqueue(state, camera, CHARACTER_SCALE, queue);
+        remote_players.enqueue(state, smoother, camera, CHARACTER_SCALE, queue);
         enqueue_world_entities(queue);
 
         if (state.has_own_entity()) {
-            const int own_x = state.player_x() - camera.x();
-            const int own_y = state.player_y() - camera.y();
+            const EntityID own_id = *state.player_id();
+            const int own_x = smoother.x_of(own_id) - camera.x();
+            const int own_y = smoother.y_of(own_id) - camera.y();
             queue.add(own_y, [this, own_x, own_y]() {
                 character.draw(renderer, own_x, own_y, CHARACTER_SCALE);
                 own_name.draw(own_x, AnimatedCharacter::top_of(own_y, CHARACTER_SCALE));
@@ -369,10 +371,9 @@ void Game::open_inventory() {
 }
 
 void Game::enqueue_world_entities(DrawQueue& queue) {
-    for (const auto& entry: state.all_entities()) {
-        const AllEntityInfo& entity = entry.second;
-        const int screen_x = GameState::to_pixels(entity.x_position + 0.5f) - camera.x();
-        const int screen_y = GameState::to_pixels(entity.y_position + 0.5f) - camera.y();
+    for (const auto& [id, entity]: state.all_entities()) {
+        const int screen_x = smoother.x_of(id) + HALF_TILE - camera.x();
+        const int screen_y = smoother.y_of(id) + HALF_TILE - camera.y();
         int sort_key = screen_y;
         if (lies_on_floor(entity.kind)) {
             sort_key = FLOOR_LEVEL;

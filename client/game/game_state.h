@@ -89,6 +89,8 @@ public:
     const GiftOfferDTO* pending_gift() const;
     void discard_pending_gift();
     bool is_set_completed(SetType set) const;
+    bool own_walking() const;
+    Direction own_direction() const;
 };
 
 #endif  // CLIENT_GAME_STATE_H_

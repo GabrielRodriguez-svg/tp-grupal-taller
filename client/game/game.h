@@ -16,6 +16,7 @@
 #include "game/dropped_item_sprites.h"
 #include "game/dynamic_tile_renderer.h"
 #include "game/enemy_sprites.h"
+#include "game/entity_smoother.h"
 #include "game/entity_sprites.h"
 #include "game/frame_limiter.h"
 #include "game/game_completed_screen.h"
@@ -67,6 +68,7 @@ private:
     FrameLimiter frame_limiter;
     Connection& connection;
     GameState state;
+    EntitySmoother smoother;
     Camera camera;
 
     bool running;

@@ -222,3 +222,13 @@ bool GameState::is_set_completed(SetType set) const {
     const auto found = center_sets.find(set);
     return found != center_sets.end() && found->second;
 }
+
+bool GameState::own_walking() const {
+    const AllEntityInfo* own = own_entity();
+    return own != nullptr && own->state == EntityState::WALKING;
+}
+
+Direction GameState::own_direction() const {
+    const AllEntityInfo* own = own_entity();
+    return own != nullptr ? own->direction : Direction::NONE;
+}
