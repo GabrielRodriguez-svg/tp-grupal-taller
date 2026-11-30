@@ -34,6 +34,7 @@
 #include "map/game_map.h"
 #include "map/runtime/runtime_map.h"
 #include "map/zone_location.h"
+#include "market/market.h"
 #include "server/game/client_message_handler.h"
 #include "server/game/community_center.h"
 #include "server/game/entity/collision_checker.h"
@@ -66,6 +67,7 @@ private:
     CodeGenerator& code_generator;
     Configuration& configuration;
     GameClock clock;
+    Market market;
     EntityIDGenerator id_generator;  // generador de ids por partida
     World world;
     CommunityCenter community_center;
@@ -145,6 +147,9 @@ private:
                    const std::optional<std::string>& recipient = std::nullopt);
 
     void give_gift(const std::string& name, const GiveGiftDTO& gift);
+
+    void send_npc_command(const std::string& player_name, const std::string& text,
+                          const std::optional<std::string>& merchant_name);
 
     void answer_gift(const std::string& name, const AnswerGiftDTO& answer);
 

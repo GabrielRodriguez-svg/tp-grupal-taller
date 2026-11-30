@@ -166,6 +166,20 @@ public:
     // la vida maxima/actual y energía máxima/actual.
     const Vitals& get_vitals() const;
 
+    Vitals& get_vitals();
+
+    // retorna la billetera del jugador de caracter de lecto-escritura
+    // ideal si el jugadro compra algo y se gasta plata del mismo.
+    Wallet& get_wallet();
+
+    Inventory& get_inventory();
+
+    const Inventory& get_inventory() const;
+
+    // retorna la billetera del jugador de caracter de solo lectura
+    // (solo cuando se manda la snapshot)
+    const Wallet& get_wallet() const;
+
     Rectangle local_hitbox() const override;
 
     Rectangle hitbox_at(const Position& position) const override;

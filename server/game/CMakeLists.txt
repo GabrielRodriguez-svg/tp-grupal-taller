@@ -23,6 +23,7 @@ target_sources(taller_server_lib
 
     code_generator.cpp
 
+    day/day_cycle.cpp
 
 
     PUBLIC
@@ -49,8 +50,11 @@ target_sources(taller_server_lib
     code_generator.h
     configuration.h
 
+    day/day_cycle.h
+
 )
 add_subdirectory(entity)
 add_subdirectory(inventory)
 add_subdirectory(map)
 add_subdirectory(plant)
+add_subdirectory(market)

@@ -16,10 +16,27 @@ target_sources(taller_tests
     server/game/community_center_test.cpp
     server/game/simple_classes_test.cpp
     common/loader/toml_loader_test.cpp
+    server/game/market/price_calculator_test.cpp
+    server/game/market/merchant_rules_test.cpp
+    server/game/market/market_command_test.cpp
+    server/game/market/product_names_test.cpp
+    server/game/market/market_prices_test.cpp
+    server/game/market/market_test.cpp
+    server/game/market/market_chat_test.cpp
+    server/game/market/merchant_names_test.cpp
+    server/game/market/market_catalog_test.cpp
 
     ${CMAKE_SOURCE_DIR}/server/game/plant/plant.cpp
     ${CMAKE_SOURCE_DIR}/server/game/entity/player/vitals.cpp
     ${CMAKE_SOURCE_DIR}/server/game/day/day_cycle.cpp
+    ${CMAKE_SOURCE_DIR}/server/game/market/price_calculator.cpp
+    ${CMAKE_SOURCE_DIR}/server/game/market/merchant_rules.cpp
+    ${CMAKE_SOURCE_DIR}/server/game/market/market_command.cpp
+    ${CMAKE_SOURCE_DIR}/server/game/market/product_names.cpp
+    ${CMAKE_SOURCE_DIR}/server/game/market/market_prices.cpp
+    ${CMAKE_SOURCE_DIR}/server/game/market/market.cpp
+    ${CMAKE_SOURCE_DIR}/server/game/market/market_chat.cpp
+    ${CMAKE_SOURCE_DIR}/server/game/market/merchant_names.cpp
 
     main.cpp
     PUBLIC

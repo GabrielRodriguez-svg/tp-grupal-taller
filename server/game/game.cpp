@@ -35,6 +35,7 @@
 #include "server/game/map/runtime/runtime_map.h"
 #include "server/game/map/tile_position.h"
 #include "server/game/map/zone_location.h"
+#include "server/game/market/market.h"
 #include "server/game/random_generator.h"
 
 Game::Game(const std::string& name, const std::string& creator_name, const GameMap& game_map,
@@ -45,6 +46,7 @@ Game::Game(const std::string& name, const std::string& creator_name, const GameM
         code_generator(code_generator),
         configuration(configuration),
         clock(configuration.game_config.game_speed_seconds * TICKS_PER_SECOND / DAY_LENGTH_MINUTES),
+        market(configuration.prices_config, configuration.quality_config),
         world(game_map, std::move(run_map), clock, generator, id_generator,
               &configuration.enemies_config),
         collision_checker(world),

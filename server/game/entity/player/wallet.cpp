@@ -4,9 +4,9 @@
 
 Wallet::Wallet(uint32_t amount): amount(amount) {}
 
-void Wallet::add_amount(uint16_t more_amount) { amount += more_amount; }
+void Wallet::add_amount(uint32_t more_amount) { amount += more_amount; }
 
-bool Wallet::deduct_amount(uint16_t deduct_amount) {
+bool Wallet::deduct_amount(uint32_t deduct_amount) {
     if (amount == NO_MONEY) {
         return false;
     }

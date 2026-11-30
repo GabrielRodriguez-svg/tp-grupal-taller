@@ -234,6 +234,16 @@ void Player::increase_vitals_by_quarter() { vitals.increase_maxima_by_quarter();
 
 const Vitals& Player::get_vitals() const { return vitals; }
 
+Inventory& Player::get_inventory() { return inventory; }
+
+const Inventory& Player::get_inventory() const { return inventory; }
+
+Vitals& Player::get_vitals() { return vitals; }
+
+Wallet& Player::get_wallet() { return wallet; }
+
+const Wallet& Player::get_wallet() const { return wallet; }
+
 Rectangle Player::local_hitbox() const {
     return Rectangle{.width = PLAYER_WIDTH,
                      .height = PLAYER_HEIGHT,

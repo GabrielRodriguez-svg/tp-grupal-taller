@@ -12,7 +12,6 @@
 #include "server/game/entity/player/player.h"
 #include "server/game/inventory/item/item.h"
 #include "server/game/world.h"
-
 Seed::Seed(SeedType seed_type): seed_type(seed_type) {}
 
 SeedType Seed::get_seed_type() const { return seed_type; }

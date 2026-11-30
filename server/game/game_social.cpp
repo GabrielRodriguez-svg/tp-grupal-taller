@@ -32,15 +32,23 @@
 #include "server/game/client_message_handler.h"
 #include "server/game/code_generator.h"
 #include "server/game/entity/collision_checker.h"
+#include "server/game/entity/npc/npc.h"
 #include "server/game/entity/player/player.h"
 #include "server/game/inventory/item/product/product.h"
 #include "server/game/inventory/item/seed/seed.h"
 #include "server/game/map/zone_location.h"
+#include "server/game/market/market_chat.h"
+#include "server/game/market/merchant_names.h"
 
 #include "game.h"
 
 void Game::send_chat(const std::string& player_name, const std::string& text,
                      const KindMessage& kind, const std::optional<std::string>& recipient) {
+    if (kind == KindMessage::NPC_COMMAND) {
+        send_npc_command(player_name, text, recipient);
+        return;
+    }
+
     auto chat_message = ServerMessage(ChatMessageDTO(kind, player_name, text));
 
     if (recipient.has_value()) {
@@ -50,10 +58,6 @@ void Game::send_chat(const std::string& player_name, const std::string& text,
         // si es de tipo cheat, debemos procesarlo y devolver el resultado
         // to do; procesar el cheat y devolver el resultado
 
-    } else if (kind == KindMessage::NPC_COMMAND) {
-        // procesamos lo que el npc nos pide y le devolvemos el resultado
-        // to do; procesar el comando del npc y devolver el resultado
-
     } else if (kind == KindMessage::SYSTEM) {
         // éste caso nunca debería llegar al server, ya que system solo manda el server
         // en éste caso por más que llegue no hacemos nada.
@@ -61,6 +65,47 @@ void Game::send_chat(const std::string& player_name, const std::string& text,
     } else {
         // si no hay destinatario, le mandamos el mensaje a todos los jugadores
         broadcast(chat_message, [](const Player&) { return true; });
+    }
+}
+
+void Game::send_npc_command(const std::string& player_name, const std::string& text,
+                            const std::optional<std::string>& merchant_name) {
+    const auto player_it = players.find(player_name);
+    if (player_it == players.end() || !player_it->second.second.connected()) {
+        return;
+    }
+
+    const auto merchant = merchant_from_name(merchant_name.value_or(""));
+    auto answer = std::string("No sé con quién estás hablando.");
+    if (merchant.has_value()) {
+        auto& player = player_it->second.second;
+        const auto player_location = player.get_actual_location();
+        const auto nearby_merchant = std::any_of(
+                all_entities.begin(), all_entities.end(),
+                [&player, &player_location, &merchant](const auto& entry) {
+                    const auto* npc = dynamic_cast<const Npc*>(entry.second);
+                    if (npc == nullptr || npc->get_location() != player_location ||
+                        npc->get_subtype() != static_cast<uint8_t>(*merchant)) {
+                        return false;
+                    }
+                    const auto dx = player.get_position().get_x() - npc->get_position().get_x();
+                    const auto dy = player.get_position().get_y() - npc->get_position().get_y();
+                    return std::hypot(dx, dy) <= PLAYER_INTERACTION_RANGE;
+                });
+        if (nearby_merchant) {
+            answer = run_market_command(market, *merchant, text, player.get_wallet(),
+                                        player.get_inventory());
+        } else {
+            answer = "No estás cerca de ese comerciante.";
+        }
+    }
+
+    const auto sender = merchant_name.value_or("npc");
+    try {
+        player_it->second.first->push(
+                ServerMessage(ChatMessageDTO(KindMessage::NPC_COMMAND, sender, answer)));
+    } catch (const ClosedQueue&) {
+        disconnect(player_name);
     }
 }
 
