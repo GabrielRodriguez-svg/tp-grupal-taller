@@ -102,7 +102,7 @@ json center_to_json(const SavedCenter& center) {
             {"crops", donations_to_json(center.crops)},
             {"metals", donations_to_json(center.metals)},
             {"animal_products", donations_to_json(center.animal_products)},
-            // {"skeleton_rooms", center.skeleton_rooms},
+            {"skeleton_rooms", center.skeleton_rooms},
             {"donated_coins", center.donated_coins}};
 }
 

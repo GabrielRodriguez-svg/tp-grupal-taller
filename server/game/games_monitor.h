@@ -18,6 +18,7 @@
 #include "../commands/command.h"
 #include "entity/player/appearance.h"
 #include "server/game/random_generator.h"
+#include "server/game/persistence/save_store.h"
 
 #include "code_generator.h"
 #include "configuration.h"
@@ -45,6 +46,7 @@ private:
     const MapCatalog& catalog;
     Configuration configuration;
 
+    SaveStore save_store{std::filesystem::path("saves")};
     mutable std::mutex mutex;
     Games games;
     GameID next_game_id = 1;
@@ -54,6 +56,8 @@ private:
     LobbyStatus is_valid_data_create(const CreateRequirements& req) const;
 
     LobbyStatus is_valid_data_join(const JoinRequirements& req) const;
+
+    void load_saved_games();
 
 public:
     explicit GamesMonitor(const MapCatalog& catalog, Games&& games,

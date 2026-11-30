@@ -4,6 +4,9 @@
 #include <mutex>
 #include <string>
 #include <utility>
+#include <iostream>
+#include <algorithm>
+#include <exception>
 
 #include "common/loader/toml_loader.h"
 #include "common/protocol/lobby/appearance_ids.h"
@@ -31,25 +34,8 @@ GamesMonitor::GamesMonitor(const MapCatalog& catalog, TomlLoader& toml_loader):
             LobbyStatus::PLAYER_NOT_FOUND;
     result_reconnect_player_translation[ReconnectPlayerResult::ALREADY_CONNECTED] =
             LobbyStatus::PLAYER_ALREADY_CONNECTED;
+    load_saved_games();
 }
-
-// GamesMonitor::GamesMonitor(
-//     const MapCatalog& catalog,
-//     Games&& games_,
-//     CodeGenerator&& code_generator
-// ):  code_generator(std::move(code_generator)), catalog(catalog), games(std::move(games_)) {
-
-//     result_add_player_translation[AddPlayerResult::OK] = LobbyStatus::SUCCESS;
-//     result_add_player_translation[AddPlayerResult::NAME_TAKEN] = LobbyStatus::NAME_TAKEN;
-//     result_add_player_translation[AddPlayerResult::GAME_FULL] = LobbyStatus::GAME_FULL;
-
-//     result_reconnect_player_translation[ReconnectPlayerResult::OK] = LobbyStatus::SUCCESS;
-//     result_reconnect_player_translation[ReconnectPlayerResult::PLAYER_NOT_FOUND] =
-//             LobbyStatus::PLAYER_NOT_FOUND;
-//     result_reconnect_player_translation[ReconnectPlayerResult::ALREADY_CONNECTED] =
-//             LobbyStatus::PLAYER_ALREADY_CONNECTED;
-
-// }
 
 
 bool GamesMonitor::is_valid_appearance(const Appearance& appear) const {
@@ -88,7 +74,10 @@ GameResult GamesMonitor::create_and_join(ClientQueue client_queue, CreateRequire
 
         auto [map, run] = catalog.get_map(req.map_id);
         auto game = std::make_unique<Game>(req.game_name, req.character_name, map, std::move(run),
-                                           code_generator, configuration, generator);
+        code_generator, configuration, generator);
+        game->set_save_callback([&store = save_store, id = next_game_id](const SavedGame& saved) {
+            store.save(id, saved);
+        });
         game->add_player(req.character_name, client_queue, std::move(req.appearance));
 
         auto game_res = GameResult{
@@ -180,4 +169,25 @@ bool GamesMonitor::check_code(const std::string& code) {
 
     // ningún juego tiene ese codigo
     return false;
+}
+
+void GamesMonitor::load_saved_games() {
+    for (const auto& [id, saved]: save_store.load_all()) {
+        try {
+            auto [map, run] = catalog.get_map(static_cast<MapID>(saved.map_id));
+            auto game = std::make_unique<Game>(saved.name, saved.creator, map, std::move(run),
+                                               code_generator, configuration, generator);
+            game->restore(saved);
+            game->set_save_callback([&store = save_store, id](const SavedGame& to_save) {
+                store.save(id, to_save);
+            });
+            game->start();
+            games.try_emplace(id, std::move(game));
+            next_game_id = std::max<GameID>(next_game_id, id + 1);
+        } catch (const std::exception& error) {
+            
+            std::cerr << "no se pudo cargar la partida " << id << ": " << error.what()
+                      << std::endl;
+        }
+    }
 }

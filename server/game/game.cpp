@@ -54,7 +54,8 @@ Game::Game(const std::string& name, const std::string& creator_name, const GameM
               &configuration.enemies_config),
         collision_checker(world),
         game_name(name),
-        creator_name(creator_name) {
+        creator_name(creator_name),
+        map_id(game_map.get_id()) {
     for (const auto& [id, entity]: world.get_entities()) {
         all_entities.emplace(id, entity.get());
     }
