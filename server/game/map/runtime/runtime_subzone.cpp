@@ -28,7 +28,7 @@ RuntimeSubzone::RuntimeSubzone(const SubzoneID& subzone,
         id(subzone), runtime_content(std::move(runtime_content)) {}
 
 bool RuntimeSubzone::has_content(const TilePosition& position) const {
-    const auto tile = runtime_content.fint(position);
+    const auto tile = runtime_content.find(position);
     if (tile == runtime_content.end()) {
         return false;
     }
