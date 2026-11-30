@@ -28,6 +28,7 @@ private:
     bool same_type_at(const LayerInfo& layer, TileType type, int col, int row) const;
     unsigned edges_of(const LayerInfo& layer, TileType type, int col, int row) const;
     bool is_part_of_house(TileType type, int col, int row) const;
+    static bool is_invisible(TileType type);
 
 public:
     static constexpr int TILE_SIZE = 40;

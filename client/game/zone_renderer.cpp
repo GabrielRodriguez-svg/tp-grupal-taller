@@ -29,8 +29,7 @@ void ZoneRenderer::draw(SDL2pp::Renderer& renderer, TileLoader& loader,
         for (int row = first_row; row <= last_row; ++row) {
             for (int col = first_col; col <= last_col; ++col) {
                 const TileType type = layer.tiles[static_cast<size_t>(row) * width + col].type;
-                if (type != TileType::EMPTY && !is_tall(type) &&
-                    !is_part_of_house(type, col, row)) {
+                if (!is_invisible(type) && !is_tall(type) && !is_part_of_house(type, col, row)) {
                     draw_tile(renderer, loader, camera, layer, type, row, col);
                 }
             }
@@ -137,4 +136,8 @@ bool ZoneRenderer::is_part_of_house(TileType type, int col, int row) const {
         return col >= house.col && col < house.col + house.cols && row >= house.row &&
                row < house.row + house.rows;
     });
+}
+
+bool ZoneRenderer::is_invisible(TileType type) {
+    return type == TileType::EMPTY || type == TileType::EXIT_TRIGGER;
 }
