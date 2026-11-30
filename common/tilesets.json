@@ -27,6 +27,18 @@
       "prefabs": []
     },
     {
+      "id": "farm_land",
+      "type": "terrain",
+      "displayName": "Tierra arable",
+      "editorCategory": "Terrain",
+      "editorDisplayRow": 1,
+      "image": "assets/Farm/Environment/FarmLand.png",
+      "tileSize": 16,
+      "columns": 12,
+      "rows": 4,
+      "prefabs": []
+    },
+    {
       "id": "water",
       "type": "water",
       "displayName": "Water",
