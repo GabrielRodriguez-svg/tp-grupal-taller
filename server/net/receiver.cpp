@@ -136,6 +136,7 @@ void Receiver::lobby_operation(const LobbyOperation& oper) {
             } else {
                 protocol.send_lobby_status(LobbyStatus::INVALID_CODE);
             }
+            break;
         }
         default: {
             protocol.send_lobby_status(LobbyStatus::INVALID_OPERATION);
