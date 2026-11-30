@@ -51,6 +51,7 @@ signals:
     // A trigger from the active subzone towards this one
     void triggerRequested(ZoneType zone, int subZoneId);
     void addSubZoneRequested(ZoneType zone);
+    void dimensionsRequested(ZoneType zone, int subZoneId);
     void deleteRequested(ZoneType zone, int subZoneId);
 
 protected:

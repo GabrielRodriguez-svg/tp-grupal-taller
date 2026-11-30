@@ -304,12 +304,13 @@ void SubZoneDrawer::addRow(ZoneType zone, int subZoneId) {
             [this, zone, subZoneId]() { emit triggerRequested(zone, subZoneId); });
     smallButtonsLayout->addWidget(triggerButton);
 
-    // Not implemented yet
     QPushButton* dimensionsButton = new QPushButton(row);
     dimensionsButton->setFixedSize(SMALL_BUTTON_SIZE, SMALL_BUTTON_SIZE);
     dimensionsButton->setProperty("class", "DimensionsButton");
     dimensionsButton->setToolTip(QString("Modificar dimensiones de %1").arg(subZoneName));
     dimensionsButton->setAccessibleName(dimensionsButton->toolTip());
+    connect(dimensionsButton, &QPushButton::clicked, this,
+            [this, zone, subZoneId]() { emit dimensionsRequested(zone, subZoneId); });
     smallButtonsLayout->addWidget(dimensionsButton);
 
     QHBoxLayout* sideButtonsLayout = new QHBoxLayout();

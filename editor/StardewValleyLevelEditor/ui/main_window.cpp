@@ -9,6 +9,7 @@
 #include <QScrollBar>
 #include <QShortcut>
 #include <memory>
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -20,6 +21,7 @@
 #include "ui/main_menu.h"
 #include "ui/map_view.h"
 #include "ui/sub_zone_drawer.h"
+#include "ui/sub_zone_size_dialog.h"
 
 #include "ui_main_window.h"
 
@@ -85,12 +87,12 @@ void MainWindow::configureSubZoneDrawer() {
             [this](ZoneType zone, int subZoneId) {
                 startTriggerPlacement(zoneIndexOf(zone), subZoneId);
             });
-    connect(m_subZoneDrawer, &SubZoneDrawer::addSubZoneRequested, this, [this](ZoneType zone) {
-        if (!ensureTriggerPlacementInactive()) {
-            return;
-        }
-        createSubZone(zoneIndexOf(zone));
-    });
+    connect(m_subZoneDrawer, &SubZoneDrawer::addSubZoneRequested, this,
+            [this](ZoneType zone) { askAndCreateSubZone(zoneIndexOf(zone)); });
+    connect(m_subZoneDrawer, &SubZoneDrawer::dimensionsRequested, this,
+            [this](ZoneType zone, int subZoneId) {
+                askAndResizeSubZone(zoneIndexOf(zone), subZoneId);
+            });
     connect(m_subZoneDrawer, &SubZoneDrawer::deleteRequested, this,
             [this](ZoneType zone, int subZoneId) { deleteSubZone(zoneIndexOf(zone), subZoneId); });
 }
@@ -331,7 +333,7 @@ void MainWindow::initializeZone(ZoneType type, bool createDefaultSubZone) {
         m_subZoneDrawer->hide();
     });
     if (createDefaultSubZone) {
-        createSubZone(index, false);
+        createSubZone(index, EditorConfig::DEFAULT_SUBZONE_SIZE, false);
     }
 }
 
@@ -364,18 +366,66 @@ void MainWindow::selectZone(int index) {
     selectSubZone(index, subZones.front()->id());
 }
 
-void MainWindow::createSubZone(int zoneIndex, bool activate) {
+void MainWindow::createSubZone(int zoneIndex, QSize size, bool activate) {
     if (zoneIndex < 0 || zoneIndex >= m_zones.size()) {
         return;
     }
 
-    SubZone& subZone = documentZone(zoneIndex).addSubZone(EditorConfig::DEFAULT_SUBZONE_SIZE);
+    SubZone& subZone = documentZone(zoneIndex).addSubZone(size);
     const int id = subZone.id();
     attachScene(zoneIndex, id, new MapScene(subZone, m_assets, *m_brushState, this));
 
     m_subZoneDrawer->refresh();
     if (activate) {
         selectSubZone(zoneIndex, id);
+    }
+}
+
+void MainWindow::askAndCreateSubZone(int zoneIndex) {
+    if (zoneIndex < 0 || !ensureTriggerPlacementInactive()) {
+        return;
+    }
+
+    const std::optional<QSize> size = SubZoneSizeDialog::ask(
+            this,
+            QString("Nueva subzona de %1").arg(zoneInfo(m_zones.at(zoneIndex).type).displayName),
+            EditorConfig::DEFAULT_SUBZONE_SIZE);
+    if (size) {
+        createSubZone(zoneIndex, *size);
+    }
+}
+
+void MainWindow::askAndResizeSubZone(int zoneIndex, int subZoneId) {
+    MapScene* scene = sceneFor(zoneIndex, subZoneId);
+    if (!scene || !ensureTriggerPlacementInactive()) {
+        return;
+    }
+
+    const QSize currentSize = scene->subZone().size();
+    const std::optional<QSize> size = SubZoneSizeDialog::ask(
+            this, QString("Dimensiones de %1").arg(subZoneLabel(zoneIndex, subZoneId)),
+            currentSize);
+    if (!size || *size == currentSize) {
+        return;
+    }
+
+    // Anything left outside is lost so, ask for confirmation
+    if (size->width() < currentSize.width() || size->height() < currentSize.height()) {
+        if (QMessageBox::question(this, "Achicar subzona",
+                                  "Se perderá lo que quede fuera del nuevo tamaño (tiles, prefabs "
+                                  "y triggers). Esta acción no se puede deshacer.",
+                                  QMessageBox::Yes | QMessageBox::No,
+                                  QMessageBox::No) != QMessageBox::Yes) {
+            return;
+        }
+    }
+
+    m_document.resizeSubZone(m_zones.at(zoneIndex).type, subZoneId, *size);
+    scene->applySubZoneSize();
+    // Markers of the triggers left outside go away
+    m_triggerManager->rebuildAllMarkers();
+    if (scene == m_mapScene) {
+        ui->mapView->centerOnMap();
     }
 }
 

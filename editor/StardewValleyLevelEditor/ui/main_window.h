@@ -3,6 +3,7 @@
 
 #include <QHash>
 #include <QMainWindow>
+#include <QSize>
 #include <QString>
 #include <QVector>
 
@@ -50,7 +51,12 @@ private:
     QPushButton* zoneButton(ZoneType type) const;  // Button in the zone bar for each zone
     void selectZone(int index);
 
-    void createSubZone(int zoneIndex, bool activate = true);
+    void createSubZone(int zoneIndex, QSize size, bool activate = true);
+    // Asks for the size of a new subzone and creates it (nothing if cancelled)
+    void askAndCreateSubZone(int zoneIndex);
+    // Asks for the new size of the subzone and resizes it (asks for confirmation if it gets
+    // smaller)
+    void askAndResizeSubZone(int zoneIndex, int subZoneId);
     void selectSubZone(int zoneIndex, int subZoneId);
     // Asks for confirmation and deletes the subzone, its scene and its triggers
     void deleteSubZone(int zoneIndex, int subZoneId);
