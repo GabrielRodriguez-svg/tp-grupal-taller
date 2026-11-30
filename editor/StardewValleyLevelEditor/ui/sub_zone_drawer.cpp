@@ -148,10 +148,12 @@ bool SubZoneDrawer::eventFilter(QObject* watched, QEvent* event) {
 
 void SubZoneDrawer::show(ZoneType zone) {
     m_closeTimer->stop();
-    populate(zone);
+    // Already showing this zone: the rows are up to date (refresh rebuilds them when they change).
+    // Rebuilding them on every hover would delete the widgets right under the mouse
     if (m_isOpen && m_zone == zone) {
         return;
     }
+    populate(zone);
 
     QWidget* drawer = m_widgets.drawer;
     m_zone = zone;
@@ -219,7 +221,12 @@ void SubZoneDrawer::hideIfPointerOutside() {
 void SubZoneDrawer::populate(ZoneType zone) {
     QLayout* layout = m_widgets.rowsWidget->layout();
     while (QLayoutItem* item = layout->takeAt(0)) {
-        delete item->widget();
+        // The old rows may still be under the mouse, with Qt about to send them mouse or hover
+        // events. deleteLater frees them once those events are done (a plain delete crashed)
+        if (QWidget* row = item->widget()) {
+            row->hide();
+            row->deleteLater();
+        }
         delete item;
     }
     m_selectButtons.clear();
@@ -253,7 +260,12 @@ void SubZoneDrawer::populate(ZoneType zone) {
     m_widgets.drawer->setFixedWidth(zoneButton(zone)->width() + scrollBarWidth);
 
     if (m_isOpen && m_zone == zone) {
-        m_widgets.drawer->setGeometry(geometryFor(zone));
+        // If it is still opening, the animation goes to the new place instead of the old one
+        if (m_animation->state() == QAbstractAnimation::Running) {
+            m_slide->setEndValue(geometryFor(zone));
+        } else {
+            m_widgets.drawer->setGeometry(geometryFor(zone));
+        }
     }
 }
 
