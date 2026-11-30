@@ -40,8 +40,7 @@ void MapScene::applySubZoneSize() {
     m_paintTool.deactivate();
     m_triggerTool.deactivate();
 
-    int unresolvedTileCount = 0;
-    redrawFromSubZone(unresolvedTileCount);
+    redrawFromSubZone();
     updateSceneRect();
     update();  // Background and grid depend on the size
     refreshActiveTool();
@@ -228,7 +227,7 @@ void MapScene::drawBackground(QPainter* painter, const QRectF& rect) {
     painter->fillRect(rect.intersected(mapBounds()), MAP_AREA_COLOR);
 }
 
-void MapScene::redrawFromSubZone(int& unresolvedTileCount) {
+int MapScene::redrawFromSubZone() {
     resetTileItems();
 
     const QSize size = m_subZone->size();
@@ -239,7 +238,9 @@ void MapScene::redrawFromSubZone(int& unresolvedTileCount) {
             cells.append(QPoint(x, y));
         }
     }
+    int unresolvedTileCount = 0;
     for (int layer = 0; layer < EditorConfig::LAYER_COUNT; ++layer) {
         unresolvedTileCount += refreshCells(layer, cells);
     }
+    return unresolvedTileCount;
 }

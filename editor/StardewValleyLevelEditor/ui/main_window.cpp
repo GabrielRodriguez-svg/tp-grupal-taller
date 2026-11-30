@@ -296,7 +296,7 @@ bool MainWindow::loadMapFromFile(const QString& mapFilePath, QString& errorMessa
     for (int zoneIndex = 0; zoneIndex < m_zones.size(); ++zoneIndex) {
         for (const std::unique_ptr<SubZone>& subZone: documentZone(zoneIndex).subZones()) {
             MapScene* scene = new MapScene(*subZone, m_assets, *m_brushState, this);
-            scene->redrawFromSubZone(unresolvedTileCount);
+            unresolvedTileCount += scene->redrawFromSubZone();
             attachScene(zoneIndex, subZone->id(), scene);
         }
     }

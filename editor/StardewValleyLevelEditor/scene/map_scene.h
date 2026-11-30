@@ -49,8 +49,8 @@ public:
     int currentLayer() const;
 
     // Rebuilds every graphic item from the subzone data. Tiles without an image in the asset
-    // library are not drawn and are counted in `unresolvedTileCount`
-    void redrawFromSubZone(int& unresolvedTileCount);
+    // library are not drawn. Returns how many tiles had no image
+    int redrawFromSubZone();
     // Redraws the given cells of a layer from the subzone data (the tools call it after editing
     // the subzone). Returns how many tiles had no image
     int refreshCells(int layer, const QVector<QPoint>& cells);
