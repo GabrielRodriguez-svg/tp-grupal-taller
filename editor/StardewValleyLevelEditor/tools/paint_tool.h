@@ -23,6 +23,8 @@ public:
 
     void mousePress(QPoint tile, Qt::MouseButton button) override;
     void mouseMove(QPoint tile, Qt::MouseButtons buttons) override;
+    // Escape asks to drop the brush (using the scene signal)
+    bool keyPress(int key) override;
     void deactivate() override;
 
 private:

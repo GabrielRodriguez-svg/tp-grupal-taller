@@ -65,7 +65,8 @@ protected:
 signals:
     // Only in the trigger layer (emitted by TriggerTool): a tile of the subzone was clicked
     void tileClicked(const QPoint& tile, Qt::MouseButton button);
-    void cancelRequested();  // Escape was pressed in the trigger layer
+    void cancelRequested();      // Escape was pressed in the trigger layer
+    void brushClearRequested();  // Escape was pressed in a tile layer (emitted by PaintTool)
     void currentLayerChanged(int layer);
 
 private:

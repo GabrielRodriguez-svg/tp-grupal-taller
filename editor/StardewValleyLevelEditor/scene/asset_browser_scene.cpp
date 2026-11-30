@@ -112,11 +112,18 @@ void AssetBrowserScene::mousePressEvent(QGraphicsSceneMouseEvent* event) {
     event->accept();
 }
 
+void AssetBrowserScene::clearSelection() {
+    if (selectionBox) {
+        selectionBox->hide();
+    }
+}
+
 void AssetBrowserScene::selectTile(int tilesetIndex, int selectedTileX, int selectedTileY) {
     TilesetItem& tileset = m_tilesets[tilesetIndex];
     selectionBox->setRect(Grid::tileAreaToScene(QRect(0, 0, 1, 1)));
     selectionBox->setPos(tileset.bounds.topLeft() +
                          Grid::tileToScene(QPoint(selectedTileX, selectedTileY)));
+    selectionBox->show();
 
     emit tileSelected(TileRef{tileset.data.id, selectedTileX, selectedTileY});
 }
@@ -127,6 +134,7 @@ void AssetBrowserScene::selectPrefab(int tilesetIndex, const PrefabDefinition& p
                                                       prefab.widthTiles, prefab.heightTiles);
     selectionBox->setRect(0, 0, sourcePixels.width(), sourcePixels.height());
     selectionBox->setPos(tileset.bounds.topLeft() + sourcePixels.topLeft());
+    selectionBox->show();
 
     emit prefabSelected(tileset.data.id, prefab);
 }

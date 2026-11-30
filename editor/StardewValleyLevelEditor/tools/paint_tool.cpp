@@ -82,6 +82,14 @@ void PaintTool::mouseMove(QPoint tile, Qt::MouseButtons buttons) {
     updatePreview(tile);
 }
 
+bool PaintTool::keyPress(int key) {
+    if (key != Qt::Key_Escape) {
+        return false;
+    }
+    emit m_scene.brushClearRequested();
+    return true;
+}
+
 void PaintTool::deactivate() {
     m_preview->hide();
     m_previewOutline->hide();

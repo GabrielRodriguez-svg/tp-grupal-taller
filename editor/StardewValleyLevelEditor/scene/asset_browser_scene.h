@@ -18,6 +18,9 @@ class AssetBrowserScene: public QGraphicsScene {
 public:
     explicit AssetBrowserScene(QObject* parent = nullptr);
     void setTilesetRows(const QList<QList<TilesetViewData>>& tilesetRows);
+    // Hides the selection box: nothing is selected until the user clicks a tile or prefab in the
+    // asset browser again
+    void clearSelection();
 signals:
     void tileSelected(const TileRef& tile);
     void prefabSelected(const QString& tilesetId, const PrefabDefinition& prefab);

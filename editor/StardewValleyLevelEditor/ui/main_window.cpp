@@ -486,6 +486,11 @@ void MainWindow::createSubZone(int zoneIndex, bool activate) {
 }
 
 void MainWindow::attachScene(int zoneIndex, int subZoneId, MapScene* scene) {
+    // Escape in a tile layer drops the brush: no preview and nothing selected in the browser
+    connect(scene, &MapScene::brushClearRequested, this, [this]() {
+        m_brushState->setBrush(Brush::none());
+        m_assetBrowserScene->clearSelection();
+    });
     m_triggerManager->registerScene(scene);
     m_zones[zoneIndex].scenes.insert(subZoneId, scene);
 }

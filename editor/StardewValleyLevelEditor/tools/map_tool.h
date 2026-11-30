@@ -16,7 +16,7 @@ public:
     virtual void mouseMove(QPoint tile, Qt::MouseButtons buttons) = 0;
     // Returns true if the tool used the key
     virtual bool keyPress(int key) {
-        Q_UNUSED(key); // Silence unused parameter warning
+        Q_UNUSED(key);  // Silence unused parameter warning
         return false;
     }
     // The tool stops being used (another mode or the mouse left the map): hide its preview
