@@ -26,6 +26,7 @@ private:
     SDL2pp::Texture crops_sheet;
     SDL2pp::Texture ores_sheet;
     SDL2pp::Texture chest;
+    SDL2pp::Texture furniture_sheet;
 
     static Sprite whole_sprite(SDL2pp::Texture& texture);
 
@@ -33,6 +34,7 @@ private:
     std::optional<Sprite> product_sprite(uint8_t subtype);
     std::optional<Sprite> plant_sprite(uint8_t column, uint8_t subtype);
     std::optional<Sprite> ore_sprite(uint8_t subtype);
+    std::optional<Sprite> decoration_sprite(uint8_t subtype);
 
 public:
     explicit ItemCatalog(SDL2pp::Renderer& renderer);

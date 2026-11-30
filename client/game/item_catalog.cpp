@@ -7,6 +7,7 @@
 #include "common/protocol/inventory/item_type.h"
 #include "common/protocol/inventory/product_type.h"
 #include "common/protocol/inventory/tool_type.h"
+#include "game/decoration_cells.h"
 #include "game/ore_cells.h"
 
 static constexpr const char* CROPS_SHEET_PATH = ASSETS_DIR "/items/crops.png";
@@ -36,7 +37,8 @@ ItemCatalog::ItemCatalog(SDL2pp::Renderer& renderer):
         products(),
         crops_sheet(renderer, CROPS_SHEET_PATH),
         ores_sheet(renderer, OreCells::SHEET_PATH),
-        chest(renderer, CHEST_PATH) {
+        chest(renderer, CHEST_PATH),
+        furniture_sheet(renderer, DecorationCells::SHEET_PATH) {
     for (const auto& [tool, path]: TOOL_SPRITES) {
         tools.emplace(static_cast<uint8_t>(tool), SDL2pp::Texture(renderer, path));
     }
@@ -60,6 +62,8 @@ std::optional<ItemCatalog::Sprite> ItemCatalog::sprite(const ItemInfo& item) {
             return product_sprite(item.subtype);
         case ItemType::CHEST:
             return whole_sprite(chest);
+        case ItemType::DECORATION:
+            return decoration_sprite(item.subtype);
         default:
             return std::nullopt;
     }
@@ -101,4 +105,12 @@ std::optional<ItemCatalog::Sprite> ItemCatalog::ore_sprite(uint8_t subtype) {
         return std::nullopt;
     }
     return Sprite{&ores_sheet, *cell};
+}
+
+std::optional<ItemCatalog::Sprite> ItemCatalog::decoration_sprite(uint8_t subtype) {
+    const std::optional<SDL2pp::Rect> cell = DecorationCells::cell_of(subtype);
+    if (!cell) {
+        return std::nullopt;
+    }
+    return Sprite{&furniture_sheet, *cell};
 }
