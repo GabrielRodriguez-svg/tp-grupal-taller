@@ -5,12 +5,15 @@
 #include "common/entity/entity_info.h"
 #include "common/entity/entity_kind.h"
 #include "common/protocol/game/server_to_client/center_state.h"
+#include "common/protocol/game/server_to_client/clock.h"
 #include "common/protocol/game/server_to_client/entity_added.h"
+#include "common/protocol/game/server_to_client/inventory_dto.h"
 #include "common/protocol/game/server_to_client/players_on_map.h"
 #include "common/protocol/game/server_to_client/self_stats.h"
 #include "common/protocol/game/server_to_client/server_msg.h"
 #include "common/protocol/game/server_to_client/snapshot.h"
 #include "common/protocol/game/server_to_client/welcome.h"
+#include "common/protocol/game/server_to_client/world_map.h"
 #include "common/protocol/game/server_to_client/zone_state.h"
 #include "common/queue.h"
 #include "entity/player/vitals.h"
@@ -43,26 +46,52 @@ void Game::send_zone_state(const ZoneLocation& location, ClientQueue queue) {
     queue->push(ServerMessage(std::move(info_state)));
 }
 
+AllEntityInfo Game::make_entity_info(const Entity& entity) {
+    const auto* player = dynamic_cast<const Player*>(&entity);
+    if (player != nullptr) {
+        return AllEntityInfo(entity.get_id(), entity.get_kind(), entity.get_subtype(),
+                             entity.get_position().get_x(), entity.get_position().get_y(),
+                             entity.get_direction(), entity.get_state(), entity.flags(),
+                             get_player_info(player->get_name(), *player));
+    }
+    return AllEntityInfo(entity.get_id(), entity.get_kind(), entity.get_subtype(),
+                         entity.get_position().get_x(), entity.get_position().get_y(),
+                         entity.get_direction(), entity.get_state(), entity.flags());
+}
+
+void Game::broadcast_player_added(const Player& player) {
+    const auto location = player.get_actual_location();
+    const auto entity_id = player.get_id();
+    auto entity_info = make_entity_info(player);
+    broadcast(ServerMessage(EntityAddedDTO(std::move(entity_info))),
+              [&location, entity_id](const Player& other_player) {
+                  return other_player.get_id() != entity_id &&
+                         other_player.get_actual_location() == location;
+              });
+}
+
 void Game::send_entities_added(const ZoneLocation& location, ClientQueue client_queue) {
     for (const auto& [_, ptr_entity]: all_entities) {
 
         if (ptr_entity->get_location() == location) {
-            auto entity_info = AllEntityInfo(
-                    ptr_entity->get_id(), ptr_entity->get_kind(), ptr_entity->get_subtype(),
-                    ptr_entity->get_position().get_x(), ptr_entity->get_position().get_y(),
-                    ptr_entity->get_direction(), ptr_entity->get_state(), ptr_entity->flags());
+            auto entity_info = make_entity_info(*ptr_entity);
             client_queue->push(ServerMessage(EntityAddedDTO(std::move(entity_info))));
         }
     }
 }
 
-void Game::send_first_join(const Player& player, ClientQueue queue) {
-    auto& actual_location = player.get_actual_location();
+void Game::send_first_join(Player& player, ClientQueue queue) {
+    const auto& actual_location = player.get_actual_location();
     send_welcome(player, queue);
     send_zone_info(actual_location, queue);
     send_zone_state(actual_location, queue);
     send_entities_added(actual_location, queue);
+    send_self_stats(player.get_name());
+    queue->push(ServerMessage(InventoryDTO(player.inventory_slots())));
+    queue->push(ServerMessage(ClockDTO(static_cast<uint16_t>(clock.day()),
+                                       static_cast<uint16_t>(clock.minutes_of_day()))));
     queue->push(ServerMessage(CenterStateDTO(community_center.state())));
+    queue->push(ServerMessage(ServerOp::WorldMapDTO(world.get_world_map())));
 }
 
 void Game::send_players_on_map(const Client& client) {

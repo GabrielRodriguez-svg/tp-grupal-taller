@@ -26,6 +26,7 @@
 #include "common/protocol/game/server_to_client/inventory_dto.h"
 #include "common/protocol/game/server_to_client/multiplayer_code.h"
 #include "common/protocol/game/server_to_client/server_msg.h"
+#include "common/protocol/inventory/item_info.h"
 #include "common/protocol/inventory/item_type.h"
 #include "common/protocol/inventory/quality.h"
 #include "common/queue.h"
@@ -41,6 +42,21 @@
 #include "server/game/market/merchant_names.h"
 
 #include "game.h"
+
+namespace {
+
+bool inventories_equal(const std::vector<SlotInfo>& left, const std::vector<SlotInfo>& right) {
+    return left.size() == right.size() &&
+           std::equal(left.begin(), left.end(), right.begin(),
+                      [](const SlotInfo& first, const SlotInfo& second) {
+                          return first.info.item_type == second.info.item_type &&
+                                 first.info.subtype == second.info.subtype &&
+                                 first.info.quality == second.info.quality &&
+                                 first.amount == second.amount;
+                      });
+}
+
+}  // namespace
 
 void Game::send_chat(const std::string& player_name, const std::string& text,
                      const KindMessage& kind, const std::optional<std::string>& recipient) {
@@ -93,8 +109,17 @@ void Game::send_npc_command(const std::string& player_name, const std::string& t
                     return std::hypot(dx, dy) <= PLAYER_INTERACTION_RANGE;
                 });
         if (nearby_merchant) {
+            const auto previous_inventory = player.inventory_slots();
+            const auto previous_coins = player.get_actual_coins();
             answer = run_market_command(market, *merchant, text, player.get_wallet(),
                                         player.get_inventory());
+            auto current_inventory = player.inventory_slots();
+            if (!inventories_equal(previous_inventory, current_inventory)) {
+                send_to(player_name, ServerMessage(InventoryDTO(std::move(current_inventory))));
+            }
+            if (previous_coins != player.get_actual_coins()) {
+                send_self_stats(player_name);
+            }
         } else {
             answer = "No estás cerca de ese comerciante.";
         }

@@ -11,6 +11,7 @@
 #include "common/map/tile_info.h"
 #include "common/protocol/game/client_to_server/client_msg.h"
 #include "common/protocol/game/game_operations.h"
+#include "common/protocol/game/server_to_client/clock.h"
 #include "common/protocol/game/server_to_client/entity_added.h"
 #include "common/protocol/game/server_to_client/entity_removed.h"
 #include "common/protocol/game/server_to_client/server_msg.h"
@@ -62,6 +63,7 @@ void Game::update_entities() {
                 if (player->get_actual_location() == trap->location &&
                     trap->area.intersects(player->local_hitbox())) {
                     player->take_damage(trap->damage);
+                    send_self_stats(player->get_name());
                 }
             }
         } else if (const auto* killed = std::get_if<EnemyKilledEvent>(&event)) {
@@ -70,6 +72,13 @@ void Game::update_entities() {
                 complete_center_set(SetType::FIGHT_SET);
             }
         } else if (const auto* damage = std::get_if<EnemyDamageEvent>(&event)) {
+            const auto damaged_player =
+                    std::find_if(players.begin(), players.end(), [damage](const auto& entry) {
+                        return entry.second.second.get_id() == damage->player_id;
+                    });
+            if (damaged_player != players.end() && damaged_player->second.second.connected()) {
+                send_self_stats(damaged_player->first);
+            }
             const auto encounter = active_skull_encounters.find(damage->player_id);
             if (encounter != active_skull_encounters.end() && encounter->second == damage->room) {
                 damaged_during_skull_encounter.insert(damage->player_id);
@@ -161,7 +170,6 @@ void Game::process_commands() {
     }
 }
 
-
 void Game::notify_players() {
     for (auto& [player_name, client]: players) {
         auto& player = client.second;
@@ -187,4 +195,10 @@ void Game::notify_players() {
     }
 }
 
-void Game::advance_clock() { clock.tick(); }
+void Game::advance_clock() {
+    if (clock.tick()) {
+        broadcast(ServerMessage(ClockDTO(static_cast<uint16_t>(clock.day()),
+                                         static_cast<uint16_t>(clock.minutes_of_day()))),
+                  [](const Player&) { return true; });
+    }
+}

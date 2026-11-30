@@ -220,6 +220,8 @@ std::vector<SlotInfo> Player::inventory_slots() { return inventory.list_items();
 
 const Appearance& Player::get_appearance() const { return appearance; }
 
+const std::string& Player::get_name() const { return name; }
+
 const ZoneLocation& Player::get_actual_location() const { return location; }
 
 void Player::interact_entity(EntityID id_) { last_entity_interacted = id_; }
