@@ -145,6 +145,8 @@ public:
 
     const Appearance& get_appearance() const;
 
+    const std::string& get_name() const;
+
     const ZoneLocation& get_actual_location() const;
 
     void interact_entity(EntityID id);

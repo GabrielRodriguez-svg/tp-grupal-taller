@@ -174,7 +174,8 @@ void Game::process_switched_zone(const std::string& player_name, Player& player)
 
     auto player_info = AllEntityInfo(player.get_id(), player.get_kind(), player.get_subtype(),
                                      player.get_position().get_x(), player.get_position().get_y(),
-                                     player.get_direction(), player.get_state(), player.flags());
+                                     player.get_direction(), player.get_state(), player.flags(),
+                                     get_player_info(player.get_name(), player));
     broadcast(ServerMessage(EntityAddedDTO(std::move(player_info))),
               [&new_location, &player](const Player& other_player) {
                   return other_player.get_id() != player.get_id() &&
