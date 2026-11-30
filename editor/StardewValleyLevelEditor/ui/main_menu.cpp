@@ -3,10 +3,10 @@
 #include <QFileDialog>
 #include <QInputDialog>
 #include <QLineEdit>
-#include <QMessageBox>
 #include <QPushButton>
 
 #include "ui/main_window.h"
+#include "ui/message_dialog.h"
 
 #include "ui_main_menu.h"
 
@@ -28,7 +28,7 @@ void MainMenu::onNewMapClicked() {
         return;
     }
     if (mapName.trimmed().isEmpty()) {
-        QMessageBox::warning(this, "Nombre inválido", "El mapa debe tener un nombre.");
+        MessageDialog::inform(this, "Nombre inválido", "El mapa debe tener un nombre.");
         return;
     }
 
@@ -49,7 +49,7 @@ void MainMenu::onLoadMapClicked() {
     QString errorMessage;
     if (!editorWindow->loadMapFromFile(filePath, errorMessage)) {
         delete editorWindow;
-        QMessageBox::warning(this, "Error al cargar mapa", errorMessage);
+        MessageDialog::inform(this, "Error al cargar mapa", errorMessage);
         return;
     }
 

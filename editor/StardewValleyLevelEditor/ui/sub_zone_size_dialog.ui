@@ -14,17 +14,27 @@
    <string>Dimensiones de la subzona</string>
   </property>
   <property name="styleSheet">
-   <string notr="true">/* The buttons use the classes of the main window style sheet (inherited from the parent) That's why they aren't defined here*/
-
-/* The dialog covers the whole editor window: a dark backdrop with the card in the middle
-   (the backdrop is a frame inside the dialog: the translucent dialog itself doesn't paint it) */
-QFrame#backdrop {
+   <string notr="true">QFrame#backdrop {
 	background-color: rgba(0, 0, 0, 140);
 }
 
 QFrame#card {
 	border-image: url(:/textures/HomesteadTexture.png) 32 32 32 32 stretch stretch;
 	border: 16px transparent;
+}
+
+/* (copied so Designer shows them too) */
+QPushButton[class=&quot;MedievalButton&quot;] {
+	background: transparent;
+	border-image: url(:/textures/MedievalButtonNormal.png);
+	border: 16px transparent;
+	padding: 0px;
+}
+QPushButton[class=&quot;MedievalButton&quot;]:hover {
+	border-image: url(:/textures/MedievalButtonHover.png);
+}
+QPushButton[class=&quot;MedievalButton&quot;]:pressed {
+	border-image: url(:/textures/MedievalButtonPressed.png);
 }</string>
   </property>
   <layout class="QVBoxLayout" name="dialogLayout">
@@ -43,7 +53,7 @@ QFrame#card {
    <item>
     <widget class="QFrame" name="backdrop">
      <layout class="QVBoxLayout" name="backdropLayout">
-      <item alignment="Qt::AlignmentFlag::AlignCenter">
+      <item>
        <widget class="QFrame" name="card">
         <layout class="QVBoxLayout" name="cardLayout">
          <property name="spacing">

@@ -3,7 +3,6 @@
 #include <QDir>
 #include <QFileDialog>
 #include <QList>
-#include <QMessageBox>
 #include <QPair>
 #include <QPushButton>
 #include <QScrollBar>
@@ -20,6 +19,7 @@
 #include "ui/asset_browser_panel.h"
 #include "ui/main_menu.h"
 #include "ui/map_view.h"
+#include "ui/message_dialog.h"
 #include "ui/sub_zone_drawer.h"
 #include "ui/sub_zone_size_dialog.h"
 
@@ -100,7 +100,7 @@ void MainWindow::configureSubZoneDrawer() {
 void MainWindow::configureAssetBrowser() {
     QString errorMessage;
     if (!m_assets.loadDefault(errorMessage)) {
-        QMessageBox::critical(this, "Error en el catálogo de assets", errorMessage);
+        MessageDialog::inform(this, "Error en el catálogo de assets", errorMessage);
     }
 
     const AssetBrowserPanel::Widgets widgets{
@@ -157,7 +157,7 @@ void MainWindow::connectUiSignals() {
     connect(m_triggerManager, &TriggerManager::subZoneChangeRequested, this,
             [this](ZoneType zone, int subZoneId) { selectSubZone(zoneIndexOf(zone), subZoneId); });
     connect(m_triggerManager, &TriggerManager::errorOccurred, this,
-            [this](const QString& message) { QMessageBox::warning(this, "Trigger", message); });
+            [this](const QString& message) { MessageDialog::inform(this, "Trigger", message); });
     ui->mapView->setZoomPercent(ui->mapView->zoomPercent());  // Applies the initial zoom
 }
 
@@ -244,12 +244,9 @@ void MainWindow::returnToMainMenu() {
         return;
     }
 
-    const QMessageBox::StandardButton answer =
-            QMessageBox::question(this, "Volver al menú principal",
-                                  "¿Deseas volver al menú principal? Los cambios no guardados se "
-                                  "perderán.",
-                                  QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
-    if (answer != QMessageBox::Yes) {
+    if (!MessageDialog::confirm(this, "Volver al menú principal",
+                                "¿Deseas volver al menú principal? Los cambios no guardados se "
+                                "perderán.")) {
         return;
     }
 
@@ -275,13 +272,13 @@ void MainWindow::saveMap() {
 
     QString errorMessage;
     if (!MapSerializer::saveMap(outputDirectory, m_document, errorMessage)) {
-        QMessageBox::critical(this, "Error",
+        MessageDialog::inform(this, "Error",
                               QString("No se pudo guardar el mapa: %1").arg(errorMessage));
         return;
     }
 
     m_lastMapSaveDirectory = outputDirectory;
-    QMessageBox::information(
+    MessageDialog::inform(
             this, "Éxito",
             QString("El mapa \"%1\" se guardó correctamente.").arg(m_document.name()));
 }
@@ -311,7 +308,7 @@ bool MainWindow::loadMapFromFile(const QString& mapFilePath, QString& errorMessa
     m_subZoneDrawer->refresh();
 
     if (unresolvedTileCount > 0) {
-        QMessageBox::warning(
+        MessageDialog::inform(
                 this, "Mapa cargado parcialmente",
                 QString("El mapa \"%1\" se cargó, pero %2 tiles no pudieron resolverse.")
                         .arg(m_document.name())
@@ -411,11 +408,9 @@ void MainWindow::askAndResizeSubZone(int zoneIndex, int subZoneId) {
 
     // Anything left outside is lost so, ask for confirmation
     if (size->width() < currentSize.width() || size->height() < currentSize.height()) {
-        if (QMessageBox::question(this, "Achicar subzona",
-                                  "Se perderá lo que quede fuera del nuevo tamaño (tiles, prefabs "
-                                  "y triggers). Esta acción no se puede deshacer.",
-                                  QMessageBox::Yes | QMessageBox::No,
-                                  QMessageBox::No) != QMessageBox::Yes) {
+        if (!MessageDialog::confirm(this, "Achicar subzona",
+                                    "Se perderá lo que quede fuera del nuevo tamaño (tiles, "
+                                    "prefabs y triggers). Esta acción no se puede deshacer.")) {
             return;
         }
     }
@@ -438,9 +433,7 @@ void MainWindow::deleteSubZone(int zoneIndex, int subZoneId) {
     const QString question = QString("¿Eliminar %1 y sus triggers? Esta acción no se puede "
                                      "deshacer.")
                                      .arg(subZoneLabel(zoneIndex, subZoneId));
-    if (QMessageBox::question(this, "Eliminar subzona", question,
-                              QMessageBox::Yes | QMessageBox::No,
-                              QMessageBox::No) != QMessageBox::Yes) {
+    if (!MessageDialog::confirm(this, "Eliminar subzona", question)) {
         return;
     }
 
@@ -577,8 +570,8 @@ bool MainWindow::ensureTriggerPlacementInactive() {
         return true;
     }
 
-    QMessageBox::warning(this, "Trigger en curso",
-                         "Cancela o termina el trigger actual antes de continuar.");
+    MessageDialog::inform(this, "Trigger en curso",
+                          "Cancela o termina el trigger actual antes de continuar.");
     return false;
 }
 

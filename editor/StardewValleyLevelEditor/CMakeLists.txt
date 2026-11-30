@@ -58,6 +58,8 @@ set(EDITOR_UI_SOURCES
     ui/asset_browser_panel.h ui/asset_browser_panel.cpp
     ui/sub_zone_drawer.h ui/sub_zone_drawer.cpp
     ui/sub_zone_size_dialog.h ui/sub_zone_size_dialog.cpp ui/sub_zone_size_dialog.ui
+    ui/message_dialog.h ui/message_dialog.cpp ui/message_dialog.ui
+    ui/overlay_dialog.h
 )
 
 qt_add_executable(StardewValleyLevelEditor

@@ -4,6 +4,7 @@
 #include <QSpinBox>
 
 #include "core/editor_config.h"
+#include "ui/overlay_dialog.h"
 
 #include "ui_sub_zone_size_dialog.h"
 
@@ -13,11 +14,7 @@ SubZoneSizeDialog::SubZoneSizeDialog(QWidget* parent, const QString& title, QSiz
     setWindowTitle(title);
     ui->titleLabel->setText(title);
 
-    setWindowFlags(Qt::Dialog | Qt::FramelessWindowHint);
-    setAttribute(Qt::WA_TranslucentBackground);
-    if (parent) {
-        setGeometry(parent->window()->geometry());
-    }
+    coverParentWindow(*this, *ui->card);
 
     for (QSpinBox* spinBox: {ui->widthSpinBox, ui->heightSpinBox}) {
         spinBox->setRange(EditorConfig::MIN_SUBZONE_SIDE, EditorConfig::MAX_SUBZONE_SIDE);
