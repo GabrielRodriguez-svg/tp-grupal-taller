@@ -9,6 +9,8 @@
 #include <QPoint>
 #include <QPropertyAnimation>
 #include <QPushButton>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QSizePolicy>
 #include <QString>
 #include <QTimer>
@@ -46,6 +48,8 @@ SubZoneDrawer::SubZoneDrawer(const MapDocument& document, const Widgets& widgets
         m_isOpen(false),
         m_activeSubZoneId(-1) {
     m_widgets.drawer->hide();
+    // The list only scrolls up and down: when the rows don't fit, the drawer gets wider instead
+    m_widgets.scrollArea->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
 
     // While the effect is enabled the drawer is drawn to an image first and then faded, so it is
     // only enabled during the animation: once open, the drawer looks exactly as without it
@@ -150,7 +154,6 @@ void SubZoneDrawer::show(ZoneType zone) {
     }
 
     QWidget* drawer = m_widgets.drawer;
-    drawer->setFixedWidth(zoneButton(zone)->width());
     m_zone = zone;
 
     // A hidden drawer comes from a bit below and invisible. One that is still closing goes back
@@ -232,7 +235,23 @@ void SubZoneDrawer::populate(ZoneType zone) {
     const QMargins margins = m_widgets.drawerLayout->contentsMargins();
     const int height = (subZoneCount + 1) * ROW_HEIGHT + subZoneCount * layout->spacing() +
                        margins.top() + margins.bottom() + m_widgets.drawerLayout->spacing();
-    m_widgets.drawer->setFixedHeight(qMin(height, m_widgets.drawer->window()->height() / 2));
+    const int drawerHeight = qMin(height, m_widgets.drawer->window()->height() / 2);
+    m_widgets.drawer->setFixedHeight(drawerHeight);
+
+    // If the rows don't fit they scroll, and the scroll bar takes width from them: the drawer gets
+    // wider by the bar so the rows keep the width of the zone button
+    const int rowsHeight =
+            subZoneCount * ROW_HEIGHT + qMax(0, subZoneCount - 1) * layout->spacing();
+    const int frameHeight = m_widgets.drawer->height() - m_widgets.drawer->contentsRect().height();
+    const int visibleRowsHeight = drawerHeight - frameHeight - margins.top() - margins.bottom() -
+                                  m_widgets.addSubZoneButton->minimumHeight() -
+                                  m_widgets.drawerLayout->spacing();
+    const int scrollBarWidth =
+            rowsHeight > visibleRowsHeight ?
+                    m_widgets.scrollArea->verticalScrollBar()->sizeHint().width() :
+                    0;
+    m_widgets.drawer->setFixedWidth(zoneButton(zone)->width() + scrollBarWidth);
+
     if (m_isOpen && m_zone == zone) {
         m_widgets.drawer->setGeometry(geometryFor(zone));
     }

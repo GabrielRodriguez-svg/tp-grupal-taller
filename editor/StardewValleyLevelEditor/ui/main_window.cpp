@@ -61,6 +61,7 @@ MainWindow::~MainWindow() { delete ui; }
 void MainWindow::configureSubZoneDrawer() {
     SubZoneDrawer::Widgets widgets;
     widgets.drawer = ui->subZoneDrawerWidget;
+    widgets.scrollArea = ui->scrollArea;
     widgets.rowsWidget = ui->subZonesSelectionButtonsWidget;
     widgets.drawerLayout = ui->subZoneDrawerLayout;
     widgets.addSubZoneButton = ui->addSubZoneButton;

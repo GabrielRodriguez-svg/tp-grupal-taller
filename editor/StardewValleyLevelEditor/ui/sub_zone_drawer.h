@@ -17,6 +17,7 @@ class QGraphicsOpacityEffect;
 class QParallelAnimationGroup;
 class QPropertyAnimation;
 class QPushButton;
+class QScrollArea;
 class QTimer;
 class QVBoxLayout;
 class QWidget;
@@ -30,7 +31,8 @@ public:
     // The widgets of main_window.ui it drives
     struct Widgets {
         QWidget* drawer;
-        QWidget* rowsWidget;  // Where the subzone rows go (buttons and so)
+        QScrollArea* scrollArea;  // Scrolls the rows when they don't fit
+        QWidget* rowsWidget;      // Where the subzone rows go (buttons and so)
         QVBoxLayout* drawerLayout;
         QPushButton* addSubZoneButton;
         QWidget* container;  // The drawer is placed above the zone button, inside this widget
