@@ -203,7 +203,7 @@ QScrollBar::sub-page:horizontal {
 }</string>
   </property>
   <widget class="QWidget" name="centralwidget">
-   <widget class="QGraphicsView" name="mapView">
+   <widget class="MapView" name="mapView">
     <property name="geometry">
      <rect>
       <x>0</x>
@@ -1080,6 +1080,13 @@ QComboBox QAbstractItemView::item:selected {
    </property>
   </widget>
  </widget>
+ <customwidgets>
+  <customwidget>
+   <class>MapView</class>
+   <extends>QGraphicsView</extends>
+   <header>ui/map_view.h</header>
+  </customwidget>
+ </customwidgets>
  <resources/>
  <connections/>
 </ui>

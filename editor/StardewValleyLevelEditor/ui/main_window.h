@@ -4,7 +4,6 @@
 #include <QEasingCurve>
 #include <QHash>
 #include <QMainWindow>
-#include <QPoint>
 #include <QPropertyAnimation>
 #include <QRect>
 #include <QString>
@@ -51,11 +50,6 @@ private slots:
     void showAssetCategory(const QString& categoryName);
     void setTilesetZoom(int zoomPercent);
 
-    // Map Zoom
-    void setMapZoomPreset(int zoomPercent);
-    void zoomMapIn();
-    void zoomMapOut();
-
     void on_btnCategoryTerrain_clicked();
     void on_btnCategoryTerrainDecoration_clicked();
     void on_btnCategoryDungeon_clicked();
@@ -63,15 +57,12 @@ private slots:
     void on_btnCategoryStructures_clicked();
 
 private:
-    void configureMapView();
     void configureSubZoneDrawer();
     void configureAssetBrowser();
     void configureTilesetView();
     void connectUiSignals();
     void displayCategoryTilesets(const QString& categoryName);
     void updateUIElementsGeometry();
-    void setMapZoom(int zoomPercent, const QPoint& anchorPosition);
-    void zoomMapBySteps(int steps, const QPoint& anchorPosition);
 
     void initializeZone(ZoneType type, bool createDefaultSubZone);
     QPushButton* zoneButton(ZoneType type) const;  // Button in the zone bar for each zone
@@ -131,10 +122,6 @@ private:
     bool m_isAssetBrowserOpen;
     QString m_currentAssetCategory;
     bool m_hasCenteredMapView;
-    int m_mapZoomPercent;
-    int m_pendingWheelZoomDelta;
-    bool m_isMapPanning;
-    QPoint m_lastMapPanPosition;
 
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override;

@@ -29,6 +29,7 @@ class SubZone;
 // mouse and keyboard input to the tool of the current layer: PaintTool in the tile layers,
 // TriggerTool in the trigger layer. This class only keeps the graphic items (SubZone, the assets
 // and the brush outlive the scene) Every tile is drawn from the AssetLibrary
+// What is shown through MapView (the camera), one scene per subzone
 class MapScene: public QGraphicsScene {
     Q_OBJECT
 
