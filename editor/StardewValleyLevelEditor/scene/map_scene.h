@@ -16,15 +16,19 @@
 #include <array>
 
 #include "core/editor_config.h"
+#include "tools/paint_tool.h"
+#include "tools/trigger_tool.h"
 
 class AssetLibrary;
 class BrushState;
+class MapTool;
 class QKeyEvent;
 class SubZone;
 
-// Draws ONE subzone and manages the user's mouse input, transforming them to subzone edit (The tile
-// data and the editing rules live in SubZone) This class only keeps the graphic items (SubZone, the
-// assets and the brush outlive the scene) Every tile is drawn from the AssetLibrary
+// Draws ONE subzone (The tile data and the editing rules live in SubZone) and sends the user's
+// mouse and keyboard input to the tool of the current layer: PaintTool in the tile layers,
+// TriggerTool in the trigger layer. This class only keeps the graphic items (SubZone, the assets
+// and the brush outlive the scene) Every tile is drawn from the AssetLibrary
 class MapScene: public QGraphicsScene {
     Q_OBJECT
 
@@ -33,16 +37,22 @@ public:
              QObject* parent = nullptr);
 
     const SubZone& subZone() const;
+    int currentLayer() const;
 
     // Rebuilds every graphic item from the subzone data. Tiles without an image in the asset
     // library are not drawn and are counted in `unresolvedTileCount`
     void redrawFromSubZone(int& unresolvedTileCount);
-    void updatePlacementPreview(const QPointF scenePos);
-    int currentLayer() const;
+    // Redraws the given cells of a layer from the subzone data (the tools call it after editing
+    // the subzone). Returns how many tiles had no image
+    int refreshCells(int layer, const QVector<QPoint>& cells);
+
+    // The mouse is over `scenePos` without going through the scene events
+    void hoverAt(QPointF scenePos);
+    // The mouse left the map view: the active tool hides its preview
+    void hoverLeft();
 
 public slots:
     void setCurrentLayer(int layer);
-    void clearPlacementPreview();
 
 protected:
     void drawForeground(QPainter* painter, const QRectF& rect) override;
@@ -53,43 +63,37 @@ protected:
     void keyPressEvent(QKeyEvent* event) override;
 
 signals:
-    // Only in the trigger layer: a tile of the subzone was clicked
+    // Only in the trigger layer (emitted by TriggerTool): a tile of the subzone was clicked
     void tileClicked(const QPoint& tile, Qt::MouseButton button);
-    void cancelRequested();  // Escape was pressed
+    void cancelRequested();  // Escape was pressed in the trigger layer
     void currentLayerChanged(int layer);
 
 private:
     int m_currentLayer;
     QRectF mapBounds() const;
 
-    QGraphicsPixmapItem* m_placementPreview;
-    QGraphicsRectItem* m_placementPreviewOutline;
-
-    QPointF m_lastMousePosition;
-    bool m_hasMousePosition;
-
     SubZone* m_subZone;
     const AssetLibrary* m_assets;
-    const BrushState* m_brushState;
+
+    PaintTool m_paintTool;
+    TriggerTool m_triggerTool;
+
+    // Last tile under the mouse, so the active tool can refresh its preview when the layer or the
+    // brush change
+    QPoint m_hoverTile;
+    bool m_isHovering;
 
     // Graphic item drawn for each cell of each layer (nullptr where nothing is drawn)
     // Indexed: [layer][y][x] like the cells in subzone
     std::array<QVector<QVector<QGraphicsPixmapItem*>>, EditorConfig::LAYER_COUNT> m_tileItems;
 
-    void paintTile(QPointF scenePos);
-    void placePrefab(QPointF scenePos);
-    void eraseTile(QPointF scenePos);
-    QPoint prefabPlacementOrigin(QPointF scenePos) const;
-    QPixmap brushPreviewImage() const;  // Image of the current brush (null if there is none)
-    void updateTriggerLayerPreview(QPoint tile);  // Outline of the tile under the mouse
-    void handleBrushChanged();
+    MapTool* activeTool();
+    void refreshActiveTool();
 
     void resetTileItems();
     QGraphicsPixmapItem*& tileItemAt(int layer, QPoint tile);
     void setTileItem(int layer, QPoint tile, const QPixmap& image);
     void clearTileItem(int layer, QPoint tile);
-    // Redraws the given cells from the subzone data. Returns how many tiles had no image
-    int refreshCells(int layer, const QVector<QPoint>& cells);
 };
 
 #endif  // MAP_SCENE_H

@@ -856,7 +856,7 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
 
         if (event->type() == QEvent::Leave) {
             if (m_mapScene) {
-                m_mapScene->clearPlacementPreview();
+                m_mapScene->hoverLeft();
             }
             event->accept();
             return true;
@@ -890,7 +890,7 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
             m_lastMapPanPosition = currentPosition;
             mouseEvent->accept();
             if (m_mapScene) {
-                m_mapScene->updatePlacementPreview(ui->mapView->mapToScene(currentPosition));
+                m_mapScene->hoverAt(ui->mapView->mapToScene(currentPosition));
             }
 
             return true;

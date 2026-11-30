@@ -1,7 +1,6 @@
 #include "scene/map_scene.h"
 
 #include <QColor>
-#include <QImage>
 #include <QKeyEvent>
 #include <QPainter>
 #include <QPen>
@@ -12,37 +11,16 @@
 #include "model/sub_zone.h"
 #include "tools/brush_state.h"
 
-namespace {
-bool isFullyTransparent(const QPixmap& pixmap) {
-    const QImage image = pixmap.toImage();
-    if (!image.hasAlphaChannel()) {
-        return false;
-    }
-
-    for (int y = 0; y < image.height(); ++y) {
-        for (int x = 0; x < image.width(); ++x) {
-            if (image.pixelColor(x, y).alpha() != 0) {
-                return false;
-            }
-        }
-    }
-    return true;
-}
-}  // namespace
-
 MapScene::MapScene(SubZone& subZone, const AssetLibrary& assets, const BrushState& brushState,
                    QObject* parent):
         QGraphicsScene(parent),
         m_currentLayer(0),
-        m_placementPreview(nullptr),
-        m_placementPreviewOutline(nullptr),
-        m_hasMousePosition(false),
         m_subZone(&subZone),
         m_assets(&assets),
-        m_brushState(&brushState) {
+        m_paintTool(*this, subZone, assets, brushState),
+        m_triggerTool(*this, subZone),
+        m_isHovering(false) {
     resetTileItems();
-
-    connect(m_brushState, &BrushState::changed, this, &MapScene::handleBrushChanged);
 
     int margin = EditorConfig::MARGIN_SIZE * EditorConfig::TILE_SIZE;
     QRectF bounds = mapBounds();
@@ -51,20 +29,8 @@ MapScene::MapScene(SubZone& subZone, const AssetLibrary& assets, const BrushStat
     // out of bound Right now it's: 10 x 16 = 160 pixels margin on each side of the map
     setSceneRect(bounds.adjusted(-margin, -margin, margin, margin));
 
-    m_placementPreview = addPixmap(QPixmap());
-    m_placementPreview->setOpacity(0.45);
-    m_placementPreview->setZValue(10000);
-    m_placementPreview->setAcceptedMouseButtons(
-            Qt::NoButton);  // Ignore mouse events for the preview
-
-    m_placementPreviewOutline = new QGraphicsRectItem();
-    m_placementPreviewOutline->setZValue(10001);
-    m_placementPreviewOutline->setAcceptedMouseButtons(Qt::NoButton);
-    m_placementPreviewOutline->setBrush(Qt::NoBrush);  // Transparent fill
-    addItem(m_placementPreviewOutline);
-
-    m_placementPreview->hide();
-    m_placementPreviewOutline->hide();
+    // A new brush changes the preview under the mouse
+    connect(&brushState, &BrushState::changed, this, &MapScene::refreshActiveTool);
 }
 
 const SubZone& MapScene::subZone() const { return *m_subZone; }
@@ -73,30 +39,67 @@ QRectF MapScene::mapBounds() const {
     return Grid::tileAreaToScene(QRect(QPoint(0, 0), m_subZone->size()));
 }
 
-void MapScene::handleBrushChanged() {
-    if (m_hasMousePosition) {
-        updatePlacementPreview(m_lastMousePosition);
-    }
-}
-
-void MapScene::setCurrentLayer(int layer) {
-    if (layer >= 0 && layer <= EditorConfig::TRIGGER_LAYER) {
-        m_currentLayer = layer;
-        emit currentLayerChanged(layer);
-        if (m_hasMousePosition) {
-            updatePlacementPreview(m_lastMousePosition);
-        }
-    }
-}
-
 int MapScene::currentLayer() const { return m_currentLayer; }
 
-void MapScene::clearPlacementPreview() {
-    m_hasMousePosition = false;
-    m_placementPreview->hide();
-    m_placementPreviewOutline->hide();
+void MapScene::setCurrentLayer(int layer) {
+    if (layer < 0 || layer > EditorConfig::TRIGGER_LAYER) {
+        return;
+    }
+
+    MapTool* previousTool = activeTool();
+    m_currentLayer = layer;
+    if (previousTool != activeTool()) {
+        previousTool->deactivate();
+    }
+    emit currentLayerChanged(layer);
+    refreshActiveTool();
 }
 
+MapTool* MapScene::activeTool() {
+    if (m_currentLayer == EditorConfig::TRIGGER_LAYER) {
+        return &m_triggerTool;
+    }
+    return &m_paintTool;
+}
+
+void MapScene::refreshActiveTool() {
+    if (m_isHovering) {
+        activeTool()->mouseMove(m_hoverTile, Qt::NoButton);
+    }
+}
+
+void MapScene::hoverAt(QPointF scenePos) {
+    m_hoverTile = Grid::sceneToTile(scenePos);
+    m_isHovering = true;
+    activeTool()->mouseMove(m_hoverTile, Qt::NoButton);
+}
+
+void MapScene::hoverLeft() {
+    m_isHovering = false;
+    activeTool()->deactivate();
+}
+
+void MapScene::mousePressEvent(QGraphicsSceneMouseEvent* event) {
+    m_hoverTile = Grid::sceneToTile(event->scenePos());
+    m_isHovering = true;
+    activeTool()->mousePress(m_hoverTile, event->button());
+    event->accept();
+}
+
+void MapScene::mouseMoveEvent(QGraphicsSceneMouseEvent* event) {
+    m_hoverTile = Grid::sceneToTile(event->scenePos());
+    m_isHovering = true;
+    activeTool()->mouseMove(m_hoverTile, event->buttons());
+    QGraphicsScene::mouseMoveEvent(event);
+}
+
+void MapScene::keyPressEvent(QKeyEvent* event) {
+    if (activeTool()->keyPress(event->key())) {
+        event->accept();
+        return;
+    }
+    QGraphicsScene::keyPressEvent(event);
+}
 
 QGraphicsPixmapItem*& MapScene::tileItemAt(int layer, QPoint tile) {
     return m_tileItems[layer][tile.y()][tile.x()];
@@ -153,194 +156,6 @@ int MapScene::refreshCells(int layer, const QVector<QPoint>& cells) {
         setTileItem(layer, cell, tileImage);
     }
     return unresolvedTileCount;
-}
-
-void MapScene::paintTile(QPointF scenePos) {
-    const Brush& brush = m_brushState->brush();
-    if (m_currentLayer >= EditorConfig::LAYER_COUNT || brush.type != Brush::Type::Tile) {
-        return;
-    }
-
-    // The subzone decides if the tile can be painted there (inside the map, not over a prefab)
-    const QPoint tile = Grid::sceneToTile(scenePos);
-    if (!m_subZone->paintTile(m_currentLayer, tile, brush.tile)) {
-        return;
-    }
-
-    refreshCells(m_currentLayer, {tile});
-    updatePlacementPreview(scenePos);
-}
-
-QPoint MapScene::prefabPlacementOrigin(QPointF scenePos) const {
-    // Prefabs are anchored at the middle of their bottom row or the leftmost tile of their bottom
-    // row if they have an even width
-    const QPoint anchor = Grid::sceneToTile(scenePos);
-    const Brush& brush = m_brushState->brush();
-    if (brush.type != Brush::Type::Prefab) {
-        return anchor;
-    }
-    return QPoint(anchor.x() - (brush.prefab.widthTiles - 1) / 2,
-                  anchor.y() - (brush.prefab.heightTiles - 1));
-}
-
-QPixmap MapScene::brushPreviewImage() const {
-    const Brush& brush = m_brushState->brush();
-    switch (brush.type) {
-        case Brush::Type::Tile:
-            return m_assets->tileImage(brush.tile);
-        case Brush::Type::Prefab: {
-            const QPixmap spritesheet = m_assets->spritesheet(brush.tilesetId);
-            if (spritesheet.isNull()) {
-                return QPixmap();
-            }
-            return spritesheet.copy(
-                    Grid::tileAreaToPixels(brush.prefab.sourceX, brush.prefab.sourceY,
-                                           brush.prefab.widthTiles, brush.prefab.heightTiles));
-        }
-        case Brush::Type::None:
-            break;
-    }
-    return QPixmap();
-}
-
-void MapScene::updatePlacementPreview(const QPointF scenePos) {
-    m_lastMousePosition = scenePos;
-    m_hasMousePosition = true;
-
-    if (m_currentLayer == EditorConfig::TRIGGER_LAYER) {
-        updateTriggerLayerPreview(Grid::sceneToTile(scenePos));
-        return;
-    }
-
-    const Brush& brush = m_brushState->brush();
-    QPixmap previewImage = brushPreviewImage();
-    if (m_currentLayer >= EditorConfig::LAYER_COUNT || previewImage.isNull()) {
-        m_placementPreview->hide();
-        m_placementPreviewOutline->hide();
-        return;
-    }
-
-    const bool isPrefab = brush.type == Brush::Type::Prefab;
-    const QPoint origin = prefabPlacementOrigin(scenePos);
-    const QSize size = brush.size();
-    const bool valid = isPrefab ? m_subZone->canPlacePrefab(m_currentLayer, QRect(origin, size)) :
-                                  m_subZone->canPaintTile(m_currentLayer, origin);
-
-    // Tint in red the cells of the prefab that are already occupied
-    if (isPrefab) {
-        QPainter previewPainter(&previewImage);
-        const QColor blockedTileTint(255, 40, 40, 110);
-        for (int x = 0; x < size.width(); ++x) {
-            for (int y = 0; y < size.height(); ++y) {
-                if (m_subZone->isOccupied(m_currentLayer, origin + QPoint(x, y))) {
-                    previewPainter.fillRect(Grid::tileAreaToPixels(x, y), blockedTileTint);
-                }
-            }
-        }
-    }
-
-    m_placementPreview->setPixmap(previewImage);
-    m_placementPreview->setToolTip(isPrefab ? brush.prefab.name : QString());
-    const QPointF originScenePos = Grid::tileToScene(origin);
-    m_placementPreview->setPos(originScenePos);
-    m_placementPreviewOutline->setRect(Grid::tileAreaToScene(QRect(QPoint(0, 0), size)));
-    m_placementPreviewOutline->setPos(originScenePos);
-    m_placementPreviewOutline->setPen(QPen(valid ? QColor(80, 230, 100) : QColor(240, 70, 70), 1));
-    m_placementPreview->show();
-    m_placementPreviewOutline->show();
-}
-
-void MapScene::updateTriggerLayerPreview(QPoint tile) {
-    // Triggers have no image: only the tile that would be clicked is outlined
-    m_placementPreview->hide();
-    if (!m_subZone->contains(tile)) {
-        m_placementPreviewOutline->hide();
-        return;
-    }
-    m_placementPreviewOutline->setRect(Grid::tileAreaToScene(QRect(0, 0, 1, 1)));
-    m_placementPreviewOutline->setPos(Grid::tileToScene(tile));
-    m_placementPreviewOutline->setPen(QPen(Qt::white, 1));
-    m_placementPreviewOutline->show();
-}
-
-void MapScene::placePrefab(QPointF scenePos) {
-    const Brush& brush = m_brushState->brush();
-    if (m_currentLayer >= EditorConfig::LAYER_COUNT || brush.type != Brush::Type::Prefab) {
-        return;
-    }
-
-    const QPoint origin = prefabPlacementOrigin(scenePos);
-    if (!m_subZone->placePrefab(m_currentLayer, origin, brush.tilesetId, brush.prefab)) {
-        return;
-    }
-
-    // TODO: Consider whether we want to allow placing fully transparent tiles as part of a prefab
-    // (see isFullyTransparent)
-
-    QVector<QPoint> prefabCells;
-    for (int x = 0; x < brush.prefab.widthTiles; ++x) {
-        for (int y = 0; y < brush.prefab.heightTiles; ++y) {
-            prefabCells.append(origin + QPoint(x, y));
-        }
-    }
-    refreshCells(m_currentLayer, prefabCells);
-    updatePlacementPreview(scenePos);
-}
-
-void MapScene::eraseTile(QPointF scenePos) {
-    if (m_currentLayer >= EditorConfig::LAYER_COUNT) {
-        return;
-    }
-
-    // Erasing a cell of a prefab erases the whole prefab, so redraw every cell that changed
-    const QVector<QPoint> erasedCells =
-            m_subZone->erase(m_currentLayer, Grid::sceneToTile(scenePos));
-    refreshCells(m_currentLayer, erasedCells);
-    updatePlacementPreview(scenePos);
-}
-
-void MapScene::mousePressEvent(QGraphicsSceneMouseEvent* event) {
-    if (m_currentLayer == EditorConfig::TRIGGER_LAYER) {
-        const QPoint tile = Grid::sceneToTile(event->scenePos());
-        if (m_subZone->contains(tile)) {
-            emit tileClicked(tile, event->button());
-        }
-        event->accept();
-        return;
-    }
-
-    if (event->button() == Qt::LeftButton) {
-        updatePlacementPreview(event->scenePos());
-        if (m_brushState->brush().type == Brush::Type::Prefab) {
-            placePrefab(event->scenePos());
-        } else {
-            paintTile(event->scenePos());
-        }
-    } else if (event->button() == Qt::RightButton) {
-        eraseTile(event->scenePos());
-    }
-    QGraphicsScene::mousePressEvent(event);
-}
-
-void MapScene::mouseMoveEvent(QGraphicsSceneMouseEvent* event) {
-    updatePlacementPreview(event->scenePos());
-    if (event->buttons() & Qt::LeftButton) {
-        if (m_brushState->brush().type == Brush::Type::Tile) {
-            paintTile(event->scenePos());
-        }
-    } else if (event->buttons() & Qt::RightButton) {
-        eraseTile(event->scenePos());
-    }
-    QGraphicsScene::mouseMoveEvent(event);
-}
-
-void MapScene::keyPressEvent(QKeyEvent* event) {
-    if (event->key() == Qt::Key_Escape) {
-        emit cancelRequested();
-        event->accept();
-        return;
-    }
-    QGraphicsScene::keyPressEvent(event);
 }
 
 /*
