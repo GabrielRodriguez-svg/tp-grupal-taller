@@ -1,7 +1,6 @@
 #ifndef TRIGGER_MANAGER_H
 #define TRIGGER_MANAGER_H
 
-#include <QJsonArray>
 #include <QObject>
 #include <QPoint>
 #include <QString>
@@ -9,6 +8,7 @@
 
 #include "core/zone_type.h"
 
+class MapDocument;
 class MapScene;
 class QColor;
 class TriggerMarkerItem;
@@ -21,14 +21,14 @@ struct TriggerEndpoint {
     QString label;
 };
 
-// Triggers of the map: each one takes the player from ONE tile of a subzone (source) to ONE tile
-// of another subzone (destination), just like one entry of "triggers" in the zone files
+// Places and erases the triggers of the map (they are kept in MapDocument, each in its source
+// subzone) and shows their markers
 // Placing one takes two clicks in the trigger layer: the source tile and then the destination tile
 class TriggerManager: public QObject {
     Q_OBJECT
 
 public:
-    explicit TriggerManager(QObject* parent = nullptr);
+    explicit TriggerManager(MapDocument& document, QObject* parent = nullptr);
 
     void registerScene(MapScene* scene);
     void unregisterScene(MapScene* scene);
@@ -36,7 +36,6 @@ public:
     void startPlacement(const TriggerEndpoint& source, const TriggerEndpoint& target);
     void addLoadedConnection(const TriggerEndpoint& source, const TriggerEndpoint& target,
                              QPoint sourceTile, QPoint destinationTile);
-    QJsonArray triggersForSubZone(ZoneType zoneType, int subZoneId) const;
 
 public slots:
     void cancelPlacement();
@@ -56,10 +55,13 @@ private:
         TriggerEndpoint target;
         QPoint sourceTile;
         QPoint destinationTile;
-        TriggerMarkerItem* sourceMarker = nullptr;       // Owned by the source scene (MapScene)
-        TriggerMarkerItem* destinationMarker = nullptr;  // Owned by the target scene (MapScene)
+        // Owned by the source scene (MapScene)
+        TriggerMarkerItem* sourceMarker = nullptr;
+        // Owned by the target scene (MapScene). nullptr if the target zone is not in the map
+        TriggerMarkerItem* destinationMarker = nullptr;
     };
 
+    MapDocument& m_document;
     PlacementStage m_placementStage;
     int m_nextTriggerId;
     QVector<MapScene*> m_scenes;
@@ -74,7 +76,7 @@ private:
     void removeTriggerAt(MapScene* scene, QPoint tile);
     void finishPlacement(QPoint destinationTile);
     void clearPlacementState();
-    bool isSourceTile(MapScene* scene, QPoint tile) const;
+    bool isSourceTile(const TriggerEndpoint& endpoint, QPoint tile) const;
     void setMarkersVisible(MapScene* scene, bool visible);
     static TriggerMarkerItem* createMarker(MapScene* scene, QPoint tile, const QColor& color,
                                            const QString& label);

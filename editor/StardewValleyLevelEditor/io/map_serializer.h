@@ -1,37 +1,25 @@
 #ifndef MAP_SERIALIZER_H
 #define MAP_SERIALIZER_H
 
-#include <QJsonArray>
 #include <QString>
-#include <QVector>
 
 #include "catalog/asset_library.h"
-#include "core/zone_type.h"
 #include "model/map_document.h"
-
-class TriggerManager;
-
-// Triggers read from one subzone (they are not part of the model YET)
-struct LoadedSubZoneTriggers {
-    ZoneType zoneType = ZoneType::Farm;
-    int subZoneId = -1;
-    QJsonArray triggers;
-};
 
 struct LoadedMapData {
     MapDocument document;
     QString mapDirectory;
-    QVector<LoadedSubZoneTriggers> triggers;
 };
 
 // Reads and writes a map folder: map.json (format_version 2) plus one file per zone
 // (format_version 3). Zones without subzones are not saved
 namespace MapSerializer {
 
-bool saveMap(const QString& outputDirectory, const MapDocument& document,
-             const TriggerManager& triggerManager, QString& errorMessage);
+bool saveMap(const QString& outputDirectory, const MapDocument& document, QString& errorMessage);
 
-// Prefabs are looked up in `assets`. Only if the whole map is valid `outData` is changed
+// Prefabs are looked up in `assets`. Every trigger has to be valid for MapDocument::addTrigger
+// (a trigger to a zone that is not in the map is accepted though, mostly because of the house
+// zone). Only if the whole map is valid `outData` is changed
 bool loadMap(const QString& mapFilePath, const AssetLibrary& assets, LoadedMapData& outData,
              QString& errorMessage);
 }  // namespace MapSerializer

@@ -1,6 +1,7 @@
 #include "model/map_document.h"
 
 #include <algorithm>
+#include <iterator>
 
 MapDocument::MapDocument() {
     m_zones.reserve(ALL_ZONES.size());
@@ -20,4 +21,51 @@ Zone& MapDocument::zone(ZoneType type) {
 const Zone& MapDocument::zone(ZoneType type) const {
     return *std::find_if(m_zones.begin(), m_zones.end(),
                          [type](const Zone& zone) { return zone.type() == type; });
+}
+
+const QVector<Trigger>& MapDocument::triggers() const { return m_triggers; }
+
+const Trigger* MapDocument::triggerFrom(const MapLocation& location) const {
+    const auto it =
+            std::find_if(m_triggers.cbegin(), m_triggers.cend(),
+                         [&location](const Trigger& trigger) { return trigger.from == location; });
+    return it == m_triggers.cend() ? nullptr : &*it;
+}
+
+bool MapDocument::addTrigger(const Trigger& trigger) {
+    const SubZone* source = zone(trigger.from.zone).findSubZone(trigger.from.subZoneId);
+    if (!source || !source->contains(trigger.from.tile) || triggerFrom(trigger.from) ||
+        !isValidTarget(trigger.to)) {
+        return false;
+    }
+    m_triggers.append(trigger);
+    return true;
+}
+
+bool MapDocument::removeTriggerAt(const MapLocation& location) {
+    // The one that starts there has priority (there can only be one), else the last one arriving
+    auto starts =
+            std::find_if(m_triggers.begin(), m_triggers.end(),
+                         [&location](const Trigger& trigger) { return trigger.from == location; });
+    if (starts != m_triggers.end()) {
+        m_triggers.erase(starts);
+        return true;
+    }
+    auto arrives =
+            std::find_if(m_triggers.rbegin(), m_triggers.rend(),
+                         [&location](const Trigger& trigger) { return trigger.to == location; });
+    if (arrives != m_triggers.rend()) {
+        m_triggers.erase(std::next(arrives).base());
+        return true;
+    }
+    return false;
+}
+
+bool MapDocument::isValidTarget(const MapLocation& location) const {
+    const Zone& targetZone = zone(location.zone);
+    if (targetZone.subZones().empty()) {
+        return location.subZoneId >= 1 && location.tile.x() >= 0 && location.tile.y() >= 0;
+    }
+    const SubZone* target = targetZone.findSubZone(location.subZoneId);
+    return target && target->contains(location.tile);
 }

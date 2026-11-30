@@ -1,10 +1,10 @@
 #include "tools/trigger_manager.h"
 
 #include <QColor>
-#include <QJsonObject>
-#include <algorithm>
 
 #include "core/editor_config.h"
+#include "model/map_document.h"
+#include "model/trigger.h"
 #include "scene/map_scene.h"
 #include "scene/trigger_marker_item.h"
 
@@ -21,8 +21,9 @@ QString destinationLabel(const TriggerEndpoint& source) {
 }
 }  // namespace
 
-TriggerManager::TriggerManager(QObject* parent):
+TriggerManager::TriggerManager(MapDocument& document, QObject* parent):
         QObject(parent),
+        m_document(document),
         m_placementStage(PlacementStage::None),
         m_nextTriggerId(1),
         m_waitingSourceMarker(nullptr) {}
@@ -98,7 +99,7 @@ void TriggerManager::handleTileClicked(MapScene* scene, QPoint tile, Qt::MouseBu
 
     if (m_placementStage == PlacementStage::Source && scene == m_source.scene) {
         // One tile can only take the player to one place
-        if (isSourceTile(scene, tile)) {
+        if (isSourceTile(m_source, tile)) {
             emit errorOccurred("Ese tile ya es el origen de otro trigger.");
             return;
         }
@@ -119,6 +120,14 @@ void TriggerManager::handleTileClicked(MapScene* scene, QPoint tile, Qt::MouseBu
 }
 
 void TriggerManager::finishPlacement(QPoint destinationTile) {
+    const Trigger trigger{MapLocation{m_source.zoneType, m_source.subZoneId, m_sourceTile},
+                          MapLocation{m_target.zoneType, m_target.subZoneId, destinationTile}};
+    if (!m_document.addTrigger(trigger)) {
+        emit errorOccurred("No se pudo crear el trigger en el mapa.");
+        cancelPlacement();
+        return;
+    }
+
     TriggerConnection connection;
     connection.id = m_nextTriggerId++;
     connection.source = m_source;
@@ -152,6 +161,8 @@ void TriggerManager::removeTriggerPair(int triggerId) {
         if (connection.id != triggerId) {
             continue;
         }
+        m_document.removeTriggerAt(MapLocation{connection.source.zoneType,
+                                               connection.source.subZoneId, connection.sourceTile});
         delete connection.sourceMarker;
         delete connection.destinationMarker;
         m_connections.removeAt(i);
@@ -161,7 +172,7 @@ void TriggerManager::removeTriggerPair(int triggerId) {
 void TriggerManager::addLoadedConnection(const TriggerEndpoint& source,
                                          const TriggerEndpoint& target, QPoint sourceTile,
                                          QPoint destinationTile) {
-    if (!source.scene || !target.scene || isSourceTile(source.scene, sourceTile)) {
+    if (!source.scene) {
         return;
     }
 
@@ -173,31 +184,11 @@ void TriggerManager::addLoadedConnection(const TriggerEndpoint& source,
     connection.destinationTile = destinationTile;
     connection.sourceMarker =
             createMarker(source.scene, sourceTile, SOURCE_COLOR, sourceLabel(target));
-    connection.destinationMarker = createMarker(target.scene, destinationTile, DESTINATION_COLOR,
-                                                destinationLabel(source));
-    m_connections.append(connection);
-}
-
-QJsonArray TriggerManager::triggersForSubZone(ZoneType zoneType, int subZoneId) const {
-    QJsonArray triggers;
-    for (const TriggerConnection& connection: m_connections) {
-        if (connection.source.zoneType != zoneType || connection.source.subZoneId != subZoneId) {
-            continue;
-        }
-
-        QJsonObject destination;
-        destination["type"] = toInt(connection.target.zoneType);
-        destination["subzone"] = connection.target.subZoneId;
-        destination["x"] = connection.destinationTile.x();
-        destination["y"] = connection.destinationTile.y();
-
-        QJsonObject trigger;
-        trigger["x"] = connection.sourceTile.x();
-        trigger["y"] = connection.sourceTile.y();
-        trigger["to"] = destination;
-        triggers.append(trigger);
+    if (target.scene) {
+        connection.destinationMarker = createMarker(target.scene, destinationTile,
+                                                    DESTINATION_COLOR, destinationLabel(source));
     }
-    return triggers;
+    m_connections.append(connection);
 }
 
 void TriggerManager::removeTriggerAt(MapScene* scene, QPoint tile) {
@@ -213,11 +204,8 @@ void TriggerManager::removeTriggerAt(MapScene* scene, QPoint tile) {
     }
 }
 
-bool TriggerManager::isSourceTile(MapScene* scene, QPoint tile) const {
-    return std::any_of(m_connections.begin(), m_connections.end(),
-                       [scene, tile](const TriggerConnection& connection) {
-                           return connection.source.scene == scene && connection.sourceTile == tile;
-                       });
+bool TriggerManager::isSourceTile(const TriggerEndpoint& endpoint, QPoint tile) const {
+    return m_document.triggerFrom(MapLocation{endpoint.zoneType, endpoint.subZoneId, tile});
 }
 
 void TriggerManager::setMarkersVisible(MapScene* scene, bool visible) {

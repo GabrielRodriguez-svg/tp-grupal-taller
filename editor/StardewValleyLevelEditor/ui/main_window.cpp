@@ -5,7 +5,6 @@
 #include <QFileDialog>
 #include <QFrame>
 #include <QHBoxLayout>
-#include <QJsonObject>
 #include <QLayoutItem>
 #include <QMessageBox>
 #include <QMouseEvent>
@@ -15,11 +14,11 @@
 #include <QVBoxLayout>
 #include <QWheelEvent>
 #include <memory>
-#include <optional>
 #include <utility>
 #include <vector>
 
 #include "core/editor_config.h"
+#include "model/trigger.h"
 #include "scene/asset_browser_scene.h"
 #include "scene/map_scene.h"
 #include "tools/brush_state.h"
@@ -53,7 +52,7 @@ MainWindow::MainWindow(const QString& mapName, bool createDefaultSubZones, QWidg
     ui->setupUi(this);
     m_document.setName(mapName.trimmed().isEmpty() ? QString("Nuevo mapa") : mapName.trimmed());
 
-    m_triggerManager = new TriggerManager(this);
+    m_triggerManager = new TriggerManager(m_document, this);
     m_brushState = new BrushState(this);
 
     configureSubZoneDrawer();
@@ -323,7 +322,7 @@ void MainWindow::saveMap() {
     }
 
     QString errorMessage;
-    if (!MapSerializer::saveMap(outputDirectory, m_document, *m_triggerManager, errorMessage)) {
+    if (!MapSerializer::saveMap(outputDirectory, m_document, errorMessage)) {
         QMessageBox::critical(this, "Error",
                               QString("No se pudo guardar el mapa: %1").arg(errorMessage));
         return;
@@ -352,7 +351,7 @@ bool MainWindow::loadMapFromFile(const QString& mapFilePath, QString& errorMessa
         }
     }
 
-    restoreTriggersFromLoadedMap(loadedData);
+    registerDocumentTriggers();
 
     m_lastMapSaveDirectory = loadedData.mapDirectory;
     updateWindowTitle();
@@ -372,53 +371,30 @@ bool MainWindow::loadMapFromFile(const QString& mapFilePath, QString& errorMessa
     return true;
 }
 
-void MainWindow::restoreTriggersFromLoadedMap(const LoadedMapData& loadedData) {
-    auto findEndpoint = [this](ZoneType zoneType, int subZoneId, TriggerEndpoint& outEndpoint) {
+void MainWindow::registerDocumentTriggers() {
+    auto endpointFor = [this](int zoneIndex, int subZoneId) {
+        return TriggerEndpoint{sceneFor(zoneIndex, subZoneId), zoneIndex,
+                               m_zones.at(zoneIndex).type, subZoneId,
+                               subZoneLabel(zoneIndex, subZoneId)};
+    };
+    auto zoneIndexOf = [this](ZoneType type) {
         for (int zoneIndex = 0; zoneIndex < m_zones.size(); ++zoneIndex) {
-            if (m_zones.at(zoneIndex).type != zoneType) {
-                continue;
+            if (m_zones.at(zoneIndex).type == type) {
+                return zoneIndex;
             }
-            MapScene* scene = sceneFor(zoneIndex, subZoneId);
-            if (!scene) {
-                return false;
-            }
-            outEndpoint = {scene, zoneIndex, zoneType, subZoneId,
-                           subZoneLabel(zoneIndex, subZoneId)};
-            return true;
         }
-        return false;
+        return -1;
     };
 
-    // Every entry of the file is one trigger: one source tile and one destination tile
-    for (const LoadedSubZoneTriggers& loadedSubZone: loadedData.triggers) {
-        TriggerEndpoint sourceEndpoint;
-        if (!findEndpoint(loadedSubZone.zoneType, loadedSubZone.subZoneId, sourceEndpoint)) {
+    for (const Trigger& trigger: m_document.triggers()) {
+        const int sourceZoneIndex = zoneIndexOf(trigger.from.zone);
+        const int targetZoneIndex = zoneIndexOf(trigger.to.zone);
+        if (sourceZoneIndex < 0 || targetZoneIndex < 0) {
             continue;
         }
-
-        for (const QJsonValue& triggerValue: loadedSubZone.triggers) {
-            if (!triggerValue.isObject()) {
-                continue;
-            }
-            const QJsonObject triggerObject = triggerValue.toObject();
-            const QJsonObject toObject = triggerObject.value("to").toObject();
-            const QPoint sourceTile(triggerObject.value("x").toInt(-1),
-                                    triggerObject.value("y").toInt(-1));
-            const QPoint destinationTile(toObject.value("x").toInt(-1),
-                                         toObject.value("y").toInt(-1));
-            const std::optional<ZoneType> targetType =
-                    zoneTypeFromInt(toObject.value("type").toInt(-1));
-
-            TriggerEndpoint targetEndpoint;
-            if (!targetType ||
-                !findEndpoint(*targetType, toObject.value("subzone").toInt(-1), targetEndpoint) ||
-                !sourceEndpoint.scene->subZone().contains(sourceTile) ||
-                !targetEndpoint.scene->subZone().contains(destinationTile)) {
-                continue;
-            }
-            m_triggerManager->addLoadedConnection(sourceEndpoint, targetEndpoint, sourceTile,
-                                                  destinationTile);
-        }
+        m_triggerManager->addLoadedConnection(endpointFor(sourceZoneIndex, trigger.from.subZoneId),
+                                              endpointFor(targetZoneIndex, trigger.to.subZoneId),
+                                              trigger.from.tile, trigger.to.tile);
     }
 }
 

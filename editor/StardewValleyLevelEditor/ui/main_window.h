@@ -96,7 +96,9 @@ private:
                                             // when a incompatible action is prompted
     void startTriggerPlacement(int targetZoneIndex, int targetSubZoneId);
     QString subZoneLabel(int zoneIndex, int subZoneId) const;  // To show inside each trigger box
-    void restoreTriggersFromLoadedMap(const LoadedMapData& loadedData);
+    // Gives every trigger of the document to the trigger manager, which creates its markers (image
+    // of trigger). Used after loading a map
+    void registerDocumentTriggers();
     void updateWindowTitle();
 
     Ui::MainWindow* ui;

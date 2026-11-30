@@ -3,13 +3,16 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonParseError>
 #include <QJsonValue>
+#include <QPoint>
 #include <QSaveFile>
 #include <QSet>
 #include <QSize>
+#include <QVector>
 #include <memory>
 #include <optional>
 #include <utility>
@@ -17,8 +20,8 @@
 #include "core/editor_config.h"
 #include "io/sub_zone_json.h"
 #include "model/sub_zone.h"
+#include "model/trigger.h"
 #include "model/zone.h"
-#include "tools/trigger_manager.h"
 
 namespace {
 bool writeJsonFile(const QString& filePath, const QJsonDocument& document, QString& errorMessage) {
@@ -60,7 +63,60 @@ bool readJsonObject(const QString& filePath, QJsonObject& outObject, QString& er
     return true;
 }
 
-QJsonObject zoneToJson(const Zone& zone, const TriggerManager& triggerManager) {
+QJsonObject locationToJson(const MapLocation& location) {
+    QJsonObject object;
+    object["type"] = toInt(location.zone);
+    object["subzone"] = location.subZoneId;
+    object["x"] = location.tile.x();
+    object["y"] = location.tile.y();
+    return object;
+}
+
+// Triggers are saved inside the subzone they start from: {x, y, to{type, subzone, x, y}}
+QJsonArray triggersFromSubZone(const MapDocument& document, ZoneType zone, int subZoneId) {
+    QJsonArray triggersArray;
+    for (const Trigger& trigger: document.triggers()) {
+        if (trigger.from.zone != zone || trigger.from.subZoneId != subZoneId) {
+            continue;
+        }
+        QJsonObject triggerObject;
+        triggerObject["x"] = trigger.from.tile.x();
+        triggerObject["y"] = trigger.from.tile.y();
+        triggerObject["to"] = locationToJson(trigger.to);
+        triggersArray.append(triggerObject);
+    }
+    return triggersArray;
+}
+
+// Reads the "triggers" of one subzone (Only their format)
+bool readSubZoneTriggers(const QJsonObject& subZoneObject, const MapLocation& subZone,
+                         QSize dataSize, QVector<Trigger>& outTriggers, QString& errorMessage) {
+    const QJsonValue triggersValue = subZoneObject.value("triggers");
+    if (!triggersValue.isUndefined() && !triggersValue.isArray()) {
+        errorMessage = "El campo triggers de la subzona debe ser un arreglo.";
+        return false;
+    }
+
+    for (const QJsonValue& triggerValue: triggersValue.toArray()) {
+        const QJsonObject triggerObject = triggerValue.toObject();
+        const QJsonObject target = triggerObject.value("to").toObject();
+        const std::optional<ZoneType> targetZone = zoneTypeFromInt(target.value("type").toInt(-1));
+        const QPoint tile(triggerObject.value("x").toInt(-1), triggerObject.value("y").toInt(-1));
+        if (!triggerValue.isObject() || !targetZone || tile.x() < 0 || tile.y() < 0 ||
+            tile.x() >= dataSize.width() || tile.y() >= dataSize.height()) {
+            errorMessage = "Un trigger de la subzona tiene un formato o una posicion invalida.";
+            return false;
+        }
+
+        outTriggers.append(Trigger{
+                MapLocation{subZone.zone, subZone.subZoneId, tile},
+                MapLocation{*targetZone, target.value("subzone").toInt(-1),
+                            QPoint(target.value("x").toInt(-1), target.value("y").toInt(-1))}});
+    }
+    return true;
+}
+
+QJsonObject zoneToJson(const MapDocument& document, const Zone& zone) {
     QJsonObject zoneObject;
     zoneObject["format_version"] = 3;
     zoneObject["type"] = toInt(zone.type());
@@ -70,7 +126,7 @@ QJsonObject zoneToJson(const Zone& zone, const TriggerManager& triggerManager) {
     QJsonArray subZonesArray;
     for (const std::unique_ptr<SubZone>& subZone: zone.subZones()) {
         QJsonObject subZoneObject = SubZoneJson::toJson(*subZone);
-        subZoneObject["triggers"] = triggerManager.triggersForSubZone(zone.type(), subZone->id());
+        subZoneObject["triggers"] = triggersFromSubZone(document, zone.type(), subZone->id());
         subZonesArray.append(subZoneObject);
     }
     zoneObject["subzones"] = subZonesArray;
@@ -79,8 +135,8 @@ QJsonObject zoneToJson(const Zone& zone, const TriggerManager& triggerManager) {
 
 // Reads one zone file into its zone of `document`. Its triggers are appended to `outTriggers`
 bool loadZone(const QString& zoneFilePath, const QString& zoneFileName, const AssetLibrary& assets,
-              QSet<int>& seenZoneTypes, MapDocument& document,
-              QVector<LoadedSubZoneTriggers>& outTriggers, QString& errorMessage) {
+              QSet<int>& seenZoneTypes, MapDocument& document, QVector<Trigger>& outTriggers,
+              QString& errorMessage) {
     QJsonObject zoneObject;
     if (!readJsonObject(zoneFilePath, zoneObject, errorMessage)) {
         return false;
@@ -136,18 +192,19 @@ bool loadZone(const QString& zoneFilePath, const QString& zoneFileName, const As
         // Ids have to be consecutive from 1, so the new subzone gets this same id
         SubZone& subZone = zone.addSubZone(EditorConfig::MAP_SIZE);
         if (!SubZoneJson::fromJson(subZoneObject, QSize(width, height), assets, subZone,
-                                   errorMessage)) {
+                                   errorMessage) ||
+            !readSubZoneTriggers(subZoneObject, MapLocation{*zoneType, subZone.id(), QPoint()},
+                                 QSize(width, height), outTriggers, errorMessage)) {
             return false;
         }
-
-        outTriggers.append({*zoneType, subZone.id(), subZoneObject.value("triggers").toArray()});
     }
     return true;
 }
+
 }  // namespace
 
 bool MapSerializer::saveMap(const QString& outputDirectory, const MapDocument& document,
-                            const TriggerManager& triggerManager, QString& errorMessage) {
+                            QString& errorMessage) {
     QDir directory(outputDirectory);
     if (!directory.exists() && !directory.mkpath(".")) {
         errorMessage = "No se pudo crear la carpeta de destino.";
@@ -162,7 +219,7 @@ bool MapSerializer::saveMap(const QString& outputDirectory, const MapDocument& d
             continue;
         }
 
-        const QJsonObject zoneObject = zoneToJson(zone, triggerManager);
+        const QJsonObject zoneObject = zoneToJson(document, zone);
         if (!writeJsonFile(directory.filePath(info.fileName), QJsonDocument(zoneObject),
                            errorMessage)) {
             errorMessage =
@@ -211,7 +268,7 @@ bool MapSerializer::loadMap(const QString& mapFilePath, const AssetLibrary& asse
 
     // Everything is read into local data, so if anything fails `outData` is left untouched
     MapDocument document;
-    QVector<LoadedSubZoneTriggers> triggers;
+    QVector<Trigger> triggers;
     QSet<int> seenZoneTypes;
 
     for (const QJsonValue& zoneRefValue: zonesArray) {
@@ -238,9 +295,19 @@ bool MapSerializer::loadMap(const QString& mapFilePath, const AssetLibrary& asse
     //     return false;
     // }
 
+    // Triggers can lead to any zone, so they are added once every zone was read
+    for (const Trigger& trigger: triggers) {
+        if (!document.addTrigger(trigger)) {
+            errorMessage = QString("Un trigger de \"%1\" (subzona %2) repite su tile de origen o "
+                                   "lleva a una subzona o a un tile que no existe.")
+                                   .arg(zoneInfo(trigger.from.zone).fileName)
+                                   .arg(trigger.from.subZoneId);
+            return false;
+        }
+    }
+
     document.setName(mapObject.value("name").toString("Mapa sin nombre"));
     outData.document = std::move(document);
     outData.mapDirectory = mapDirectory.absolutePath();
-    outData.triggers = std::move(triggers);
     return true;
 }
