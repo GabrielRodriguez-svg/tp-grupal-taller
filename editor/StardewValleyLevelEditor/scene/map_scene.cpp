@@ -10,7 +10,6 @@
 #include "core/grid.h"
 #include "core/tile_ref.h"
 #include "model/sub_zone.h"
-#include "tools/area_selection_tool.h"
 #include "tools/brush_state.h"
 
 namespace {
@@ -38,17 +37,12 @@ MapScene::MapScene(SubZone& subZone, const AssetLibrary& assets, const BrushStat
         m_placementPreview(nullptr),
         m_placementPreviewOutline(nullptr),
         m_hasMousePosition(false),
-        m_areaSelectionTool(new AreaSelectionTool(this)),
         m_subZone(&subZone),
         m_assets(&assets),
         m_brushState(&brushState) {
     resetTileItems();
 
     connect(m_brushState, &BrushState::changed, this, &MapScene::handleBrushChanged);
-
-    connect(m_areaSelectionTool, &AreaSelectionTool::areaSelected, this, &MapScene::areaSelected);
-    connect(m_areaSelectionTool, &AreaSelectionTool::selectionCancelled, this,
-            &MapScene::areaSelectionCancelled);
 
     int margin = EditorConfig::MARGIN_SIZE * EditorConfig::TILE_SIZE;
     QRectF bounds = mapBounds();
@@ -101,15 +95,7 @@ void MapScene::clearPlacementPreview() {
     m_hasMousePosition = false;
     m_placementPreview->hide();
     m_placementPreviewOutline->hide();
-    m_areaSelectionTool->hidePreview();
 }
-
-void MapScene::beginAreaSelection(const QString& label, const QColor& color,
-                                  const QSize& requiredSize) {
-    m_areaSelectionTool->beginSelection(label, color, requiredSize);
-}
-
-void MapScene::cancelAreaSelection() { m_areaSelectionTool->cancelSelection(); }
 
 
 QGraphicsPixmapItem*& MapScene::tileItemAt(int layer, QPoint tile) {
@@ -221,6 +207,11 @@ void MapScene::updatePlacementPreview(const QPointF scenePos) {
     m_lastMousePosition = scenePos;
     m_hasMousePosition = true;
 
+    if (m_currentLayer == EditorConfig::TRIGGER_LAYER) {
+        updateTriggerLayerPreview(Grid::sceneToTile(scenePos));
+        return;
+    }
+
     const Brush& brush = m_brushState->brush();
     QPixmap previewImage = brushPreviewImage();
     if (m_currentLayer >= EditorConfig::LAYER_COUNT || previewImage.isNull()) {
@@ -256,6 +247,19 @@ void MapScene::updatePlacementPreview(const QPointF scenePos) {
     m_placementPreviewOutline->setPos(originScenePos);
     m_placementPreviewOutline->setPen(QPen(valid ? QColor(80, 230, 100) : QColor(240, 70, 70), 1));
     m_placementPreview->show();
+    m_placementPreviewOutline->show();
+}
+
+void MapScene::updateTriggerLayerPreview(QPoint tile) {
+    // Triggers have no image: only the tile that would be clicked is outlined
+    m_placementPreview->hide();
+    if (!m_subZone->contains(tile)) {
+        m_placementPreviewOutline->hide();
+        return;
+    }
+    m_placementPreviewOutline->setRect(Grid::tileAreaToScene(QRect(0, 0, 1, 1)));
+    m_placementPreviewOutline->setPos(Grid::tileToScene(tile));
+    m_placementPreviewOutline->setPen(QPen(Qt::white, 1));
     m_placementPreviewOutline->show();
 }
 
@@ -296,17 +300,10 @@ void MapScene::eraseTile(QPointF scenePos) {
 }
 
 void MapScene::mousePressEvent(QGraphicsSceneMouseEvent* event) {
-    if (m_areaSelectionTool->handleMousePress(event->scenePos(), event->button())) {
-        event->accept();
-        return;
-    }
-
-    if (m_currentLayer >= EditorConfig::LAYER_COUNT) {
-        if (event->button() == Qt::RightButton) {
-            const QPoint position = Grid::sceneToTile(event->scenePos());
-            if (m_subZone->contains(position)) {
-                emit tileRightClicked(position);
-            }
+    if (m_currentLayer == EditorConfig::TRIGGER_LAYER) {
+        const QPoint tile = Grid::sceneToTile(event->scenePos());
+        if (m_subZone->contains(tile)) {
+            emit tileClicked(tile, event->button());
         }
         event->accept();
         return;
@@ -326,11 +323,6 @@ void MapScene::mousePressEvent(QGraphicsSceneMouseEvent* event) {
 }
 
 void MapScene::mouseMoveEvent(QGraphicsSceneMouseEvent* event) {
-    if (m_areaSelectionTool->handleMouseMove(event->scenePos(), event->buttons())) {
-        event->accept();
-        return;
-    }
-
     updatePlacementPreview(event->scenePos());
     if (event->buttons() & Qt::LeftButton) {
         if (m_brushState->brush().type == Brush::Type::Tile) {
@@ -342,16 +334,9 @@ void MapScene::mouseMoveEvent(QGraphicsSceneMouseEvent* event) {
     QGraphicsScene::mouseMoveEvent(event);
 }
 
-void MapScene::mouseReleaseEvent(QGraphicsSceneMouseEvent* event) {
-    if (m_areaSelectionTool->handleMouseRelease(event->scenePos(), event->button())) {
-        event->accept();
-        return;
-    }
-    QGraphicsScene::mouseReleaseEvent(event);
-}
-
 void MapScene::keyPressEvent(QKeyEvent* event) {
-    if (m_areaSelectionTool->handleKeyPress(event->key())) {
+    if (event->key() == Qt::Key_Escape) {
+        emit cancelRequested();
         event->accept();
         return;
     }

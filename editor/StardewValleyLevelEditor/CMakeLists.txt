@@ -38,10 +38,10 @@ set(EDITOR_IO_SOURCES
 set(EDITOR_SCENE_SOURCES
     scene/map_scene.h scene/map_scene.cpp
     scene/asset_browser_scene.h scene/asset_browser_scene.cpp
+    scene/trigger_marker_item.h scene/trigger_marker_item.cpp
 )
 
 set(EDITOR_TOOLS_SOURCES
-    tools/area_selection_tool.h tools/area_selection_tool.cpp
     tools/brush.h tools/brush.cpp
     tools/brush_state.h tools/brush_state.cpp
     tools/trigger_manager.h tools/trigger_manager.cpp

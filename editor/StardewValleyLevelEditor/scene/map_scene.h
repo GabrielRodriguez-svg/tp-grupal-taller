@@ -17,7 +17,6 @@
 
 #include "core/editor_config.h"
 
-class AreaSelectionTool;
 class AssetLibrary;
 class BrushState;
 class QKeyEvent;
@@ -41,10 +40,6 @@ public:
     void updatePlacementPreview(const QPointF scenePos);
     int currentLayer() const;
 
-    void beginAreaSelection(const QString& label, const QColor& color,
-                            const QSize& requiredSize = QSize());
-    void cancelAreaSelection();
-
 public slots:
     void setCurrentLayer(int layer);
     void clearPlacementPreview();
@@ -55,15 +50,13 @@ protected:
 
     void mousePressEvent(QGraphicsSceneMouseEvent* event) override;
     void mouseMoveEvent(QGraphicsSceneMouseEvent* event) override;
-    void mouseReleaseEvent(QGraphicsSceneMouseEvent* event) override;
     void keyPressEvent(QKeyEvent* event) override;
 
 signals:
-    void tileRightClicked(const QPoint& tilePosition);
+    // Only in the trigger layer: a tile of the subzone was clicked
+    void tileClicked(const QPoint& tile, Qt::MouseButton button);
+    void cancelRequested();  // Escape was pressed
     void currentLayerChanged(int layer);
-
-    void areaSelected(const QRect& area);
-    void areaSelectionCancelled();
 
 private:
     int m_currentLayer;
@@ -74,7 +67,6 @@ private:
 
     QPointF m_lastMousePosition;
     bool m_hasMousePosition;
-    AreaSelectionTool* m_areaSelectionTool;
 
     SubZone* m_subZone;
     const AssetLibrary* m_assets;
@@ -89,6 +81,7 @@ private:
     void eraseTile(QPointF scenePos);
     QPoint prefabPlacementOrigin(QPointF scenePos) const;
     QPixmap brushPreviewImage() const;  // Image of the current brush (null if there is none)
+    void updateTriggerLayerPreview(QPoint tile);  // Outline of the tile under the mouse
     void handleBrushChanged();
 
     void resetTileItems();

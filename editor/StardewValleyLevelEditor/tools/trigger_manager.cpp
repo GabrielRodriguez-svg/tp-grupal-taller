@@ -1,19 +1,31 @@
 #include "tools/trigger_manager.h"
 
 #include <QColor>
-#include <QFont>
-#include <QGraphicsRectItem>
-#include <QGraphicsScene>
-#include <QGraphicsTextItem>
 #include <QJsonObject>
-#include <QPen>
+#include <algorithm>
 
 #include "core/editor_config.h"
-#include "core/grid.h"
 #include "scene/map_scene.h"
+#include "scene/trigger_marker_item.h"
+
+namespace {
+const QColor SOURCE_COLOR(220, 45, 45);
+const QColor DESTINATION_COLOR(35, 175, 75);
+
+QString sourceLabel(const TriggerEndpoint& target) {
+    return QString("Hacia: %1").arg(target.label);
+}
+
+QString destinationLabel(const TriggerEndpoint& source) {
+    return QString("Desde: %1").arg(source.label);
+}
+}  // namespace
 
 TriggerManager::TriggerManager(QObject* parent):
-        QObject(parent), m_placementStage(PlacementStage::None), m_nextTriggerId(1) {}
+        QObject(parent),
+        m_placementStage(PlacementStage::None),
+        m_nextTriggerId(1),
+        m_waitingSourceMarker(nullptr) {}
 
 void TriggerManager::registerScene(MapScene* scene) {
     if (!scene || m_scenes.contains(scene)) {
@@ -21,25 +33,13 @@ void TriggerManager::registerScene(MapScene* scene) {
     }
 
     m_scenes.append(scene);
-    connect(scene, &MapScene::areaSelected, this,
-            [this, scene](const QRect& area) { handleAreaSelected(scene, area); });
-    connect(scene, &MapScene::areaSelectionCancelled, this, &TriggerManager::cancelPlacement);
-    connect(scene, &MapScene::tileRightClicked, this, [this, scene](const QPoint& position) {
-        handleTriggerTileRightClicked(scene, position);
-    });
+    connect(scene, &MapScene::tileClicked, this,
+            [this, scene](const QPoint& tile, Qt::MouseButton button) {
+                handleTileClicked(scene, tile, button);
+            });
+    connect(scene, &MapScene::cancelRequested, this, &TriggerManager::cancelPlacement);
     connect(scene, &MapScene::currentLayerChanged, this, [this, scene](int layer) {
-        bool visible = layer == EditorConfig::TRIGGER_LAYER;
-        for (TriggerConnection& connection: m_connections) {
-            if (connection.sourceOverlay.scene == scene) {
-                setOverlayVisible(connection.sourceOverlay, visible);
-            }
-            if (connection.destinationOverlay.scene == scene) {
-                setOverlayVisible(connection.destinationOverlay, visible);
-            }
-        }
-        if (m_pendingSourceOverlay.scene == scene) {
-            setOverlayVisible(m_pendingSourceOverlay, visible);
-        }
+        setMarkersVisible(scene, layer == EditorConfig::TRIGGER_LAYER);
     });
 }
 
@@ -73,60 +73,64 @@ void TriggerManager::startPlacement(const TriggerEndpoint& source, const Trigger
 
     m_source = source;
     m_target = target;
-    m_sourceArea = QRect();
-    m_placementStage = PlacementStage::SourceArea;
+    m_placementStage = PlacementStage::Source;
 
     source.scene->setCurrentLayer(EditorConfig::TRIGGER_LAYER);
-    source.scene->beginAreaSelection(QString("Hacia: %1").arg(target.label), QColor(220, 45, 45));
     emit layerChangeRequested(EditorConfig::TRIGGER_LAYER);
 }
 
-void TriggerManager::handleAreaSelected(MapScene* scene, const QRect& area) {
-    if (m_placementStage == PlacementStage::SourceArea && scene == m_source.scene) {
-        if (!canPlaceSourceArea(scene, area)) {
-            emit errorOccurred(
-                    "El area seleccionada se superpone con otro trigger de esta subzona.");
-            cancelPlacement();
+void TriggerManager::handleTileClicked(MapScene* scene, QPoint tile, Qt::MouseButton button) {
+    if (!isPlacementActive()) {
+        // Outside a placement, right click erases the trigger on that tile
+        if (button == Qt::RightButton) {
+            removeTriggerAt(scene, tile);
+        }
+        return;
+    }
+
+    if (button == Qt::RightButton) {
+        cancelPlacement();
+        return;
+    }
+    if (button != Qt::LeftButton) {
+        return;
+    }
+
+    if (m_placementStage == PlacementStage::Source && scene == m_source.scene) {
+        // One tile can only take the player to one place
+        if (isSourceTile(scene, tile)) {
+            emit errorOccurred("Ese tile ya es el origen de otro trigger.");
             return;
         }
 
-        m_sourceArea = area;
-        m_pendingSourceOverlay =
-                createOverlay(m_source.scene, area, QString("Hacia: %1").arg(m_target.label),
-                              QColor(220, 45, 45));
-        m_placementStage = PlacementStage::DestinationArea;
+        m_sourceTile = tile;
+        m_waitingSourceMarker = createMarker(scene, tile, SOURCE_COLOR, sourceLabel(m_target));
+        m_placementStage = PlacementStage::Destination;
 
         emit subZoneChangeRequested(m_target.zoneIndex, m_target.subZoneId);
         m_target.scene->setCurrentLayer(EditorConfig::TRIGGER_LAYER);
         emit layerChangeRequested(EditorConfig::TRIGGER_LAYER);
-        m_target.scene->beginAreaSelection(QString("Desde: %1").arg(m_source.label),
-                                           QColor(35, 175, 75), area.size());
         return;
     }
 
-    if (m_placementStage == PlacementStage::DestinationArea && scene == m_target.scene) {
-        finishPlacement(area);
+    if (m_placementStage == PlacementStage::Destination && scene == m_target.scene) {
+        finishPlacement(tile);
     }
 }
 
-void TriggerManager::finishPlacement(const QRect& destinationArea) {
-    if (destinationArea.isEmpty() || destinationArea.size() != m_sourceArea.size()) {
-        cancelPlacement();
-        return;
-    }
-
+void TriggerManager::finishPlacement(QPoint destinationTile) {
     TriggerConnection connection;
     connection.id = m_nextTriggerId++;
     connection.source = m_source;
     connection.target = m_target;
-    connection.sourceArea = m_sourceArea;
-    connection.destinationArea = destinationArea;
-    connection.sourceOverlay = m_pendingSourceOverlay;
-    connection.destinationOverlay =
-            createOverlay(m_target.scene, destinationArea, QString("Desde: %1").arg(m_source.label),
-                          QColor(35, 175, 75));
+    connection.sourceTile = m_sourceTile;
+    connection.destinationTile = destinationTile;
+    connection.sourceMarker = m_waitingSourceMarker;
+    connection.destinationMarker = createMarker(m_target.scene, destinationTile, DESTINATION_COLOR,
+                                                destinationLabel(m_source));
     m_connections.append(connection);
-    m_pendingSourceOverlay = TriggerOverlay{};
+
+    m_waitingSourceMarker = nullptr;
     clearPlacementState();
 }
 
@@ -136,33 +140,28 @@ void TriggerManager::cancelPlacement() {
     }
 
     const TriggerEndpoint source = m_source;
-    source.scene->cancelAreaSelection();
-    deleteOverlay(m_pendingSourceOverlay);
-    if (m_target.scene && m_target.scene != source.scene) {
-        m_target.scene->cancelAreaSelection();
-    }
-
+    delete m_waitingSourceMarker;
+    m_waitingSourceMarker = nullptr;
     clearPlacementState();
     emit subZoneChangeRequested(source.zoneIndex, source.subZoneId);
 }
 
 void TriggerManager::removeTriggerPair(int triggerId) {
     for (int i = m_connections.size() - 1; i >= 0; --i) {
-        TriggerConnection& connection = m_connections[i];
+        const TriggerConnection& connection = m_connections.at(i);
         if (connection.id != triggerId) {
             continue;
         }
-        deleteOverlay(connection.sourceOverlay);
-        deleteOverlay(connection.destinationOverlay);
+        delete connection.sourceMarker;
+        delete connection.destinationMarker;
         m_connections.removeAt(i);
     }
 }
 
 void TriggerManager::addLoadedConnection(const TriggerEndpoint& source,
-                                         const TriggerEndpoint& target, const QRect& sourceArea,
-                                         const QRect& destinationArea) {
-    if (!source.scene || !target.scene || sourceArea.isEmpty() ||
-        sourceArea.size() != destinationArea.size()) {
+                                         const TriggerEndpoint& target, QPoint sourceTile,
+                                         QPoint destinationTile) {
+    if (!source.scene || !target.scene || isSourceTile(source.scene, sourceTile)) {
         return;
     }
 
@@ -170,13 +169,12 @@ void TriggerManager::addLoadedConnection(const TriggerEndpoint& source,
     connection.id = m_nextTriggerId++;
     connection.source = source;
     connection.target = target;
-    connection.sourceArea = sourceArea;
-    connection.destinationArea = destinationArea;
-    connection.sourceOverlay = createOverlay(
-            source.scene, sourceArea, QString("Hacia: %1").arg(target.label), QColor(220, 45, 45));
-    connection.destinationOverlay =
-            createOverlay(target.scene, destinationArea, QString("Desde: %1").arg(source.label),
-                          QColor(35, 175, 75));
+    connection.sourceTile = sourceTile;
+    connection.destinationTile = destinationTile;
+    connection.sourceMarker =
+            createMarker(source.scene, sourceTile, SOURCE_COLOR, sourceLabel(target));
+    connection.destinationMarker = createMarker(target.scene, destinationTile, DESTINATION_COLOR,
+                                                destinationLabel(source));
     m_connections.append(connection);
 }
 
@@ -186,32 +184,28 @@ QJsonArray TriggerManager::triggersForSubZone(ZoneType zoneType, int subZoneId) 
         if (connection.source.zoneType != zoneType || connection.source.subZoneId != subZoneId) {
             continue;
         }
-        for (int y = 0; y < connection.sourceArea.height(); ++y) {
-            for (int x = 0; x < connection.sourceArea.width(); ++x) {
-                QJsonObject destination;
-                destination["type"] = toInt(connection.target.zoneType);
-                destination["subzone"] = connection.target.subZoneId;
-                destination["x"] = connection.destinationArea.x() + x;
-                destination["y"] = connection.destinationArea.y() + y;
 
-                QJsonObject trigger;
-                trigger["x"] = connection.sourceArea.x() + x;
-                trigger["y"] = connection.sourceArea.y() + y;
-                trigger["to"] = destination;
-                triggers.append(trigger);
-            }
-        }
+        QJsonObject destination;
+        destination["type"] = toInt(connection.target.zoneType);
+        destination["subzone"] = connection.target.subZoneId;
+        destination["x"] = connection.destinationTile.x();
+        destination["y"] = connection.destinationTile.y();
+
+        QJsonObject trigger;
+        trigger["x"] = connection.sourceTile.x();
+        trigger["y"] = connection.sourceTile.y();
+        trigger["to"] = destination;
+        triggers.append(trigger);
     }
     return triggers;
 }
 
-void TriggerManager::handleTriggerTileRightClicked(MapScene* scene, const QPoint& tilePosition) {
+void TriggerManager::removeTriggerAt(MapScene* scene, QPoint tile) {
     for (int i = m_connections.size() - 1; i >= 0; --i) {
         const TriggerConnection& connection = m_connections.at(i);
-        const bool onSource = connection.sourceOverlay.scene == scene &&
-                              connection.sourceArea.contains(tilePosition);
-        const bool onDestination = connection.destinationOverlay.scene == scene &&
-                                   connection.destinationArea.contains(tilePosition);
+        const bool onSource = connection.source.scene == scene && connection.sourceTile == tile;
+        const bool onDestination =
+                connection.target.scene == scene && connection.destinationTile == tile;
         if (onSource || onDestination) {
             removeTriggerPair(connection.id);
             return;
@@ -219,80 +213,38 @@ void TriggerManager::handleTriggerTileRightClicked(MapScene* scene, const QPoint
     }
 }
 
-bool TriggerManager::canPlaceSourceArea(MapScene* scene, const QRect& area) const {
-    if (!Grid::contains(EditorConfig::MAP_SIZE, area)) {
-        return false;
-    }
-
-    if (std::any_of(m_connections.begin(), m_connections.end(),
-                    [&scene, &area](const TriggerConnection& connection) {
-                        return connection.source.scene == scene &&
-                               connection.sourceArea.intersects(area);
-                    })) {
-        return false;
-    }
-    return true;
+bool TriggerManager::isSourceTile(MapScene* scene, QPoint tile) const {
+    return std::any_of(m_connections.begin(), m_connections.end(),
+                       [scene, tile](const TriggerConnection& connection) {
+                           return connection.source.scene == scene && connection.sourceTile == tile;
+                       });
 }
 
-TriggerManager::TriggerOverlay TriggerManager::createOverlay(MapScene* scene, const QRect& area,
-                                                             const QString& label,
-                                                             const QColor& color) {
-    TriggerOverlay overlay;
-    overlay.scene = scene;
-    overlay.area = area;
-    overlay.outline = scene->addRect(QRectF(), QPen(color, 2), Qt::NoBrush);
-    overlay.labelBackground = scene->addRect(QRectF(), Qt::NoPen, QColor(25, 25, 25, 190));
-    overlay.label = scene->addText(label, QFont("Arial", 6));
-    overlay.outline->setZValue(9000);
-    overlay.labelBackground->setZValue(9001);
-    overlay.label->setZValue(9002);
-    overlay.outline->setAcceptedMouseButtons(Qt::NoButton);
-    overlay.labelBackground->setAcceptedMouseButtons(Qt::NoButton);
-    overlay.label->setAcceptedMouseButtons(Qt::NoButton);
-    overlay.label->setDefaultTextColor(Qt::white);
-
-    const QRectF sceneRect = Grid::tileAreaToScene(area);
-    overlay.outline->setRect(sceneRect);
-    const QRectF textBounds = overlay.label->boundingRect();
-    const QPointF textPosition(sceneRect.center().x() - textBounds.width() / 2,
-                               sceneRect.center().y() - textBounds.height() / 2);
-    overlay.label->setPos(textPosition);
-    overlay.labelBackground->setRect(
-            QRectF(textPosition, textBounds.size()).adjusted(-3, -2, 3, 2));
-    setOverlayVisible(overlay, scene->currentLayer() == EditorConfig::TRIGGER_LAYER);
-    return overlay;
+void TriggerManager::setMarkersVisible(MapScene* scene, bool visible) {
+    for (const TriggerConnection& connection: m_connections) {
+        if (connection.source.scene == scene) {
+            connection.sourceMarker->setVisible(visible);
+        }
+        if (connection.target.scene == scene) {
+            connection.destinationMarker->setVisible(visible);
+        }
+    }
+    if (m_waitingSourceMarker && m_source.scene == scene) {
+        m_waitingSourceMarker->setVisible(visible);
+    }
 }
 
-void TriggerManager::deleteOverlay(TriggerOverlay& overlay) {
-    if (!overlay.scene) {
-        return;
-    }
-    if (overlay.outline) {
-        overlay.scene->removeItem(overlay.outline);
-        delete overlay.outline;
-    }
-    if (overlay.labelBackground) {
-        overlay.scene->removeItem(overlay.labelBackground);
-        delete overlay.labelBackground;
-    }
-    if (overlay.label) {
-        overlay.scene->removeItem(overlay.label);
-        delete overlay.label;
-    }
-    overlay = TriggerOverlay{};
-}
-
-void TriggerManager::setOverlayVisible(TriggerOverlay& overlay, bool visible) {
-    if (overlay.outline) {
-        overlay.outline->setVisible(visible);
-        overlay.labelBackground->setVisible(visible);
-        overlay.label->setVisible(visible);
-    }
+TriggerMarkerItem* TriggerManager::createMarker(MapScene* scene, QPoint tile, const QColor& color,
+                                                const QString& label) {
+    TriggerMarkerItem* marker = new TriggerMarkerItem(tile, color, label);
+    marker->setVisible(scene->currentLayer() == EditorConfig::TRIGGER_LAYER);
+    scene->addItem(marker);
+    return marker;
 }
 
 void TriggerManager::clearPlacementState() {
     m_placementStage = PlacementStage::None;
     m_source = TriggerEndpoint{};
     m_target = TriggerEndpoint{};
-    m_sourceArea = QRect();
+    m_sourceTile = QPoint();
 }

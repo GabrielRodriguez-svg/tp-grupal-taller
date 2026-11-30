@@ -7,17 +7,13 @@
 #include <QHBoxLayout>
 #include <QJsonObject>
 #include <QLayoutItem>
-#include <QMap>
 #include <QMessageBox>
 #include <QMouseEvent>
-#include <QPair>
 #include <QPushButton>
 #include <QScrollBar>
-#include <QSet>
 #include <QTimer>
 #include <QVBoxLayout>
 #include <QWheelEvent>
-#include <algorithm>
 #include <memory>
 #include <optional>
 #include <utility>
@@ -377,26 +373,6 @@ bool MainWindow::loadMapFromFile(const QString& mapFilePath, QString& errorMessa
 }
 
 void MainWindow::restoreTriggersFromLoadedMap(const LoadedMapData& loadedData) {
-    struct TriggerGroupKey {
-        int targetType = -1;
-        int targetSubZone = -1;
-        int offsetX = 0;
-        int offsetY = 0;
-
-        bool operator<(const TriggerGroupKey& other) const {
-            if (targetType != other.targetType) {
-                return targetType < other.targetType;
-            }
-            if (targetSubZone != other.targetSubZone) {
-                return targetSubZone < other.targetSubZone;
-            }
-            if (offsetX != other.offsetX) {
-                return offsetX < other.offsetX;
-            }
-            return offsetY < other.offsetY;
-        }
-    };
-
     auto findEndpoint = [this](ZoneType zoneType, int subZoneId, TriggerEndpoint& outEndpoint) {
         for (int zoneIndex = 0; zoneIndex < m_zones.size(); ++zoneIndex) {
             if (m_zones.at(zoneIndex).type != zoneType) {
@@ -413,84 +389,35 @@ void MainWindow::restoreTriggersFromLoadedMap(const LoadedMapData& loadedData) {
         return false;
     };
 
+    // Every entry of the file is one trigger: one source tile and one destination tile
     for (const LoadedSubZoneTriggers& loadedSubZone: loadedData.triggers) {
         TriggerEndpoint sourceEndpoint;
         if (!findEndpoint(loadedSubZone.zoneType, loadedSubZone.subZoneId, sourceEndpoint)) {
             continue;
         }
 
-        QMap<TriggerGroupKey, QSet<QPair<int, int>>> groupedTiles;
         for (const QJsonValue& triggerValue: loadedSubZone.triggers) {
             if (!triggerValue.isObject()) {
                 continue;
             }
             const QJsonObject triggerObject = triggerValue.toObject();
             const QJsonObject toObject = triggerObject.value("to").toObject();
-            const int srcX = triggerObject.value("x").toInt(-1);
-            const int srcY = triggerObject.value("y").toInt(-1);
-            const int dstType = toObject.value("type").toInt(-1);
-            const int dstSubZone = toObject.value("subzone").toInt(-1);
-            const int dstX = toObject.value("x").toInt(-1);
-            const int dstY = toObject.value("y").toInt(-1);
-            if (srcX < 0 || srcY < 0 || dstX < 0 || dstY < 0) {
-                continue;
-            }
+            const QPoint sourceTile(triggerObject.value("x").toInt(-1),
+                                    triggerObject.value("y").toInt(-1));
+            const QPoint destinationTile(toObject.value("x").toInt(-1),
+                                         toObject.value("y").toInt(-1));
+            const std::optional<ZoneType> targetType =
+                    zoneTypeFromInt(toObject.value("type").toInt(-1));
 
-            TriggerGroupKey key{dstType, dstSubZone, dstX - srcX, dstY - srcY};
-            groupedTiles[key].insert({srcX, srcY});
-        }
-
-        for (auto it = groupedTiles.begin(); it != groupedTiles.end(); ++it) {
             TriggerEndpoint targetEndpoint;
-            const std::optional<ZoneType> targetType = zoneTypeFromInt(it.key().targetType);
-            if (!targetType || !findEndpoint(*targetType, it.key().targetSubZone, targetEndpoint)) {
+            if (!targetType ||
+                !findEndpoint(*targetType, toObject.value("subzone").toInt(-1), targetEndpoint) ||
+                !sourceEndpoint.scene->subZone().contains(sourceTile) ||
+                !targetEndpoint.scene->subZone().contains(destinationTile)) {
                 continue;
             }
-
-            QSet<QPair<int, int>> remaining = it.value();
-            while (!remaining.isEmpty()) {
-                QList<QPair<int, int>> sorted = remaining.values();
-                std::sort(sorted.begin(), sorted.end(),
-                          [](const QPair<int, int>& a, const QPair<int, int>& b) {
-                              if (a.second != b.second) {
-                                  return a.second < b.second;
-                              }
-                              return a.first < b.first;
-                          });
-
-                const int startX = sorted.first().first;
-                const int startY = sorted.first().second;
-                int rectWidth = 1;
-                while (remaining.contains({startX + rectWidth, startY})) {
-                    ++rectWidth;
-                }
-
-                int rectHeight = 1;
-                bool canExpandDown = true;
-                while (canExpandDown) {
-                    for (int dx = 0; dx < rectWidth; ++dx) {
-                        if (!remaining.contains({startX + dx, startY + rectHeight})) {
-                            canExpandDown = false;
-                            break;
-                        }
-                    }
-                    if (canExpandDown) {
-                        ++rectHeight;
-                    }
-                }
-
-                for (int dy = 0; dy < rectHeight; ++dy) {
-                    for (int dx = 0; dx < rectWidth; ++dx) {
-                        remaining.remove({startX + dx, startY + dy});
-                    }
-                }
-
-                const QRect sourceArea(startX, startY, rectWidth, rectHeight);
-                const QRect destinationArea(startX + it.key().offsetX, startY + it.key().offsetY,
-                                            rectWidth, rectHeight);
-                m_triggerManager->addLoadedConnection(sourceEndpoint, targetEndpoint, sourceArea,
-                                                      destinationArea);
-            }
+            m_triggerManager->addLoadedConnection(sourceEndpoint, targetEndpoint, sourceTile,
+                                                  destinationTile);
         }
     }
 }
