@@ -237,3 +237,9 @@ EntityState GameState::own_state() const {
     const AllEntityInfo* own = own_entity();
     return own != nullptr ? own->state : EntityState::IDLE;
 }
+
+void GameState::handle(const ChestContentDTO& content) { opened_chest = content; }
+
+const std::optional<ChestContentDTO>& GameState::open_chest() const { return opened_chest; }
+
+void GameState::close_chest() { opened_chest.reset(); }

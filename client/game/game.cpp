@@ -39,6 +39,7 @@ Game::Game(const CharacterRenderer& character_renderer, const Appearance& appear
         chat(renderer),
         menu(renderer, audio),
         inventory_window(renderer),
+        chest_window(renderer),
         gift_window(renderer, audio),
         center_window(renderer, audio),
         completed_screen(renderer, audio),
@@ -122,6 +123,8 @@ void Game::handle_events() {
             handle_gift_event(event);
         } else if (center_window.is_open()) {
             handle_center_event(event);
+        } else if (chest_window.is_open()) {
+            handle_chest_event(event);
         } else if (inventory_window.is_open()) {
             handle_inventory_event(event);
         } else if (menu.is_open()) {
@@ -252,6 +255,7 @@ void Game::receive_messages() {
 
 void Game::update() {
     sync_gift_offer();
+    sync_chest();
     smoother.update(state);
     const auto& zone = state.zone();
     if (!zone || !state.has_own_entity()) {
@@ -291,6 +295,9 @@ void Game::draw() {
 
         if (inventory_window.is_open()) {
             inventory_window.draw(state.inventory());
+        }
+        if (chest_window.is_open() && state.open_chest()) {
+            chest_window.draw(state.inventory(), *state.open_chest());
         }
         if (center_window.is_open()) {
             center_window.draw(state);
@@ -459,4 +466,30 @@ void Game::open_completed() {
         on_direction_changed();
     }
     completed_screen.open();
+}
+
+void Game::sync_chest() {
+    const bool has_chest = state.open_chest().has_value();
+    if (has_chest && !chest_window.is_open()) {
+        if (movement.release_all()) {
+            on_direction_changed();
+        }
+        chest_window.open();
+    } else if (!has_chest && chest_window.is_open()) {
+        chest_window.close();
+    }
+}
+
+void Game::handle_chest_event(const SDL_Event& event) {
+    const auto& chest = state.open_chest();
+    if (!chest) {
+        chest_window.close();
+        return;
+    }
+    if (const auto transfer = chest_window.handle_event(event, state.inventory(), *chest)) {
+        connection.send_request(*transfer);
+    }
+    if (!chest_window.is_open()) {
+        state.close_chest();
+    }
 }

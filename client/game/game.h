@@ -10,6 +10,7 @@
 #include "game/animated_character.h"
 #include "game/camera.h"
 #include "game/chat_box.h"
+#include "game/chest_window.h"
 #include "game/community_center_window.h"
 #include "game/day_end_overlay.h"
 #include "game/draw_queue.h"
@@ -62,6 +63,7 @@ private:
     ChatBox chat;
     SettingsMenu menu;
     InventoryWindow inventory_window;
+    ChestWindow chest_window;
     GiftOfferWindow gift_window;
     CommunityCenterWindow center_window;
     GameCompletedScreen completed_screen;
@@ -102,6 +104,8 @@ private:
     void sync_gift_offer();
     void open_center();
     void open_completed();
+    void sync_chest();
+    void handle_chest_event(const SDL_Event& event);
 
 public:
     Game(const CharacterRenderer& character_renderer, const Appearance& appearance,

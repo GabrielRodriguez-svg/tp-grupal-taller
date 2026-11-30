@@ -7,6 +7,7 @@
 #include "game/zone_renderer.h"
 
 static constexpr const char* CROPS_SHEET_PATH = ASSETS_DIR "/items/crops.png";
+static constexpr const char* CHEST_PATH = ASSETS_DIR "/items/chest.png";
 
 static constexpr int CROP_CELL = 16;
 static constexpr int CROP_BLOCK_HEIGHT = 32;
@@ -14,7 +15,9 @@ static constexpr int CROP_TYPES = 4;
 static constexpr int CROP_STAGES = 6;
 
 DynamicTileRenderer::DynamicTileRenderer(SDL2pp::Renderer& renderer):
-        crops(renderer, CROPS_SHEET_PATH), ores(renderer, OreCells::SHEET_PATH) {}
+        crops(renderer, CROPS_SHEET_PATH),
+        ores(renderer, OreCells::SHEET_PATH),
+        chest(renderer, CHEST_PATH) {}
 
 void DynamicTileRenderer::fill(SDL2pp::Renderer& renderer, SDL_Color color,
                                const SDL2pp::Rect& area) {
@@ -67,6 +70,10 @@ void DynamicTileRenderer::draw_ore(SDL2pp::Renderer& renderer, const TileRuntime
     renderer.Copy(ores, *source, cell);
 }
 
+void DynamicTileRenderer::draw_chest(SDL2pp::Renderer& renderer, const SDL2pp::Rect& cell) {
+    renderer.Copy(chest, SDL2pp::NullOpt, cell);
+}
+
 void DynamicTileRenderer::draw_content(SDL2pp::Renderer& renderer, const TileRuntimeInfo& tile,
                                        const SDL2pp::Rect& cell) {
     switch (tile.type) {
@@ -78,6 +85,9 @@ void DynamicTileRenderer::draw_content(SDL2pp::Renderer& renderer, const TileRun
             break;
         case ContentType::DECORATION:
             fill(renderer, DECORATION, cell);
+            break;
+        case ContentType::CHEST:
+            draw_chest(renderer, cell);
             break;
         default:
             break;

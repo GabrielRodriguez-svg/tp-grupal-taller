@@ -12,7 +12,7 @@
 
 /*
     Dibuja encima del suelo lo que el servidor modifica en runtime: tierra arada, plantas,
-    minerales y decoraciones.
+    minerales, decoraciones y cofres.
 */
 class DynamicTileRenderer {
 private:
@@ -23,6 +23,7 @@ private:
 
     SDL2pp::Texture crops;
     SDL2pp::Texture ores;
+    SDL2pp::Texture chest;
 
     static void fill(SDL2pp::Renderer& renderer, SDL_Color color, const SDL2pp::Rect& area);
     static int crop_column_of(const TileRuntimeInfo& tile);
@@ -34,6 +35,7 @@ private:
                     const SDL2pp::Rect& cell);
     void draw_ore(SDL2pp::Renderer& renderer, const TileRuntimeInfo& tile,
                   const SDL2pp::Rect& cell);
+    void draw_chest(SDL2pp::Renderer& renderer, const SDL2pp::Rect& cell);
     void draw_content(SDL2pp::Renderer& renderer, const TileRuntimeInfo& tile,
                       const SDL2pp::Rect& cell);
 
