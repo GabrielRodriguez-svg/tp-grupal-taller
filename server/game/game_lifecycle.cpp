@@ -267,7 +267,4 @@ Game::~Game() {
     try {
         receiver->close();
     } catch (const std::runtime_error&) {}
-    if (thread_started) {
-        join();
-    }
 }
