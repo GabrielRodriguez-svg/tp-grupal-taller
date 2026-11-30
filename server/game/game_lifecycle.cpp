@@ -30,6 +30,7 @@
 #include "server/game/game_result.h"
 
 #include "game.h"
+#include "games_monitor.h"
 
 /*
 
@@ -68,10 +69,11 @@ AddPlayerResult Game::add_player(const std::string& name, ClientQueue client_que
 
             auto default_inventory = make_default_inventory();
             auto entity_id = id_generator.next();
+            auto spawn_position = random_player_spawn_position();
 
-            auto new_player = Player(default_location(), entity_id, Position(0, 0), Direction::NONE,
-                                     EntityState::IDLE, std::move(appearance), name,
-                                     get_random_wallet_amount(), std::move(default_inventory),
+            auto new_player = Player(default_location(), entity_id, std::move(spawn_position),
+                                     Direction::NONE, EntityState::IDLE, std::move(appearance),
+                                     name, get_random_wallet_amount(), std::move(default_inventory),
                                      Vitals(configuration.player_config.initial_health,
                                             configuration.player_config.initial_energy));
 

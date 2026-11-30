@@ -106,6 +106,8 @@ private:
 
     ZoneLocation default_location();
 
+    Position random_player_spawn_position();
+
     uint32_t get_random_wallet_amount();
 
     PlayerInfo get_player_info(const std::string& name, const Player& player);
