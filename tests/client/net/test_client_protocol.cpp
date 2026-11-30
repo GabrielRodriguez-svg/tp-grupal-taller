@@ -378,3 +378,37 @@ TEST_F(ClientProtocolTest, CheckCodeConCodigoInexistenteDevuelveInvalidCode) {
 TEST_F(ClientProtocolTest, CheckCodeSiElCanalSeCierraSinRespuestaLanzaSocketClosedError) {
     EXPECT_THROW(protocol.check_code("AB12"), SocketClosedError);
 }
+
+TEST_F(ClientProtocolTest, PlayersOnMapDecodificaCantidadIdsNombresZonaYPosiciones) {
+    to_read = {0x92, 0x02,                        // PLAYERS_ON_MAP, 2 jugadores
+               0x00, 0x07,                        // entidad 7
+               0x00, 0x03, 'A',  'n',  'a',       // nombre
+               0x03, 0x02,                        // zona 3 (mazmorra), subzona 2
+               0x00, 0x50, 0x00, 0x28,            // x = 80 / 16 = 5.0, y = 40 / 16 = 2.5
+               0x01, 0x2C,                        // entidad 300 (0x012C)
+               0x00, 0x04, 'B',  'e',  't', 'o',  // nombre
+               0x00, 0x00,                        // zona 0 (granja), subzona 0
+               0x00, 0x18, 0x00, 0x00};           // x = 24 / 16 = 1.5, y = 0.0
+
+    const ServerMessage message = protocol.recv_message();
+
+    const auto* map = std::get_if<PlayersOnMapDTO>(&message.message);
+    ASSERT_NE(map, nullptr);
+    ASSERT_EQ(map->all_players_on_map.size(), 2u);
+
+    const PlayerOnMap& first = map->all_players_on_map[0];
+    EXPECT_EQ(first.entity, 7);
+    EXPECT_EQ(first.name, "Ana");
+    EXPECT_EQ(static_cast<uint8_t>(first.zone), 0x03);
+    EXPECT_EQ(first.subzone, 2);
+    EXPECT_FLOAT_EQ(first.x_position, 5.0f);
+    EXPECT_FLOAT_EQ(first.y_position, 2.5f);
+
+    const PlayerOnMap& second = map->all_players_on_map[1];
+    EXPECT_EQ(second.entity, 300);
+    EXPECT_EQ(second.name, "Beto");
+    EXPECT_EQ(static_cast<uint8_t>(second.zone), 0x00);
+    EXPECT_EQ(second.subzone, 0);
+    EXPECT_FLOAT_EQ(second.x_position, 1.5f);
+    EXPECT_FLOAT_EQ(second.y_position, 0.0f);
+}

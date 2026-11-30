@@ -177,6 +177,42 @@ TEST_F(RoundTripTest, InteractEntityLlegaAlServidorIgual) {
     EXPECT_EQ(interact.entity, 9);
 }
 
+TEST_F(RoundTripTest, PlayersOnMapLlegaConNombresZonasYPosiciones) {
+    // El id 300 no entra en un byte: así se detecta si alguna de las dos puntas lo achica.
+    std::vector<PlayerOnMap> players;
+    players.emplace_back(7, "Ana", ZoneType::DUNGEON, 2, 5.0f, 2.5f);
+    players.emplace_back(300, "Beto", ZoneType::FARM, 0, 1.5f, 0.0f);
+    server.send_player_on_map(PlayersOnMapDTO(std::move(players)));
+    send_to_client();
+
+    const ServerMessage message = client.recv_message();
+
+    const auto* map = std::get_if<PlayersOnMapDTO>(&message.message);
+    ASSERT_NE(map, nullptr);
+    ASSERT_EQ(map->all_players_on_map.size(), 2u);
+    EXPECT_EQ(map->all_players_on_map[0].entity, 7);
+    EXPECT_EQ(map->all_players_on_map[0].name, "Ana");
+    EXPECT_EQ(map->all_players_on_map[0].zone, ZoneType::DUNGEON);
+    EXPECT_EQ(map->all_players_on_map[0].subzone, 2);
+    EXPECT_FLOAT_EQ(map->all_players_on_map[0].x_position, 5.0f);
+    EXPECT_FLOAT_EQ(map->all_players_on_map[0].y_position, 2.5f);
+    EXPECT_EQ(map->all_players_on_map[1].entity, 300);
+    EXPECT_EQ(map->all_players_on_map[1].name, "Beto");
+    EXPECT_EQ(map->all_players_on_map[1].zone, ZoneType::FARM);
+    EXPECT_FLOAT_EQ(map->all_players_on_map[1].x_position, 1.5f);
+}
+
+TEST_F(RoundTripTest, PlayersOnMapSinJugadoresLlegaVacio) {
+    server.send_player_on_map(PlayersOnMapDTO(std::vector<PlayerOnMap>{}));
+    send_to_client();
+
+    const ServerMessage message = client.recv_message();
+
+    const auto* map = std::get_if<PlayersOnMapDTO>(&message.message);
+    ASSERT_NE(map, nullptr);
+    EXPECT_TRUE(map->all_players_on_map.empty());
+}
+
 // ---- regalos ----
 
 TEST_F(RoundTripTest, GiveGiftLlegaAlServidorIgual) {
