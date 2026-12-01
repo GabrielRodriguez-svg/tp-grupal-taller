@@ -15,6 +15,7 @@ namespace {
 const QColor GRID_LINE_COLOR(255, 255, 255, 60);
 const QColor OUTSIDE_MAP_COLOR(70, 70, 70);
 const QColor MAP_AREA_COLOR(Qt::gray);
+const QColor COLLISION_COLOR(255, 0, 0, 90);
 }  // namespace
 
 MapScene::MapScene(SubZone& subZone, const AssetLibrary& assets, const BrushState& brushState,
@@ -58,6 +59,11 @@ QRectF MapScene::mapBounds() const {
 }
 
 int MapScene::currentLayer() const { return m_currentLayer; }
+
+void MapScene::setCollisionsVisible(bool visible) {
+    m_collisionsVisible = visible;
+    update();
+}
 
 void MapScene::setCurrentLayer(int layer) {
     if (layer < 0 || layer > EditorConfig::TRIGGER_LAYER) {
@@ -196,6 +202,20 @@ void MapScene::drawForeground(QPainter* painter, const QRectF& rect) {
 
     painter->save();
     painter->setClipRect(mapRect);
+
+    // Draw collisions (not as items)
+    if (m_collisionsVisible) {
+        const QSize size = m_subZone->size();
+        const QPoint first = Grid::clamp(size, Grid::sceneToTile(gridRect.topLeft()));
+        const QPoint last = Grid::clamp(size, Grid::sceneToTile(gridRect.bottomRight()));
+        for (int y = first.y(); y <= last.y(); ++y) {
+            for (int x = first.x(); x <= last.x(); ++x) {
+                if (m_subZone->isSolid(QPoint(x, y), *m_assets)) {
+                    painter->fillRect(Grid::tileAreaToScene(QRect(x, y, 1, 1)), COLLISION_COLOR);
+                }
+            }
+        }
+    }
 
     // Pencil for grid lines
     QPen pen(GRID_LINE_COLOR);

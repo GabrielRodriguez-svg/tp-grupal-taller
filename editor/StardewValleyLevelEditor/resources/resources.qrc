@@ -6,6 +6,7 @@
         <file>icons/ArrowUp.png</file>
         <file>textures/BlankMap.png</file>
         <file>textures/CleanWoodTexture64px.png</file>
+        <file>textures/MedievalButtonChecked.png</file>
         <file>textures/MedievalButtonHover.png</file>
         <file>textures/MedievalButtonNormal.png</file>
         <file>textures/MedievalButtonPressed.png</file>

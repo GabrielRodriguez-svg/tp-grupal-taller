@@ -56,6 +56,9 @@ QPushButton[class=&quot;MedievalButton&quot;]:hover {
 QPushButton[class=&quot;MedievalButton&quot;]:pressed {
     border-image: url(:/textures/MedievalButtonPressed.png);
 }
+QPushButton[class=&quot;MedievalButton&quot;]:checked {
+    border-image: url(:/textures/MedievalButtonChecked.png);
+}
 
 /* PLUS BUTTON */
 QPushButton[class=&quot;PlusButton&quot;] {
@@ -814,7 +817,7 @@ QScrollBar:vertical {
       <x>890</x>
       <y>50</y>
       <width>256</width>
-      <height>80</height>
+      <height>125</height>
      </rect>
     </property>
     <layout class="QVBoxLayout" name="verticalLayout_3">
@@ -885,6 +888,39 @@ QComboBox QAbstractItemView::item:selected {
         </property>
        </item>
       </widget>
+     </item>
+     <item>
+      <layout class="QHBoxLayout" name="collisionsbuttonLayout">
+       <item>
+        <widget class="QPushButton" name="collisionsButton">
+         <property name="maximumSize">
+          <size>
+           <width>40</width>
+           <height>40</height>
+          </size>
+         </property>
+         <property name="styleSheet">
+          <string notr="true">border: 10px;</string>
+         </property>
+         <property name="text">
+          <string/>
+         </property>
+         <property name="checkable">
+          <bool>true</bool>
+         </property>
+         <property name="class" stdset="0">
+          <string>MedievalButton</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QLabel" name="collisionsLabel">
+         <property name="text">
+          <string>Colisiones</string>
+         </property>
+        </widget>
+       </item>
+      </layout>
      </item>
     </layout>
    </widget>

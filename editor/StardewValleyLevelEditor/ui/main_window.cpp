@@ -132,6 +132,11 @@ void MainWindow::connectUiSignals() {
 
     connect(ui->layerComboBox, &QComboBox::currentIndexChanged, this,
             &MainWindow::handleLayerChanged);
+    connect(ui->collisionsButton, &QPushButton::toggled, this, [this](bool checked) {
+        if (m_mapScene) {
+            m_mapScene->setCollisionsVisible(checked);
+        }
+    });
 
     connect(ui->mapView, &MapView::zoomChanged, this, [this](int zoomPercent) {
         ui->mapViewZoomLabel->setText(QString("%1%").arg(zoomPercent));
@@ -554,6 +559,7 @@ void MainWindow::selectSubZone(int zoneIndex, int subZoneId) {
     m_mapScene = scene;
     ui->mapView->setScene(m_mapScene);
     m_mapScene->setCurrentLayer(ui->layerComboBox->currentIndex());
+    m_mapScene->setCollisionsVisible(ui->collisionsButton->isChecked());
 
     // Update the checked state of the zones buttons
     for (int i = 0; i < m_zones.size(); ++i) {

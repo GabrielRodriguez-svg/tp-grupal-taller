@@ -56,6 +56,8 @@ public:
     int refreshCells(int layer, const QVector<QPoint>& cells);
     // The subzone was resized: redraws it and moves the scene bounds to the new size
     void applySubZoneSize();
+    // Shows or hides a red tint over every cell that blocks movement
+    void setCollisionsVisible(bool visible);
 
     // The mouse is over `scenePos` without going through the scene events
     void hoverAt(QPointF scenePos);
@@ -97,6 +99,7 @@ private:
     // brush change
     QPoint m_hoverTile;
     bool m_isHovering;
+    bool m_collisionsVisible = false;
 
     // Graphic item drawn for each cell of each layer (nullptr where nothing is drawn)
     // Indexed: [layer][y][x] like the cells in subzone
