@@ -30,6 +30,7 @@ void Projectile::update(const CollisionChecker& checker) {
 
     float dx = PROJECTILE_NEUTRAL_AXIS_COMPONENT;
     float dy = PROJECTILE_NEUTRAL_AXIS_COMPONENT;
+
     switch (direction) {
         case Direction::UP:
             dy = -PROJECTILE_DIRECTION_COMPONENT;
@@ -50,7 +51,8 @@ void Projectile::update(const CollisionChecker& checker) {
 
     const auto step = static_cast<float>(speed * delta_time);
     const Position next(position.get_x() + dx * step, position.get_y() + dy * step);
-    if (!checker.can_move_to(*this, next, false)) {
+
+    if (!checker.can_move_to(*this, next, EntityCollisionPolicy::NONE)) {
         expired = true;
         return;
     }

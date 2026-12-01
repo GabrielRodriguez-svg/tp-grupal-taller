@@ -8,6 +8,8 @@
 #include <utility>
 #include <vector>
 
+#include <sys/socket.h>
+
 #include "common/constants.h"
 #include "common/entity/entity_kind.h"
 #include "common/map/layer_info.h"
@@ -68,6 +70,8 @@
 #include "common/socket_closed_error.h"
 
 ServerProtocol::ServerProtocol(Socket&& skt): SVYProtocol(std::move(skt)) {}
+
+void ServerProtocol::shutdown() { skt.shutdown(SHUT_RDWR); }
 
 
 uint16_t ServerProtocol::encode_position(float tiles) {

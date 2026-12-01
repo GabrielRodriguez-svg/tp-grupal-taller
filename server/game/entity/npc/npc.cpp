@@ -39,7 +39,7 @@ void Npc::choose_direction(const CollisionChecker& checker) {
 
     for (const auto& dir: directions) {
         auto next = movement.calculate_next_position(position, dir, NPC_SPEED * delta_time);
-        if (checker.can_move_to(*this, next)) {
+        if (checker.can_move_to(*this, next, collision_policy())) {
             position = next;
             set_direction(dir);
             set_new_state(EntityState::WALKING);
@@ -80,7 +80,7 @@ void Npc::update(const CollisionChecker& checker) {
         }
 
         auto next = movement.calculate_next_position(position, direction, NPC_SPEED * delta_time);
-        if (checker.can_move_to(*this, next)) {
+        if (checker.can_move_to(*this, next, collision_policy())) {
             position = next;  // sigue manteniendo su estado walking y dirección
         } else {
             // no puede caminar en esa dirección entonces no lo movemos más y reiniciamos el timer

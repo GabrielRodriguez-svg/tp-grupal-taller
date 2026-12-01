@@ -46,8 +46,10 @@ private:
     Configuration configuration;
 
     mutable std::mutex mutex;
-    Games games;
+    mutable Games games;
     GameID next_game_id = 1;
+
+    void reap_failed_games() const;
 
     bool is_valid_appearance(const Appearance& appear) const;
 

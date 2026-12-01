@@ -75,6 +75,8 @@ public:
 
     virtual std::optional<uint32_t> revive_delay_ticks() const;
 
+    EntityCollisionPolicy collision_policy() const override;
+
     void revive();
 
     virtual uint16_t get_damage() const;

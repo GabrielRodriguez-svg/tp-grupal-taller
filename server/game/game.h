@@ -63,6 +63,7 @@ private:
     mutable std::mutex mutex;
 
     GameQueue receiver;
+    std::atomic<bool> failed{false};
     RandomGenerator& generator;
     CodeGenerator& code_generator;
     Configuration& configuration;
@@ -100,7 +101,6 @@ private:
     std::string game_name;     // game name
     std::string creator_name;  // name of the player that created the game
     std::optional<std::string> code;
-    bool thread_started = false;
 
     Inventory make_default_inventory();
 
@@ -245,6 +245,8 @@ public:
     bool no_players_connected();
 
     GameQueue get_game_queue() const;
+
+    bool has_failed() const;
 
     void tick();
 

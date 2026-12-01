@@ -91,6 +91,8 @@ private:
 public:
     explicit ServerProtocol(Socket&& skt);
 
+    void shutdown();
+
     /*
 
         LOBBY OPERATIONS
