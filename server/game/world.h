@@ -14,6 +14,7 @@
 
 #include "common/constants.h"
 #include "common/loader/enemies_config.h"
+#include "common/loader/trap_config.h"
 #include "common/loader/trigger_target.h"
 #include "common/map/tile_info.h"
 #include "common/map/zone_type.h"
@@ -40,6 +41,7 @@
 #include "server/game/entity/npc/npc.h"
 #include "server/game/entity/player/player.h"
 #include "server/game/entity/rectangle.h"
+#include "server/game/entity/trap/trap.h"
 #include "server/game/game_clock.h"
 #include "server/game/inventory/chest.h"
 #include "server/game/inventory/item/ore/ore.h"
@@ -60,6 +62,7 @@ private:
     RandomGenerator& generator;
     EntityIDGenerator& id_generator;
     const EnemiesConfig* enemies_config;
+    const TrapConfig* traps_config;
     DungeonRules dungeon_rules;
 
     std::map<EntityID, std::unique_ptr<Entity>> entities;
@@ -81,6 +84,9 @@ private:
 
     void add_enemy(std::unique_ptr<Enemy>&& enemy);
 
+    void add_trap(SubzoneID room, TrapType type, Position&& position, Direction direction,
+                  Rectangle damage_area, uint16_t damage);
+
     bool spawn_enemy(EnemyType type, SubzoneID room, std::vector<Position>& spawn_positions,
                      uint32_t group_id);
 
@@ -90,6 +96,8 @@ private:
                                                   const std::vector<Position>& spawn_positions);
 
     void initialize_dungeon_resources(SubzoneID room);
+
+    void initialize_dungeon_traps(SubzoneID room);
 
     void place_ore_drop(const ZoneLocation& location, OreType type);
 
@@ -107,7 +115,7 @@ private:
 public:
     World(const GameMap& static_map, RuntimeMap&& dynamic_map, const GameClock& clock,
           RandomGenerator& generator, EntityIDGenerator& id_generator,
-          const EnemiesConfig* enemies_config = nullptr);
+          const EnemiesConfig* enemies_config = nullptr, const TrapConfig* traps_config = nullptr);
 
     /*
         TICK
@@ -122,6 +130,7 @@ public:
     void reset_dungeon_room(SubzoneID room);
 
     uint8_t add_animals(AnimalType type, uint8_t amount);
+    bool purchase_animals(AnimalType type, uint32_t amount);
 
     std::optional<ProductType> animal_product_type(EntityID animal_id) const;
 

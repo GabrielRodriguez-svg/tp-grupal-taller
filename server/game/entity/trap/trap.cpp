@@ -18,11 +18,13 @@
 
 
 Trap::Trap(ZoneLocation&& location, EntityID id, Position&& position, Direction direction,
-           EntityState state, TrapType type, uint32_t damage, RandomGenerator& generator):
+           EntityState state, TrapType type, uint16_t damage, Rectangle damage_area,
+           RandomGenerator& generator):
         Entity(std::move(location), id, std::move(position), direction, state),
         type(type),
         damage(damage),
-        hitted_entities() {
+        damage_area(damage_area),
+        hit_entities() {
 
     if (type == TrapType::FLAMETHROWER) {
         max_active_time = FLAMETHROWER_ACTIVE_TIME;
@@ -32,8 +34,24 @@ Trap::Trap(ZoneLocation&& location, EntityID id, Position&& position, Direction 
         max_inactive_time = SPIKES_TRAP_INACTIVE_TIME;
     }
 
-    actual_time = static_cast<uint32_t>(generator.get_random_int(0, max_inactive_time));
+    const auto phase_duration =
+            state == EntityState::ATTACKING ? max_active_time : max_inactive_time;
+    actual_time = static_cast<uint32_t>(generator.get_random_int(0, phase_duration - 1));
 }
+
+Rectangle Trap::local_hitbox() const {
+    return Rectangle{
+            .width = TILE_SIZE, .height = TILE_SIZE, .x = position.get_x(), .y = position.get_y()};
+}
+
+Rectangle Trap::hitbox_at(const Position& candidate) const {
+    return Rectangle{.width = TILE_SIZE,
+                     .height = TILE_SIZE,
+                     .x = candidate.get_x(),
+                     .y = candidate.get_y()};
+}
+
+bool Trap::is_obstacle() const { return false; }
 
 EntityKind Trap::get_kind() const { return kind; }
 
@@ -41,19 +59,23 @@ uint8_t Trap::get_subtype() const { return static_cast<uint8_t>(type); }
 
 uint8_t Trap::flags() const { return static_cast<uint8_t>(EntityFlags::ENTITY_FLAG_NONE); }
 
-uint32_t Trap::get_damage() const { return damage; }
+uint16_t Trap::get_damage() const { return damage; }
+
+const Rectangle& Trap::get_damage_area() const { return damage_area; }
+
+bool Trap::is_active() const { return state == EntityState::ATTACKING; }
 
 void Trap::update(const CollisionChecker&) {
-    actual_time += 1;
-
     if (state == EntityState::ATTACKING) {
+        ++actual_time;
         if (actual_time >= max_active_time) {
             set_new_state(EntityState::IDLE);
             actual_time = 0;
-            hitted_entities.clear();
+            hit_entities.clear();
         }
 
     } else {  // desactivada
+        ++actual_time;
         if (actual_time >= max_inactive_time) {
             set_new_state(EntityState::ATTACKING);
             actual_time = 0;
@@ -66,10 +88,10 @@ bool Trap::try_hit(EntityID entity) {
         return false;
     }
 
-    if (hitted_entities.find(entity) != hitted_entities.end()) {
+    if (hit_entities.find(entity) != hit_entities.end()) {
         return false;
     }
 
-    hitted_entities.insert(entity);
+    hit_entities.insert(entity);
     return true;
 }

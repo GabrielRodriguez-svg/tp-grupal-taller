@@ -33,7 +33,7 @@ struct TileChangedEvent {
 
 struct TrapActivatedEvent {
     ZoneLocation location;
-    Rectangle area;
+    EntityID player_id;
     uint16_t damage;
 };
 

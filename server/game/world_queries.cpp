@@ -179,7 +179,8 @@ bool World::is_walkable(const ZoneType& zone, const SubzoneID& subzone,
         return false;
     }
 
-    if (dynamic_map.get_zone(zone).get_subzone(subzone).has_content(position)) {
+    const auto& runtime_subzone = dynamic_map.get_zone(zone).get_subzone(subzone);
+    if (runtime_subzone.has_content(position) && !runtime_subzone.has_plant(position)) {
         return false;
     }
 

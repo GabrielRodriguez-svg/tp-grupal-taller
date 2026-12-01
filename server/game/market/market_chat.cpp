@@ -17,6 +17,8 @@ std::string answer_to_buy(TransactionResult result, const MarketCommand& command
             return "No vendo ese producto.";
         case TransactionResult::INVENTORY_FULL:
             return "No tenés lugar en el inventario.";
+        case TransactionResult::FARM_FULL:
+            return "No hay espacio disponible o se alcanzó el límite de animales.";
         case TransactionResult::NOT_ENOUGH_ITEMS:
             break;  // solo puede pasar al vender
     }
@@ -37,6 +39,7 @@ std::string answer_to_sell(TransactionResult result, const MarketCommand& comman
             return "No compro ese producto.";
         case TransactionResult::NOT_ENOUGH_MONEY:
         case TransactionResult::INVENTORY_FULL:
+        case TransactionResult::FARM_FULL:
             break;  // solo puede pasa al comprar
     }
     return "";
@@ -46,12 +49,12 @@ std::string answer_to_sell(TransactionResult result, const MarketCommand& comman
 
 
 std::string run_market_command(const Market& market, NpcType merchant, const std::string& text,
-                               Wallet& wallet, Inventory& inventory) {
+                               Wallet& wallet, Inventory& inventory, uint16_t day) {
     auto command = parse_market_command(text);
     uint32_t money_before = wallet.get_amount();
 
     if (command.kind == MarketCommandKind::BUY) {
-        auto result = market.buy(merchant, command.product, command.amount, wallet, inventory);
+        auto result = market.buy(merchant, command.product, command.amount, wallet, inventory, day);
         uint32_t paid = money_before - wallet.get_amount();
         return answer_to_buy(result, command, paid);
     }
@@ -67,7 +70,7 @@ std::string run_market_command(const Market& market, NpcType merchant, const std
     }
 
     if (command.kind == MarketCommandKind::CONSULT_CATALOG) {
-        return market.catalog(merchant);
+        return market.catalog(merchant, day);
     }
 
     return "";

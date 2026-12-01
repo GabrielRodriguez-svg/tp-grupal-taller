@@ -111,6 +111,7 @@ constexpr uint16_t DEFAULT_FIRE_PLACE_PRICE = 150;
 constexpr uint16_t DEFAULT_PIANO_PRICE = 200;
 constexpr uint16_t DEFAULT_TV_PRICE = 180;
 constexpr uint16_t DEFAULT_PICTURE_LEDGE_PRICE = 35;
+constexpr uint16_t DEFAULT_CHEST_PRICE = 50;
 
 constexpr uint16_t DEFAULT_MILK_PRICE = 30;
 constexpr uint16_t DEFAULT_EGG_PRICE = 3;
@@ -164,6 +165,11 @@ constexpr float NPC_WIDTH = 0.4f;
 constexpr float NPC_HEIGHT = 0.3f;
 
 /* ENEMIES HITBOX */
+
+constexpr float SKULL_OFFSET_X = 0.25f;
+constexpr float SKULL_OFFSET_Y = 0.25f;
+constexpr float SKULL_WIDTH = 0.50f;
+constexpr float SKULL_HEIGHT = 0.50f;
 
 /* común a todos los enemigos de melee (orco, vampiro (f/m), esqueleto)*/
 constexpr float GROUND_ENEMY_WIDTH = 0.6f;

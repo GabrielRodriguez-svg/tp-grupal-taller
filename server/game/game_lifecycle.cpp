@@ -304,6 +304,7 @@ void Game::start_next_day() {
     }
 
     world.advance_day();
+    market.start_new_day();
     day_cycle.start_new_day();
     clock.start_new_day();
     day_end_notified = false;
@@ -349,6 +350,7 @@ SavedGame Game::make_saved_game() const {
     saved.day = static_cast<uint16_t>(clock.day());
     saved.code = code.value_or("");
     saved.center = community_center.export_progress();
+    saved.money_set_reward_active = market.has_money_set_reward();
 
     for (const auto& [player_name, client]: players) {
         const Player& player = client.second;
@@ -414,6 +416,7 @@ void Game::restore(const SavedGame& saved) {
     if (!saved.code.empty()) {
         code = saved.code;
     }
+    market.restore_money_set_reward(saved.money_set_reward_active);
     community_center.restore_progress(saved.center);
 
     for (const SavedPlayer& data: saved.players) {

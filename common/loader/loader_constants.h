@@ -62,6 +62,7 @@ constexpr std::string_view prices_seeds_toml_key = "seeds";
 constexpr std::string_view prices_ores_toml_key = "ores";
 constexpr std::string_view prices_animals_toml_key = "animals";
 constexpr std::string_view prices_decorations_toml_key = "decorations";
+constexpr std::string_view chest_toml_key = "chest";
 
 constexpr std::string_view strawberry_toml_key = "strawberry";
 constexpr std::string_view green_onion_toml_key = "green_onion";

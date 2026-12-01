@@ -16,13 +16,15 @@ PricesConfig::PricesConfig(std::map<ItemDecorationType, PriceConfig>&& decoratio
                            std::map<AnimalType, PriceConfig>&& animals_prices,
                            std::map<CropType, PriceConfig>&& crops_prices,
                            std::map<SeedType, PriceConfig>&& seeds_prices,
-                           std::map<ProductType, PriceConfig>&& products_prices):
+                           std::map<ProductType, PriceConfig>&& products_prices,
+                           PriceConfig chest_price):
         decorations_prices(std::move(decorations_prices)),
         ores_prices(std::move(ores_prices)),
         animals_prices(std::move(animals_prices)),
         crops_prices(std::move(crops_prices)),
         seeds_prices(std::move(seeds_prices)),
-        products_prices(std::move(products_prices)) {}
+        products_prices(std::move(products_prices)),
+        chest_price(chest_price) {}
 
 PriceConfig PricesConfig::get_price_of_decoration(const ItemDecorationType& decoration) const {
     return decorations_prices.at(decoration);
@@ -45,3 +47,5 @@ PriceConfig PricesConfig::get_price_of_seed(const SeedType& seed) const {
 PriceConfig PricesConfig::get_price_of_product(const ProductType& product) const {
     return products_prices.at(product);
 }
+
+PriceConfig PricesConfig::get_price_of_chest() const { return chest_price; }

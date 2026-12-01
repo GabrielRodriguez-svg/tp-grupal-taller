@@ -16,6 +16,7 @@
 #include "common/entity/enemy_type.h"
 #include "common/entity/entity_state.h"
 #include "common/entity/npc_type.h"
+#include "common/entity/trap_type.h"
 #include "common/loader/enemies_config.h"
 #include "common/map/layer_type.h"
 #include "common/map/tile_info.h"
@@ -67,13 +68,14 @@ void World::add_npcs() {
 
 World::World(const GameMap& static_map, RuntimeMap&& runtime_map, const GameClock& clock,
              RandomGenerator& generator, EntityIDGenerator& id_generator,
-             const EnemiesConfig* enemies_config):
+             const EnemiesConfig* enemies_config, const TrapConfig* traps_config):
         static_map(static_map),
         dynamic_map(std::move(runtime_map)),
         clock(clock),
         generator(generator),
         id_generator(id_generator),
-        enemies_config(enemies_config) {
+        enemies_config(enemies_config),
+        traps_config(traps_config) {
     if (dynamic_map.has_zone(ZoneType::VILLAGE)) {
         add_npcs();
     }
@@ -91,6 +93,24 @@ void World::add_enemy(std::unique_ptr<Enemy>&& enemy) {
     const auto location = enemy->get_location();
     entities.emplace(id, std::unique_ptr<Entity>(std::move(enemy)));
     dynamic_map.dungeon(location.subzone).add_entity(id, entities.at(id).get());
+    const auto* added = entities.at(id).get();
+    world_events.emplace_back(EntitySpawnedEvent{
+            .location = location,
+            .info = AllEntityInfo(added->get_id(), added->get_kind(), added->get_subtype(),
+                                  added->get_position().get_x(), added->get_position().get_y(),
+                                  added->get_direction(), added->get_state(), added->flags())});
+}
+
+void World::add_trap(SubzoneID room, TrapType type, Position&& position, Direction direction,
+                     Rectangle damage_area, uint16_t damage) {
+    const auto id = id_generator.next();
+    const ZoneLocation location{.zone = ZoneType::DUNGEON, .subzone = room};
+    auto trap =
+            std::make_unique<Trap>(ZoneLocation{.zone = location.zone, .subzone = location.subzone},
+                                   id, std::move(position), direction, EntityState::IDLE, type,
+                                   damage, damage_area, generator);
+    entities.emplace(id, std::move(trap));
+    dynamic_map.dungeon(room).add_entity(id, entities.at(id).get());
     const auto* added = entities.at(id).get();
     world_events.emplace_back(EntitySpawnedEvent{
             .location = location,
@@ -150,6 +170,50 @@ uint8_t World::add_animals(AnimalType type, uint8_t amount) {
         ++added;
     }
     return added;
+}
+
+bool World::purchase_animals(AnimalType type, uint32_t amount) {
+    if (amount == 0 || !dynamic_map.has_zone(ZoneType::FARM) ||
+        (type != AnimalType::COW && type != AnimalType::CHICKEN)) {
+        return false;
+    }
+
+    const uint32_t limit = type == AnimalType::COW ? MAX_COWS_PER_FARM : MAX_CHICKENS_PER_FARM;
+    uint32_t existing = 0;
+    std::vector<Position> spawn_positions;
+    for (const auto& [_, entity]: entities) {
+        const auto* animal = dynamic_cast<const Animal*>(entity.get());
+        if (animal == nullptr || animal->get_location().zone != ZoneType::FARM) {
+            continue;
+        }
+        if (animal->get_animal_type() == type) {
+            ++existing;
+        }
+        spawn_positions.emplace_back(animal->get_position().get_x(),
+                                     animal->get_position().get_y());
+    }
+
+    if (existing >= limit || amount > limit - existing) {
+        return false;
+    }
+
+    std::vector<Position> new_positions;
+    new_positions.reserve(amount);
+    for (uint32_t i = 0; i < amount; ++i) {
+        const auto position =
+                random_spawn_position(ZoneType::FARM, 0, ANIMAL_WIDTH, ANIMAL_HEIGHT,
+                                      ANIMAL_OFFSET_X, ANIMAL_OFFSET_Y, spawn_positions);
+        if (!position) {
+            return false;
+        }
+        new_positions.emplace_back(position->get_x(), position->get_y());
+        spawn_positions.emplace_back(position->get_x(), position->get_y());
+    }
+
+    for (auto& position: new_positions) {
+        add_animal(type, std::move(position));
+    }
+    return true;
 }
 
 std::optional<ProductType> World::animal_product_type(EntityID animal_id) const {
@@ -274,6 +338,53 @@ void World::update(CollisionChecker& collision_checker, const std::vector<Player
                     });
         }
         last_minute_checked = now;
+    }
+
+    for (const auto& [_, entity]: entities) {
+        auto* npc = dynamic_cast<Npc*>(entity.get());
+        if (npc == nullptr) {
+            continue;
+        }
+
+        const bool nearby_player =
+                std::any_of(players.begin(), players.end(), [npc](const Player* player) {
+                    if (!player->connected() ||
+                        player->get_actual_location() != npc->get_location()) {
+                        return false;
+                    }
+                    return std::hypot(player->get_position().get_x() - npc->get_position().get_x(),
+                                      player->get_position().get_y() -
+                                              npc->get_position().get_y()) <= 2.0f;
+                });
+        npc->set_interaction_paused(nearby_player);
+        npc->update(collision_checker);
+    }
+
+    std::vector<Trap*> traps;
+    for (const auto& [_, entity]: entities) {
+        if (auto* trap = dynamic_cast<Trap*>(entity.get())) {
+            traps.push_back(trap);
+        }
+    }
+
+    for (auto* trap: traps) {
+        trap->update(collision_checker);
+        if (!trap->is_active()) {
+            continue;
+        }
+
+        for (const auto* player: players) {
+            if (!player->connected() || player->is_unconscious() ||
+                player->get_actual_location() != trap->get_location() ||
+                !trap->get_damage_area().intersects(player->hitbox_at(player->get_position())) ||
+                !trap->try_hit(player->get_id())) {
+                continue;
+            }
+
+            world_events.emplace_back(TrapActivatedEvent{.location = trap->get_location(),
+                                                         .player_id = player->get_id(),
+                                                         .damage = trap->get_damage()});
+        }
     }
 
     std::vector<Enemy*> enemies;

@@ -51,7 +51,7 @@ Game::Game(const std::string& name, const std::string& creator_name, const GameM
         clock(configuration.game_config.game_speed_seconds * TICKS_PER_SECOND / DAY_LENGTH_MINUTES),
         market(configuration.prices_config, configuration.quality_config),
         world(game_map, std::move(run_map), clock, generator, id_generator,
-              &configuration.enemies_config),
+              &configuration.enemies_config, &configuration.trap_config),
         collision_checker(world),
         game_name(name),
         creator_name(creator_name),
