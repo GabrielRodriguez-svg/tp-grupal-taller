@@ -109,6 +109,7 @@ void GameState::handle(const WelcomeDTO& welcome) { own_id = welcome.entity; }
 
 void GameState::handle(const ZoneInfoDTO& info) {
     current_zone.emplace(info);
+    current_zone_type = info.zone_type;
     entities.clear();
 }
 
@@ -253,3 +254,5 @@ void GameState::handle(const PlayersOnMapDTO& players) {
 const std::optional<ServerOp::WorldMapDTO>& GameState::world_map() const { return world; }
 
 const std::vector<PlayerOnMap>& GameState::players_on_map() const { return players_on_map_list; }
+
+const std::optional<ZoneType>& GameState::zone_type() const { return current_zone_type; }

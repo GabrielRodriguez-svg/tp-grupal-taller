@@ -30,6 +30,7 @@ private:
     static constexpr int PICK_RADIUS = ZoneRenderer::TILE_SIZE * 3 / 4;
 
     std::optional<ZoneRenderer> current_zone;
+    std::optional<ZoneType> current_zone_type;
     std::unordered_map<EntityID, AllEntityInfo> entities;
     std::optional<EntityID> own_id;
     PlayerStatus player_status;
@@ -80,6 +81,7 @@ public:
 
     void apply(const ServerMessage& message);
     const std::optional<ZoneRenderer>& zone() const;
+    const std::optional<ZoneType>& zone_type() const;
     const std::unordered_map<EntityID, AllEntityInfo>& all_entities() const;
     std::optional<EntityID> entity_at(int pixel_x, int pixel_y) const;
     std::optional<EntityID> player_at(int pixel_x, int pixel_y) const;

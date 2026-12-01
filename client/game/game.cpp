@@ -54,6 +54,7 @@ Game::Game(const CharacterRenderer& character_renderer, const Appearance& appear
         frame_limiter(),
         connection(server_connection),
         camera(WINDOW_WIDTH, WINDOW_HEIGHT),
+        sounds(audio),
         running(true) {
     renderer.SetLogicalSize(WINDOW_WIDTH, WINDOW_HEIGHT);
 }
@@ -252,6 +253,7 @@ void Game::receive_messages() {
             chat.add_system(describe_action_result(result->status));
         } else if (const auto* gift_result = std::get_if<GiftResultDTO>(&message->message)) {
             chat.add_system(describe_gift_result(gift_result->result));
+            sounds.on_action_denied();
         } else if (std::get_if<GameCompletedDTO>(&message->message) != nullptr) {
             open_completed();
         }
@@ -271,6 +273,7 @@ void Game::update() {
     if (!zone || !state.has_own_entity()) {
         return;
     }
+    sounds.update(state);
     character.set_direction(state.own_walking() ? state.own_direction() : Direction::NONE);
     character.set_state(state.own_state());
     const EntityID own_id = *state.player_id();
@@ -360,6 +363,7 @@ void Game::on_mouse_click(const SDL_MouseButtonEvent& click) {
             give_gift_to(*player);
         } else if (const auto entity = state.entity_at(world_x, world_y)) {
             remember_merchant(*entity);
+            sounds.on_entity_clicked(state, *entity);
             connection.send_request(InteractEntityDTO(*entity));
         } else {
             connection.send_request(InteractTileDTO(tile_x, tile_y));

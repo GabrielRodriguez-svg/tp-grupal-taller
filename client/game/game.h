@@ -29,6 +29,7 @@
 #include "game/projectile_sprites.h"
 #include "game/remote_players.h"
 #include "game/settings_menu.h"
+#include "game/sound_triggers.h"
 #include "game/tile_loader.h"
 #include "game/tileset_catalog.h"
 #include "game/trap_sprites.h"
@@ -77,6 +78,7 @@ private:
     EntitySmoother smoother;
     Camera camera;
     std::optional<std::string> current_merchant;
+    SoundTriggers sounds;
 
     bool running;
 
