@@ -27,6 +27,18 @@
       "prefabs": []
     },
     {
+      "id": "farm_land",
+      "type": "terrain",
+      "displayName": "Tierra arable",
+      "editorCategory": "Terrain",
+      "editorDisplayRow": 1,
+      "image": "assets/Farm/Environment/FarmLand.png",
+      "tileSize": 16,
+      "columns": 12,
+      "rows": 4,
+      "prefabs": []
+    },
+    {
       "id": "water",
       "type": "water",
       "displayName": "Water",
@@ -250,18 +262,6 @@
         {"id": "cabin_r7_c2", "name": "Cabin R7 C2", "sourceTile": {"x": 5, "y": 42}, "sizeTiles": {"width": 5, "height": 7}},
         {"id": "cabin_r7_c3", "name": "Cabin R7 C3", "sourceTile": {"x": 10, "y": 42}, "sizeTiles": {"width": 5, "height": 7}}
       ]
-    },
-    {
-      "id": "dungeon_palette",
-      "type": "terrain",
-      "displayName": "DungeonPalette",
-      "editorCategory": "Dungeon",
-      "editorDisplayRow": 0,
-      "image": "assets/Dungeon/Environment/DungeonPalette.png",
-      "tileSize": 16,
-      "columns": 1,
-      "rows": 3,
-      "prefabs": []
     },
     {
       "id": "dungeon_terrain",
