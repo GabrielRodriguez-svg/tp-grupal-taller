@@ -463,6 +463,18 @@
       "prefabs": []
     },
     {
+      "id": "dungeon_terrain_corners",
+      "type": "terrain",
+      "displayName": "DungeonTerrainCorners",
+      "editorCategory": "Dungeon",
+      "editorDisplayRow": 0,
+      "image": "assets/Dungeon/Environment/DungeonTerrainCorners.png",
+      "tileSize": 16,
+      "columns": 2,
+      "rows": 2,
+      "prefabs": []
+    },
+    {
       "id": "dungeon_walls",
       "type": "structure",
       "displayName": "DungeonWalls",
@@ -706,6 +718,18 @@
       "tileSize": 16,
       "columns": 3,
       "rows": 3,
+      "prefabs": []
+    },
+    {
+      "id": "town_grass_corners",
+      "type": "terrain",
+      "displayName": "Esquinas del pasto del Pueblo",
+      "editorCategory": "Town",
+      "editorDisplayRow": 0,
+      "image": "assets/Town/Environment/TownGrassCorners.png",
+      "tileSize": 16,
+      "columns": 2,
+      "rows": 2,
       "prefabs": []
     },
     {
