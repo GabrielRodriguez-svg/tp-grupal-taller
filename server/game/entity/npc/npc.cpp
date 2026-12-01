@@ -65,6 +65,8 @@ Rectangle Npc::hitbox_at(const Position& pos) const {
                      .y = pos.get_y() + NPC_OFFSET_Y};
 }
 
+EntityCollisionPolicy Npc::collision_policy() const { return EntityCollisionPolicy::NONE; }
+
 void Npc::update(const CollisionChecker& checker) {
     if (timer_direcion == 0) {
         timer_direcion = generator.get_random_int(30, 120);  // minimo 1 segundo máximo 4

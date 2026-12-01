@@ -194,8 +194,9 @@ void World::spawn_dungeon_enemies(SubzoneID room) {
         spawn_enemy(EnemyType::ORC, room, spawn_positions, orc_group_id);
     }
     const auto vampire_group_id = next_enemy_group_id++;
-    spawn_enemy(EnemyType::FEMALE_VAMPIRE, room, spawn_positions, vampire_group_id);
-    spawn_enemy(EnemyType::MALE_VAMPIRE, room, spawn_positions, vampire_group_id);
+    const auto vampire_type =
+            generator.get_random_bool(0.5) ? EnemyType::FEMALE_VAMPIRE : EnemyType::MALE_VAMPIRE;
+    spawn_enemy(vampire_type, room, spawn_positions, vampire_group_id);
     // 50/50 independiente de la cantidad de variantes
     const int skull_roll = generator.get_random_int(
             DUNGEON_SKULL_VARIANT_FIRST_INDEX,
