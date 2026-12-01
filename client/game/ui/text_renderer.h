@@ -14,10 +14,12 @@ private:
     SDL2pp::Renderer& renderer;
     SDL2pp::Font font;
 
+
 public:
     TextRenderer(SDL2pp::Renderer& renderer, const std::string& font_path, int size);
 
     SDL2pp::Texture render(const std::string& text, SDL_Color color);
+    int width_of(const std::string& text) const;
 };
 
 #endif  // CLIENT_GAME_UI_TEXT_RENDERER_H_

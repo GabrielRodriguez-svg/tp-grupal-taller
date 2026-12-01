@@ -5,8 +5,6 @@
 #include <sstream>
 #include <utility>
 
-#include "window_size.h"
-
 namespace {
 constexpr const char* FONT_PATH = ASSETS_DIR "/fonts/PixelifySans-Bold.ttf";
 constexpr const char* LOG_FRAME_PATH = ASSETS_DIR "/ui/chat_log.png";
@@ -257,11 +255,14 @@ void ChatBox::draw_lines() {
 }
 
 void ChatBox::add_line(const std::string& line, SDL_Color color) {
-    SDL2pp::Texture texture = text.render(line, color);
-    texture.SetBlendMode(SDL_BLENDMODE_BLEND);
-    lines.push_back(Line{std::move(texture), SDL_GetTicks()});
-    if (lines.size() > MAX_STORED_LINES) {
-        lines.pop_front();
+    const uint32_t now = SDL_GetTicks();
+    for (const std::string& row: wrap(line)) {
+        SDL2pp::Texture texture = text.render(row, color);
+        texture.SetBlendMode(SDL_BLENDMODE_BLEND);
+        lines.push_back(Line{std::move(texture), now});
+        if (lines.size() > MAX_STORED_LINES) {
+            lines.pop_front();
+        }
     }
 }
 
@@ -284,4 +285,57 @@ void ChatBox::draw_input() {
         renderer.FillRect(
                 SDL2pp::Rect(caret_x, INPUT_Y + CARET_MARGIN, CARET_W, INPUT_H - 2 * CARET_MARGIN));
     }
+}
+
+std::vector<std::string> ChatBox::wrap(const std::string& line) const {
+    std::vector<std::string> rows;
+    std::string current;
+    std::istringstream words(line);
+    std::string word;
+
+    while (words >> word) {
+        const std::string candidate = current.empty() ? word : current + " " + word;
+        if (text.width_of(candidate) <= LOG_TEXT_W) {
+            current = candidate;
+            continue;
+        }
+
+        if (!current.empty()) {
+            rows.push_back(current);
+        }
+        std::vector<std::string> pieces = split_long_word(word);
+        current = pieces.back();
+        pieces.pop_back();
+        rows.insert(rows.end(), pieces.begin(), pieces.end());
+    }
+
+    if (!current.empty()) {
+        rows.push_back(current);
+    }
+    return rows;
+}
+
+std::vector<std::string> ChatBox::split_long_word(const std::string& word) const {
+    std::vector<std::string> pieces;
+    std::string piece;
+    std::size_t position = 0;
+
+    while (position < word.size()) {
+        std::size_t end = position + 1;
+        while (end < word.size() && (static_cast<unsigned char>(word[end]) &
+                                     UTF8_CONTINUATION_MASK) == UTF8_CONTINUATION) {
+            ++end;
+        }
+
+        const std::string character = word.substr(position, end - position);
+        if (!piece.empty() && text.width_of(piece + character) > LOG_TEXT_W) {
+            pieces.push_back(piece);
+            piece.clear();
+        }
+        piece += character;
+        position = end;
+    }
+
+    pieces.push_back(piece);
+    return pieces;
 }
