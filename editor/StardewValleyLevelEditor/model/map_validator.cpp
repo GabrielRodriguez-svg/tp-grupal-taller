@@ -1,5 +1,8 @@
 #include "model/map_validator.h"
 
+#include <algorithm>
+#include <memory>
+
 #include "core/zone_type.h"
 #include "model/map_document.h"
 #include "model/map_location.h"
@@ -9,6 +12,10 @@
 
 namespace {
 constexpr int DUNGEON_LEVEL_COUNT = 10;
+// Prefabs are recognized by the start of their id in the manifest. SO FOR THIS VALIDATIONS TO PASS
+// TILE MANIFEST HAS TO BE DEFINED THIS WAY
+const QString CABIN_PREFIX = "cabin_";
+const QString BED_PREFIX = "bed_";
 
 // "Granja - Subzona 1 (3, 4)"
 QString locationName(const MapLocation& location) {
@@ -27,6 +34,9 @@ QStringList MapValidator::validateMap(const MapDocument& document, const AssetLi
 
     validator.checkZonesHaveSubZones();
     validator.checkDungeonLevels();
+    validator.checkSubZonesHaveEntrance();
+    validator.checkFarmHasCabin();
+    validator.checkHouseHasBed();
     validator.checkTriggerBounces();
     validator.checkTriggersOnSolidCells();
 
@@ -78,4 +88,51 @@ void MapValidator::checkTriggersOnSolidCells() {
                             .arg(locationName(trigger.from), locationName(trigger.to)));
         }
     }
+}
+
+void MapValidator::checkSubZonesHaveEntrance() {
+    for (const ZoneInfo& info: ALL_ZONES) {
+        for (const std::unique_ptr<SubZone>& subZone: m_document.zone(info.type).subZones()) {
+            auto isInSubZone = [&info, &subZone](const MapLocation& location) {
+                return location.zone == info.type && location.subZoneId == subZone->id();
+            };
+            // A trigger inside the same subzone doesn't let the player get there
+            const bool hasEntrance =
+                    std::any_of(m_document.triggers().begin(), m_document.triggers().end(),
+                                [&isInSubZone](const Trigger& trigger) {
+                                    return isInSubZone(trigger.to) && !isInSubZone(trigger.from);
+                                });
+            if (!hasEntrance) {
+                m_errors.append(QString("%1: ningún trigger lleva a esta subzona.")
+                                        .arg(subZoneDisplayName(info.type, subZone->id())));
+            }
+        }
+    }
+}
+
+void MapValidator::checkFarmHasCabin() {
+    if (!m_document.zone(ZoneType::Farm).subZones().empty() &&
+        !hasPrefab(ZoneType::Farm, CABIN_PREFIX)) {
+        m_errors.append(
+                QString("%1: no tiene ninguna cabaña.").arg(zoneInfo(ZoneType::Farm).displayName));
+    }
+}
+
+void MapValidator::checkHouseHasBed() {
+    if (!m_document.zone(ZoneType::House).subZones().empty() &&
+        !hasPrefab(ZoneType::House, BED_PREFIX)) {
+        m_errors.append(
+                QString("%1: no tiene ninguna cama.").arg(zoneInfo(ZoneType::House).displayName));
+    }
+}
+
+bool MapValidator::hasPrefab(ZoneType zone, const QString& idPrefix) const {
+    for (const std::unique_ptr<SubZone>& subZone: m_document.zone(zone).subZones()) {
+        for (const PrefabPlacement& placement: subZone->prefabPlacements()) {
+            if (placement.prefabId.startsWith(idPrefix)) {
+                return true;
+            }
+        }
+    }
+    return false;
 }
