@@ -242,6 +242,10 @@ PricesConfig TomlLoader::get_table_prices() const {
                      DEFAULT_PICTURE_LEDGE_PRICE},
             });
 
+    const auto chest_price = read_positive<uint16_t>(
+            tbl[prices_toml_key][prices_decorations_toml_key][chest_toml_key], DEFAULT_CHEST_PRICE,
+            "el precio de chest (decorations)");
+
     auto products =
             load_prices<ProductType>(prices_products_toml_key,
                                      {
@@ -250,5 +254,6 @@ PricesConfig TomlLoader::get_table_prices() const {
                                      });
 
     return PricesConfig(std::move(decorations), std::move(ores), std::move(animals),
-                        std::move(crops), std::move(seeds), std::move(products));
+                        std::move(crops), std::move(seeds), std::move(products),
+                        PriceConfig{.price = chest_price});
 }

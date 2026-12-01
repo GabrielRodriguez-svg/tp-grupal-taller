@@ -24,6 +24,7 @@ private:
     Movement movement;
     RandomGenerator& generator;
     uint32_t timer_direcion = 0;  // el tiempo que un npc se queda en esa dirección.
+    bool interaction_paused = false;
 
     std::vector<Direction> random_directions();
 
@@ -41,6 +42,8 @@ public:
 
     // vacío, no hace nada. Si update se necesita, entonces se reescribe en la clase heredada
     void update(const CollisionChecker& _) override;
+
+    void set_interaction_paused(bool paused);
 
     EntityKind get_kind() const override;
 

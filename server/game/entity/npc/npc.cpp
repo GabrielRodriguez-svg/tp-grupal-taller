@@ -68,6 +68,10 @@ Rectangle Npc::hitbox_at(const Position& pos) const {
 EntityCollisionPolicy Npc::collision_policy() const { return EntityCollisionPolicy::NONE; }
 
 void Npc::update(const CollisionChecker& checker) {
+    if (interaction_paused) {
+        return;
+    }
+
     if (timer_direcion == 0) {
         timer_direcion = generator.get_random_int(30, 120);  // minimo 1 segundo máximo 4
         choose_direction(checker);
@@ -90,6 +94,19 @@ void Npc::update(const CollisionChecker& checker) {
             set_direction(Direction::NONE);
             set_new_state(EntityState::IDLE);
         }
+    }
+}
+
+void Npc::set_interaction_paused(bool paused) {
+    if (interaction_paused == paused) {
+        return;
+    }
+
+    interaction_paused = paused;
+    if (paused) {
+        timer_direcion = 0;
+        set_direction(Direction::NONE);
+        set_new_state(EntityState::IDLE);
     }
 }
 

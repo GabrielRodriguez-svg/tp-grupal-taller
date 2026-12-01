@@ -40,6 +40,7 @@
 #include "server/game/inventory/item/seed/seed.h"
 #include "server/game/map/zone_location.h"
 #include "server/game/market/market_chat.h"
+#include "server/game/market/market_command.h"
 #include "server/game/market/merchant_names.h"
 
 #include "game.h"
@@ -94,9 +95,11 @@ void Game::send_npc_command(const std::string& player_name, const std::string& t
 
     const auto merchant = merchant_from_name(merchant_name.value_or(""));
     auto answer = std::string("No sé con quién estás hablando.");
+
     if (merchant.has_value()) {
         auto& player = player_it->second.second;
         const auto player_location = player.get_actual_location();
+
         const auto nearby_merchant = std::any_of(
                 all_entities.begin(), all_entities.end(),
                 [&player, &player_location, &merchant](const auto& entry) {
@@ -105,19 +108,59 @@ void Game::send_npc_command(const std::string& player_name, const std::string& t
                         npc->get_subtype() != static_cast<uint8_t>(*merchant)) {
                         return false;
                     }
+
                     const auto dx = player.get_position().get_x() - npc->get_position().get_x();
                     const auto dy = player.get_position().get_y() - npc->get_position().get_y();
+
                     return std::hypot(dx, dy) <= PLAYER_INTERACTION_RANGE;
                 });
+
         if (nearby_merchant) {
             const auto previous_inventory = player.inventory_slots();
             const auto previous_coins = player.get_actual_coins();
-            answer = run_market_command(market, *merchant, text, player.get_wallet(),
-                                        player.get_inventory());
+
+            const auto command = parse_market_command(text);
+
+            if (*merchant == NpcType::MARNIE && command.kind == MarketCommandKind::BUY) {
+                const auto result = market.buy_animal(*merchant, command.product, command.amount,
+                                                      player.get_wallet(), world);
+
+                switch (result) {
+                    case TransactionResult::OK:
+                        answer = "Compraste " + std::to_string(command.amount) + " " +
+                                 command.product + ".";
+                        break;
+
+                    case TransactionResult::NOT_ENOUGH_MONEY:
+                        answer = "No te alcanza para comprar este animal.";
+                        break;
+
+                    case TransactionResult::NOT_OFFERED:
+                        answer = "Marnie sólo vende vacas y gallinas.";
+                        break;
+
+                    case TransactionResult::FARM_FULL:
+                        answer = "No hay espacio disponible o se alcanzó el límite de animales.";
+                        break;
+
+                    case TransactionResult::UNKNOWN_PRODUCT:
+                    case TransactionResult::INVENTORY_FULL:
+                    case TransactionResult::NOT_ENOUGH_ITEMS:
+                        answer = "No se pudo completar la compra.";
+                        break;
+                }
+            } else {
+                answer = run_market_command(market, *merchant, text, player.get_wallet(),
+                                            player.get_inventory(),
+                                            static_cast<uint16_t>(clock.day()));
+            }
+
             auto current_inventory = player.inventory_slots();
+
             if (!inventories_equal(previous_inventory, current_inventory)) {
                 send_to(player_name, ServerMessage(InventoryDTO(std::move(current_inventory))));
             }
+
             if (previous_coins != player.get_actual_coins()) {
                 send_self_stats(player_name);
             }
@@ -127,6 +170,7 @@ void Game::send_npc_command(const std::string& player_name, const std::string& t
     }
 
     const auto sender = merchant_name.value_or("npc");
+
     try {
         player_it->second.first->push(
                 ServerMessage(ChatMessageDTO(KindMessage::NPC_COMMAND, sender, answer)));
@@ -171,6 +215,12 @@ void Game::give_gift(const std::string& name, const GiveGiftDTO& gift) {
     }
     const auto& slot = slots[gift.slot_idx];
     if (slot.amount == 0 || gift.amount == 0 || gift.amount > slot.amount) {
+        send_to(name, ServerMessage(ActionResultDTO(ClientOp::GameOperations::GIVE_GIFT,
+                                                    ActionResult::INVALID_TARGET)));
+        return;
+    }
+
+    if (slot.info.item_type == static_cast<uint8_t>(ItemType::TOOL)) {
         send_to(name, ServerMessage(ActionResultDTO(ClientOp::GameOperations::GIVE_GIFT,
                                                     ActionResult::INVALID_TARGET)));
         return;
@@ -352,6 +402,7 @@ void Game::complete_center_set(SetType set) {
             }
             break;
         case SetType::MONEY_SET:
+            market.schedule_money_set_reward();
             break;
     }
 

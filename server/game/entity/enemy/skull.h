@@ -28,17 +28,27 @@ private:
 
 protected:
     float movement_speed() const override;
+
     float stop_distance() const override;
+
     float attack_range() const override;
+
     uint32_t attack_duration() const override;
+
     uint32_t attack_cooldown_ticks() const override;
+
+    uint32_t hurt_duration() const override {
+        return 0;
+    }  // no tiene hurt duration, es invulnerable
 
 public:
     Skull(ZoneLocation&& location, EntityID id, Position&& position, Direction direction,
           EntityState state, EnemyConfig config, EnemyType skull_type);
 
     uint8_t get_subtype() const override;
+
     void set_target(const std::optional<Position>& target);
+
     void decide(const std::vector<TargetView>& players) override;
 
     uint8_t flags() const override;

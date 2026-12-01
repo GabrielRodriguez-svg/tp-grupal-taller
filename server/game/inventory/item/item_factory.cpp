@@ -1,6 +1,7 @@
 #include "item_factory.h"
 
 #include "common/protocol/inventory/tool_type.h"
+#include "server/game/inventory/item/chest_item.h"
 #include "server/game/inventory/item/crop/crop.h"
 #include "server/game/inventory/item/decoration/decoration.h"
 #include "server/game/inventory/item/ore/ore.h"
@@ -47,8 +48,9 @@ std::unique_ptr<Item> make_item(const ItemInfo& info) {
         case ItemType::TOOL:
             return make_tool(info.subtype);
         case ItemType::NONE:
-        case ItemType::CHEST:
             return nullptr;
+        case ItemType::CHEST:
+            return std::make_unique<ChestItem>();
     }
     return nullptr;
 }

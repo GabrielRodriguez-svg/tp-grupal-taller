@@ -88,10 +88,23 @@ void Enemy::update(const CollisionChecker& checker) {
         }
     }
 
+    // Mientras está atacando, no puede realizar otras acciones.
     if (state == EntityState::ATTACKING) {
         ++state_ticks;
 
         if (state_ticks >= attack_duration()) {
+            state_ticks = 0;
+            set_new_state(EntityState::IDLE);
+        }
+
+        return;
+    }
+
+    // Mientras está herido, permanece paralizado.
+    if (state == EntityState::HURT) {
+        ++state_ticks;
+
+        if (state_ticks >= hurt_duration()) {
             state_ticks = 0;
             set_new_state(EntityState::IDLE);
         }
@@ -155,7 +168,9 @@ std::optional<EnemyAttack> Enemy::try_attack() {
 
     attack_cooldown = attack_cooldown_ticks();
     state_ticks = 0;
-    set_new_state(EntityState::ATTACKING);
+    if (state != EntityState::HURT) {
+        set_new_state(EntityState::ATTACKING);
+    }
 
     Rectangle area{.width = 1.0f, .height = 1.0f, .x = position.get_x(), .y = position.get_y()};
 
@@ -209,13 +224,18 @@ uint8_t Enemy::flags() const {
 }
 
 void Enemy::take_damage(uint16_t amount) {
-    if (is_invulnerable() || is_dead()) {
+    if (is_invulnerable() || is_dead() || amount == 0) {
         return;
     }
+
     health = amount >= health ? 0 : static_cast<uint16_t>(health - amount);
+
+    state_ticks = 0;
+
     if (health == 0) {
-        state_ticks = 0;
         set_new_state(EntityState::DEAD);
+    } else {
+        set_new_state(EntityState::HURT);
     }
 }
 

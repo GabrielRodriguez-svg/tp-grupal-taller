@@ -77,13 +77,16 @@ void Game::update_entities() {
 
         } else if (const auto* trap = std::get_if<TrapActivatedEvent>(&event)) {
 
-            for (auto* player: active_players) {
-                if (player->get_actual_location() == trap->location &&
-                    trap->area.intersects(player->local_hitbox())) {
+            auto it = std::find_if(active_players.begin(), active_players.end(),
+                                   [&](const auto* player) {
+                                       return player->get_id() == trap->player_id &&
+                                              player->get_actual_location() == trap->location;
+                                   });
 
-                    player->take_damage(trap->damage);
-                    send_self_stats(player->get_name());
-                }
+            if (it != active_players.end()) {
+                auto* player = *it;
+                player->take_damage(trap->damage);
+                send_self_stats(player->get_name());
             }
 
         } else if (const auto* killed = std::get_if<EnemyKilledEvent>(&event)) {
@@ -183,7 +186,7 @@ void Game::update_entities() {
         const auto kind = entity->get_kind();
 
         if (kind == EntityKind::PLAYER || kind == EntityKind::ENEMY ||
-            kind == EntityKind::PROJECTILE) {
+            kind == EntityKind::PROJECTILE || kind == EntityKind::TRAP) {
             continue;
         }
 

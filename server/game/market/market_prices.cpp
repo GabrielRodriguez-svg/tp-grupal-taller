@@ -1,5 +1,7 @@
 #include "market_prices.h"
 
+#include "common/protocol/inventory/item_type.h"
+
 #include "price_calculator.h"
 
 std::optional<uint16_t> unit_buy_price(const CatalogEntry& entry, const PricesConfig& prices) {
@@ -9,6 +11,8 @@ std::optional<uint16_t> unit_buy_price(const CatalogEntry& entry, const PricesCo
         case ItemType::DECORATION:
             return prices.get_price_of_decoration(static_cast<ItemDecorationType>(entry.subtype))
                     .price;
+        case ItemType::CHEST:
+            return prices.get_price_of_chest().price;
         default:
             return std::nullopt;
     }

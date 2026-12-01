@@ -29,6 +29,8 @@ uint32_t Skeleton::attack_duration() const { return SKELETON_ATTACK_DURATION; }
 
 uint32_t Skeleton::attack_cooldown_ticks() const { return SKELETON_ATTACK_COOLDOWN; }
 
+uint32_t Skeleton::hurt_duration() const { return SKELETON_HURT_DURATION; }
+
 uint8_t Skeleton::get_subtype() const { return static_cast<uint8_t>(type); }
 
 std::optional<uint32_t> Skeleton::revive_delay_ticks() const { return SKELETON_REVIVE_DELAY; }
