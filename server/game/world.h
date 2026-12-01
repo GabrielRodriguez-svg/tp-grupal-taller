@@ -42,6 +42,7 @@
 #include "server/game/game_clock.h"
 #include "server/game/inventory/chest.h"
 #include "server/game/inventory/item/ore/ore.h"
+#include "server/game/map/entity_obstacle.h"
 #include "server/game/random_generator.h"
 #include "server/game/world_events.h"
 
@@ -231,9 +232,10 @@ public:
     // hitboxes de los obstaculos de la zona y subzona que estan cerca del area
     // (cerca = 2 tiles en las 4 direcciones). El collision checker las usa para verificar
     // que no colisione con ninguna.
-    std::vector<Rectangle> get_obstacle_hitboxes(const ZoneType& zone, const SubzoneID& subzone,
-                                                 const Rectangle& area,
-                                                 EntityID ignore_entity = 0) const;
+    std::vector<EntityObstacle> get_obstacle_hitboxes(const ZoneType& zone,
+                                                      const SubzoneID& subzone,
+                                                      const Rectangle& area,
+                                                      EntityID ignore_entity = 0) const;
 
     bool has_trigger(const ZoneType& zone, const SubzoneID& subzone, const uint16_t x_tile_pos,
                      const uint16_t y_tile_pos) const;

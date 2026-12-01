@@ -93,6 +93,8 @@ public:
     explicit ServerProtocol(Socket&& skt);
     explicit ServerProtocol(std::unique_ptr<ByteStream> stream);
 
+    void shutdown();
+
     /*
 
         LOBBY OPERATIONS

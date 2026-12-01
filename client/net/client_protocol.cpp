@@ -459,7 +459,7 @@ void ClientProtocol::write_request(const ChestTransferDTO& transfer) {
 void ClientProtocol::write_request(const SendChatDTO& chat) {
     send_operation(ClientOp::GameOperations::SEND_CHAT);
     send_uint8_t(static_cast<uint8_t>(chat.kind));
-    if (chat.kind == KindMessage::PRIVATE) {
+    if (chat.kind == KindMessage::PRIVATE || chat.kind == KindMessage::NPC_COMMAND) {
         send_string(chat.recipient.value_or(""));
     }
     send_string(chat.text);

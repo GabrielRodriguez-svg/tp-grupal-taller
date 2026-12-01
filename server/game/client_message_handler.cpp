@@ -51,7 +51,7 @@ void ClientMessageHandler::operator()(const AnswerGiftDTO& dto) {
     game.answer_gift(player_name, dto);
 }
 
-void ClientMessageHandler::operator()(const DayOkDTO& dto) { game.day_ok(player_name); }
+void ClientMessageHandler::operator()(const DayOkDTO&) { game.day_ok(player_name); }
 
 void ClientMessageHandler::operator()(const DonateItemDTO& dto) {
     game.donate_item(player_name, dto.slot, dto.amount);
@@ -65,10 +65,10 @@ void ClientMessageHandler::operator()(const ClientOp::WorldMapDTO& dto) {
     game.world_map(player_name, dto.subscribe);
 }
 
-void ClientMessageHandler::operator()(const ClientOp::MultiplayerCodeDTO& dto) {
+void ClientMessageHandler::operator()(const ClientOp::MultiplayerCodeDTO&) {
     game.multiplayer_code(player_name);
 }
 
-void ClientMessageHandler::ClientMessageHandler::operator()(const LeaveGameDTO& dto) {
+void ClientMessageHandler::ClientMessageHandler::operator()(const LeaveGameDTO&) {
     game.disconnect(player_name);
 }

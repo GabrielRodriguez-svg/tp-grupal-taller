@@ -16,6 +16,7 @@
 #include "common/protocol/inventory/item_info.h"
 #include "common/protocol/inventory/ore_type.h"
 #include "common/protocol/inventory/product_type.h"
+#include "server/game/persistence/saved_game.h"
 
 struct ItemDonation {
     SetType set;
@@ -58,6 +59,12 @@ public:
     bool all_sets_completed() const;
 
     std::vector<std::pair<SetType, bool>> state() const;
+
+    // el progreso que se guarda
+    SavedCenter export_progress() const;
+
+    // vuelve a dejar el centro como estaba cuando se guardó
+    void restore_progress(const SavedCenter& saved);
 };
 
 #endif  // SERVER_GAME_COMMUNITY_CENTER_H

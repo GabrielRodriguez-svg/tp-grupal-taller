@@ -1,5 +1,8 @@
 #include "games_monitor.h"
 
+#include <algorithm>
+#include <exception>
+#include <iostream>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -31,26 +34,19 @@ GamesMonitor::GamesMonitor(const MapCatalog& catalog, TomlLoader& toml_loader):
             LobbyStatus::PLAYER_NOT_FOUND;
     result_reconnect_player_translation[ReconnectPlayerResult::ALREADY_CONNECTED] =
             LobbyStatus::PLAYER_ALREADY_CONNECTED;
+    load_saved_games();
 }
 
-// GamesMonitor::GamesMonitor(
-//     const MapCatalog& catalog,
-//     Games&& games_,
-//     CodeGenerator&& code_generator
-// ):  code_generator(std::move(code_generator)), catalog(catalog), games(std::move(games_)) {
-
-//     result_add_player_translation[AddPlayerResult::OK] = LobbyStatus::SUCCESS;
-//     result_add_player_translation[AddPlayerResult::NAME_TAKEN] = LobbyStatus::NAME_TAKEN;
-//     result_add_player_translation[AddPlayerResult::GAME_FULL] = LobbyStatus::GAME_FULL;
-
-//     result_reconnect_player_translation[ReconnectPlayerResult::OK] = LobbyStatus::SUCCESS;
-//     result_reconnect_player_translation[ReconnectPlayerResult::PLAYER_NOT_FOUND] =
-//             LobbyStatus::PLAYER_NOT_FOUND;
-//     result_reconnect_player_translation[ReconnectPlayerResult::ALREADY_CONNECTED] =
-//             LobbyStatus::PLAYER_ALREADY_CONNECTED;
-
-// }
-
+void GamesMonitor::reap_failed_games() const {
+    for (auto game = games.begin(); game != games.end();) {
+        if (game->second->has_failed()) {
+            // Game destruction joins its worker before releasing the game state.
+            game = games.erase(game);
+        } else {
+            ++game;
+        }
+    }
+}
 
 bool GamesMonitor::is_valid_appearance(const Appearance& appear) const {
     if (appear.get_pants() == PantsID::None || appear.get_shirt() == ShirtID::None) {
@@ -83,12 +79,17 @@ LobbyStatus GamesMonitor::is_valid_data_join(const JoinRequirements& req) const 
 
 GameResult GamesMonitor::create_and_join(ClientQueue client_queue, CreateRequirements& req) {
     std::lock_guard<std::mutex> lock(mutex);
+    reap_failed_games();
+
     auto status = is_valid_data_create(req);
     if (status == LobbyStatus::SUCCESS) {
 
         auto [map, run] = catalog.get_map(req.map_id);
         auto game = std::make_unique<Game>(req.game_name, req.character_name, map, std::move(run),
                                            code_generator, configuration, generator);
+        game->set_save_callback([&store = save_store, id = next_game_id](const SavedGame& saved) {
+            store.save(id, saved);
+        });
         game->add_player(req.character_name, client_queue, std::move(req.appearance));
 
         auto game_res = GameResult{
@@ -106,6 +107,7 @@ GameResult GamesMonitor::create_and_join(ClientQueue client_queue, CreateRequire
 
 GameResult GamesMonitor::join(ClientQueue client_queue, JoinRequirements& req) {
     std::lock_guard<std::mutex> lock(mutex);
+    reap_failed_games();
 
     auto status = is_valid_data_join(req);
 
@@ -135,6 +137,7 @@ GameResult GamesMonitor::join(ClientQueue client_queue, JoinRequirements& req) {
 
 GameResult GamesMonitor::resume(ClientQueue client_queue, const ResumeRequirements& req) {
     std::lock_guard<std::mutex> lock(mutex);
+    reap_failed_games();
 
     const auto& iter = games.find(req.game_id);
     if (iter != games.end()) {
@@ -152,6 +155,7 @@ GameResult GamesMonitor::resume(ClientQueue client_queue, const ResumeRequiremen
 
 InfoGames GamesMonitor::list() const {
     std::lock_guard<std::mutex> lock(mutex);
+    reap_failed_games();
     InfoGames games_info{};
 
     for (const auto& [id, game]: games) {
@@ -165,6 +169,7 @@ InfoGames GamesMonitor::list() const {
 
 bool GamesMonitor::check_code(const std::string& code) {
     std::lock_guard<std::mutex> lock(mutex);
+    reap_failed_games();
 
     if (!code_generator.is_valid(code)) {
         return false;
@@ -180,4 +185,24 @@ bool GamesMonitor::check_code(const std::string& code) {
 
     // ningún juego tiene ese codigo
     return false;
+}
+
+void GamesMonitor::load_saved_games() {
+    for (const auto& [id, saved]: save_store.load_all()) {
+        try {
+            auto [map, run] = catalog.get_map(static_cast<MapID>(saved.map_id));
+            auto game = std::make_unique<Game>(saved.name, saved.creator, map, std::move(run),
+                                               code_generator, configuration, generator);
+            game->restore(saved);
+            game->set_save_callback([&store = save_store, id](const SavedGame& to_save) {
+                store.save(id, to_save);
+            });
+            game->start();
+            games.try_emplace(id, std::move(game));
+            next_game_id = std::max<GameID>(next_game_id, id + 1);
+        } catch (const std::exception& error) {
+
+            std::cerr << "no se pudo cargar la partida " << id << ": " << error.what() << std::endl;
+        }
+    }
 }

@@ -17,6 +17,24 @@ project(taller_tp
     LANGUAGES CXX
     )
 
+set(TALLER_APP_NAME "taller" CACHE STRING "Nombre del TP (carpetas de instalación)")
+option(TALLER_INSTALLED "Compilar con las rutas de ~/.local en lugar de las del repo" OFF)
+
+if(TALLER_INSTALLED)
+    set(TALLER_DATA_DIR "$ENV{HOME}/.local/share/${TALLER_APP_NAME}")
+    set(TALLER_CONFIG_DIR "$ENV{HOME}/.config/${TALLER_APP_NAME}")
+else()
+    set(TALLER_DATA_DIR "${CMAKE_SOURCE_DIR}")
+    set(TALLER_CONFIG_DIR "${CMAKE_SOURCE_DIR}")
+endif()
+
+add_compile_definitions(
+    TALLER_DATA_DIR="${TALLER_DATA_DIR}"
+    TALLER_CONFIG_DIR="${TALLER_CONFIG_DIR}")
+
+# Los binarios instalados buscan sus bibliotecas propias en ~/.local/lib/NAME
+set(CMAKE_INSTALL_RPATH "$ORIGIN/../lib/${TALLER_APP_NAME}")
+
 option(TALLER_TESTS "Enable / disable tests." ON)
 option(TALLER_CLIENT "Enable / disable client program." OFF)
 option(TALLER_SERVER "Enable / disable server program." ON)
@@ -125,6 +143,9 @@ if(TALLER_CLIENT OR TALLER_EDITOR)
     set(SDL2PP_WITH_TTF ON)
     set(SDL2PP_WITH_IMAGE ON)
     FetchContent_MakeAvailable(SDL2 SDL2_image SDL2_mixer SDL2_ttf libSDL2pp)
+    # Las bibliotecas instaladas se buscan entre sí en su propia carpeta
+    set_target_properties(SDL2pp SDL2_image SDL2_ttf SDL2_mixer
+        PROPERTIES INSTALL_RPATH "$ORIGIN")
 endif()
 
 # Program section
@@ -190,6 +211,26 @@ if(TALLER_EDITOR)
     target_link_libraries(taller_editor taller_common SDL2pp::SDL2pp)
 endif()
 
+# Instalación (la usa install.sh: binarios a bin/, recursos a share/NAME/)
+# ---------------------------------------------------------------------
+if(TALLER_SERVER)
+    install(TARGETS taller_server RUNTIME DESTINATION bin COMPONENT taller)
+endif()
+if(TALLER_CLIENT)
+    install(TARGETS taller_client RUNTIME DESTINATION bin COMPONENT taller)
+    install(TARGETS SDL2pp SDL2_image SDL2_ttf SDL2_mixer
+            LIBRARY DESTINATION lib/${TALLER_APP_NAME}
+            NAMELINK_SKIP COMPONENT taller)
+endif()
+
+install(DIRECTORY assets maps DESTINATION share/${TALLER_APP_NAME} COMPONENT taller
+        PATTERN "*.psd" EXCLUDE
+        PATTERN ".DS_Store" EXCLUDE)
+install(DIRECTORY client/assets DESTINATION share/${TALLER_APP_NAME}/client COMPONENT taller
+        PATTERN "*.psd" EXCLUDE
+        PATTERN ".DS_Store" EXCLUDE)
+install(FILES common/tilesets.json DESTINATION share/${TALLER_APP_NAME}/common COMPONENT taller)
+install(FILES config.toml DESTINATION ${TALLER_CONFIG_DIR} COMPONENT taller)
 
 # Testing section
 # ---------------

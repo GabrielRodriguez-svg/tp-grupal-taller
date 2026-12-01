@@ -25,7 +25,7 @@ ItemInfo Crop::get_info() const {
                     .quality = static_cast<uint8_t>(quality)};
 }
 
-ActionResultGame Crop::use(Context& context) {
+ActionResultGame Crop::use(Context&) {
     // querer usar una cosecha en un contexto no está permitido
     // solo se venden!
     return ActionResultGame::NOT_ALLOWED_HERE;

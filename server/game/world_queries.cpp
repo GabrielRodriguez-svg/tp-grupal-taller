@@ -11,6 +11,7 @@
 #include "common/map/tile_type.h"
 #include "common/map/zone_type.h"
 #include "common/protocol/game/game_operations.h"
+#include "map/entity_obstacle.h"
 #include "map/tile_position.h"
 #include "server/game/entity/collision_checker.h"
 #include "server/game/entity/entity.h"
@@ -149,9 +150,10 @@ bool World::is_tile_blocking(const ZoneType& zone, const SubzoneID& subzone,
     return !is_walkable(zone, subzone, TilePosition(x_tile_pos, y_tile_pos));
 }
 
-std::vector<Rectangle> World::get_obstacle_hitboxes(const ZoneType& zone, const SubzoneID& subzone,
-                                                    const Rectangle& area,
-                                                    EntityID ignore_entity) const {
+std::vector<EntityObstacle> World::get_obstacle_hitboxes(const ZoneType& zone,
+                                                         const SubzoneID& subzone,
+                                                         const Rectangle& area,
+                                                         EntityID ignore_entity) const {
     if (!dynamic_map.has_zone(zone)) {
         return {};
     }

@@ -1,6 +1,8 @@
 #include "game/game.h"
 
+#include <array>
 #include <limits>
+#include <string_view>
 #include <variant>
 
 #include "game/dynamic_tile_renderer.h"
@@ -15,6 +17,9 @@ static constexpr int HALF_TILE = ZoneRenderer::TILE_SIZE / 2;
 constexpr const char* NAME_FONT_PATH = ASSETS_DIR "/fonts/PixelifySans-Bold.ttf";
 constexpr int NAME_FONT_SIZE = 18;
 constexpr int CHARACTER_SCALE = 2;
+
+static constexpr std::array<std::string_view, 4> MERCHANT_NAMES = {"Marnie", "Clint", "Pierre",
+                                                                   "Robin"};
 }  // namespace
 
 Game::Game(const CharacterRenderer& character_renderer, const Appearance& appearance,
@@ -49,6 +54,7 @@ Game::Game(const CharacterRenderer& character_renderer, const Appearance& appear
         frame_limiter(),
         connection(server_connection),
         camera(WINDOW_WIDTH, WINDOW_HEIGHT),
+        sounds(audio),
         running(true) {
     renderer.SetLogicalSize(WINDOW_WIDTH, WINDOW_HEIGHT);
 }
@@ -195,7 +201,7 @@ void Game::handle_menu_action(SettingsMenu::Action action) {
 
 void Game::handle_chat_event(const SDL_Event& event) {
     if (const auto message = chat.handle_event(event)) {
-        connection.send_request(*message);
+        connection.send_request(address_to_merchant(*message));
     }
 }
 
@@ -247,6 +253,7 @@ void Game::receive_messages() {
             chat.add_system(describe_action_result(result->status));
         } else if (const auto* gift_result = std::get_if<GiftResultDTO>(&message->message)) {
             chat.add_system(describe_gift_result(gift_result->result));
+            sounds.on_action_denied();
         } else if (std::get_if<GameCompletedDTO>(&message->message) != nullptr) {
             open_completed();
         }
@@ -266,6 +273,7 @@ void Game::update() {
     if (!zone || !state.has_own_entity()) {
         return;
     }
+    sounds.update(state);
     character.set_direction(state.own_walking() ? state.own_direction() : Direction::NONE);
     character.set_state(state.own_state());
     const EntityID own_id = *state.player_id();
@@ -354,6 +362,8 @@ void Game::on_mouse_click(const SDL_MouseButtonEvent& click) {
         if (const auto player = state.player_at(world_x, world_y)) {
             give_gift_to(*player);
         } else if (const auto entity = state.entity_at(world_x, world_y)) {
+            remember_merchant(*entity);
+            sounds.on_entity_clicked(state, *entity);
             connection.send_request(InteractEntityDTO(*entity));
         } else {
             connection.send_request(InteractTileDTO(tile_x, tile_y));
@@ -524,4 +534,23 @@ void Game::handle_world_map_event(const SDL_Event& event) {
     if (!world_map_window.is_open()) {
         connection.send_request(ClientOp::WorldMapDTO(false));
     }
+}
+
+void Game::remember_merchant(const EntityID entity_id) {
+    const auto& entities = state.all_entities();
+    const auto found = entities.find(entity_id);
+    if (found == entities.end() || found->second.kind != EntityKind::NPC) {
+        return;
+    }
+    const std::size_t merchant = found->second.sub_type;
+    if (merchant < MERCHANT_NAMES.size()) {
+        current_merchant = std::string(MERCHANT_NAMES[merchant]);
+    }
+}
+
+SendChatDTO Game::address_to_merchant(const SendChatDTO& message) const {
+    if (message.kind != KindMessage::NPC_COMMAND) {
+        return message;
+    }
+    return SendChatDTO(KindMessage::NPC_COMMAND, current_merchant.value_or(""), message.text);
 }

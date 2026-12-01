@@ -1,6 +1,5 @@
 #include "server.h"
 
-#include <cstdlib>
 #include <exception>
 #include <filesystem>
 #include <string>
@@ -16,9 +15,9 @@ Server::Server(const std::string& port):
         printer(),
         json_manager(),
         map_loader(json_manager, printer),
-        maps_loader(std::filesystem::path("maps"), map_loader),
+        maps_loader(std::filesystem::path(TALLER_DATA_DIR) / "maps", map_loader),
         catalog(std::move(maps_loader.load())),
-        toml_loader(std::filesystem::path("config.toml"), printer),
+        toml_loader(std::filesystem::path(TALLER_CONFIG_DIR) / "config.toml", printer),
         monitor(catalog, toml_loader),
         acceptor(Socket(port.c_str()), catalog, monitor) {}
 

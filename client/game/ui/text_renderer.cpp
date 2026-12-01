@@ -7,3 +7,5 @@ SDL2pp::Texture TextRenderer::render(const std::string& text, SDL_Color color) {
     SDL2pp::Surface surface = font.RenderUTF8_Blended(text, color);
     return SDL2pp::Texture(renderer, surface);
 }
+
+int TextRenderer::width_of(const std::string& text) const { return font.GetSizeUTF8(text).x; }

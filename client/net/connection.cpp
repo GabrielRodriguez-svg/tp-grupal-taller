@@ -1,5 +1,6 @@
 #include "net/connection.h"
 
+#include <exception>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -68,9 +69,15 @@ void Connection::shutdown() {
     }
     request_queue.close();
     sender.join();
-    protocol.close();
+    close_protocol();
     receiver.join();
     started = false;
+}
+
+void Connection::close_protocol() {
+    try {
+        protocol.close();
+    } catch (const std::exception&) {}
 }
 
 void Connection::require_lobby_phase() const {

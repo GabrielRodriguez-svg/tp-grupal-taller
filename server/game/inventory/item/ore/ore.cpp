@@ -24,7 +24,7 @@ ItemInfo Ore::get_info() const {
                     .quality = static_cast<uint8_t>(get_quality())};
 }
 
-ActionResultGame Ore::use(Context& context) {
+ActionResultGame Ore::use(Context&) {
     // intentar usar un ore como herramienta u otro item no es válido
     // el ore únicamente se vende!
     return ActionResultGame::NOT_ALLOWED_HERE;

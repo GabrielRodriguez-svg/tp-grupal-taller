@@ -31,6 +31,9 @@ void ClientHandler::join() {
 
 void ClientHandler::kill() {
     try {
+        protocol.shutdown();
+    } catch (...) {}
+    try {
         protocol.close();  // cerramos el skt, si ya estaba cerrado no hacemos nada
     } catch (...) {}
     try {

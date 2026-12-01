@@ -7,92 +7,88 @@
 #include "server/game/world.h"
 
 #include "collision_checker.h"
+#include "collision_policy.h"
 #include "entity.h"
 
 bool CollisionChecker::can_move_to(const Entity& entity, const Position& position,
-                                   bool check_entity_obstacles) const {
-    auto location = entity.get_location();
-    auto tentative_hitbox = entity.hitbox_at(position);
+                                   EntityCollisionPolicy policy) const {
+    const auto location = entity.get_location();
+    const auto hitbox = entity.hitbox_at(position);
+    const auto right = hitbox.x + hitbox.width;
+    const auto bottom = hitbox.y + hitbox.height;
 
-    if (tentative_hitbox.x < 0 || tentative_hitbox.y < 0) {
-        return false;
-    } else if (tentative_hitbox.width <= 0 || tentative_hitbox.height <= 0) {
+    if (!std::isfinite(hitbox.x) || !std::isfinite(hitbox.y) || !std::isfinite(right) ||
+        !std::isfinite(bottom) || hitbox.x < 0 || hitbox.y < 0 || hitbox.width <= 0 ||
+        hitbox.height <= 0) {
         return false;
     }
 
-    auto first_tile_x = static_cast<uint16_t>(floor(tentative_hitbox.x));
-    auto last_tile_x = static_cast<uint16_t>(ceil(tentative_hitbox.x + tentative_hitbox.width) - 1);
+    const auto& dimensions = world.get_zone_dimensions(location.zone);
+    if (right > dimensions.get_width() || bottom > dimensions.get_height()) {
+        return false;
+    }
 
-    auto first_tile_y = static_cast<uint16_t>(floor(tentative_hitbox.y));
-    auto last_tile_y =
-            static_cast<uint16_t>(ceil(tentative_hitbox.y + tentative_hitbox.height) - 1);
+    const auto first_tile_x = static_cast<uint16_t>(std::floor(hitbox.x));
+    const auto last_tile_x = static_cast<uint16_t>(std::ceil(hitbox.x + hitbox.width) - 1);
 
-    /* Verificamos que ningún tile esté bloqueado */
-    for (int y = first_tile_y; y <= last_tile_y; y++) {
-        for (int x = first_tile_x; x <= last_tile_x; x++) {
-            if (world.is_tile_blocking(location.zone, location.subzone, x, y)) {
+    const auto first_tile_y = static_cast<uint16_t>(std::floor(hitbox.y));
+    const auto last_tile_y = static_cast<uint16_t>(std::ceil(hitbox.y + hitbox.height) - 1);
+
+    // Comprobar colisiones con tiles.
+    for (uint32_t y = first_tile_y; y <= last_tile_y; ++y) {
+        for (uint32_t x = first_tile_x; x <= last_tile_x; ++x) {
+            if (world.is_tile_blocking(location.zone, location.subzone, static_cast<uint16_t>(x),
+                                       static_cast<uint16_t>(y))) {
                 return false;
             }
         }
     }
 
-    if (!check_entity_obstacles) {
+    if (policy == EntityCollisionPolicy::NONE) {
         return true;
     }
 
-    auto hitboxes_received = world.get_obstacle_hitboxes(location.zone, location.subzone,
-                                                         tentative_hitbox, entity.get_id());
-    // debe cumplirse con todas las hitboxes cercanas, no colisionar con ninguna
-    return std::all_of(hitboxes_received.begin(), hitboxes_received.end(),
-                       [&tentative_hitbox](const Rectangle& hitbox) {
-                           auto left = tentative_hitbox.x;
-                           auto right = left + tentative_hitbox.width;
-                           auto top = tentative_hitbox.y;
-                           auto bottom = top + tentative_hitbox.height;
+    const auto obstacles =
+            world.get_obstacle_hitboxes(location.zone, location.subzone, hitbox, entity.get_id());
 
-                           auto other_left = hitbox.x;
-                           auto other_right = other_left + hitbox.width;
-                           auto other_top = hitbox.y;
-                           auto other_bottom = other_top + hitbox.height;
+    return std::none_of(obstacles.begin(), obstacles.end(), [&](const EntityObstacle& obstacle) {
+        if (policy == EntityCollisionPolicy::IGNORE_ENEMIES && obstacle.kind == EntityKind::ENEMY) {
+            return false;
+        }
 
-                           bool overlap_x = right > other_left && left < other_right;
-                           bool overlap_y = bottom > other_top && top < other_bottom;
-
-                           return !(overlap_x && overlap_y);
-                       });
+        return hitbox.intersects(obstacle.hitbox);
+    });
 }
 
 Position CollisionChecker::get_closest_valid_position(const Entity& entity,
-                                                      const Position& target_position) const {
-    auto current_position = entity.get_position();
+                                                      const Position& target_position,
+                                                      EntityCollisionPolicy policy) const {
+    const auto current = entity.get_position();
+
     constexpr double PRECISION = 0.001;
 
     double low = 0.0;
     double high = 1.0;
 
-    while ((high - low) > PRECISION) {
-        double mid = (low + high) / 2.0;
+    while (high - low > PRECISION) {
+        const double mid = (low + high) / 2.0;
 
-        double x = current_position.get_x() +
-                   (target_position.get_x() - current_position.get_x()) * mid;
+        const double x = current.get_x() + (target_position.get_x() - current.get_x()) * mid;
 
-        double y = current_position.get_y() +
-                   (target_position.get_y() - current_position.get_y()) * mid;
+        const double y = current.get_y() + (target_position.get_y() - current.get_y()) * mid;
 
-        Position candidate(x, y);
+        const Position candidate(x, y);
 
-        if (can_move_to(entity, candidate)) {
+        if (can_move_to(entity, candidate, policy)) {
             low = mid;
         } else {
             high = mid;
         }
     }
 
-    double x =
-            current_position.get_x() + (target_position.get_x() - current_position.get_x()) * low;
+    const double x = current.get_x() + (target_position.get_x() - current.get_x()) * low;
 
-    double y =
-            current_position.get_y() + (target_position.get_y() - current_position.get_y()) * low;
+    const double y = current.get_y() + (target_position.get_y() - current.get_y()) * low;
 
     return Position(x, y);
 }

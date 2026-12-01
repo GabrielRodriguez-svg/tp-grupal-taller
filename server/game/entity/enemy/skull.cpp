@@ -26,7 +26,6 @@
 Skull::Skull(ZoneLocation&& location, EntityID id, Position&& position, Direction direction,
              EntityState state, EnemyConfig config, EnemyType skull_type):
         Enemy(std::move(location), id, std::move(position), direction, state, config, skull_type),
-        speed(SKULL_BASE_SPEED),
         flame_speed(skull_type == EnemyType::BLUE_SKULL ?
                             FLAME_BASE_SPEED :
                             FLAME_BASE_SPEED * FLAME_GREEN_SPEED_FACTOR) {}
@@ -44,22 +43,25 @@ uint32_t Skull::attack_cooldown_ticks() const { return SKULL_ATTACK_COOLDOWN; }
 uint8_t Skull::get_subtype() const { return static_cast<uint8_t>(type); }
 
 void Skull::refresh_target_info() {
-    if (target_position.has_value()) {
-        dx = target_position->get_x() - position.get_x();
-        dy = target_position->get_y() - position.get_y();
-        distance = std::hypot(dx, dy);
-
-        if (state != EntityState::ATTACKING) {
-            if (std::abs(dx) >= std::abs(dy)) {
-                direction = dx > 0 ? Direction::RIGHT : Direction::LEFT;
-            } else {
-                direction = dy > 0 ? Direction::DOWN : Direction::UP;
-            }
-        }
-    } else {
+    if (!target_position) {
         dx = 0.0f;
         dy = 0.0f;
         distance = 0.0f;
+        return;
+    }
+
+    dx = target_position->get_x() - position.get_x();
+    dy = target_position->get_y() - position.get_y();
+    distance = std::hypot(dx, dy);
+
+    if (state == EntityState::ATTACKING || distance == 0.0f) {
+        return;
+    }
+
+    if (std::abs(dx) >= std::abs(dy)) {
+        direction = dx > 0 ? Direction::RIGHT : Direction::LEFT;
+    } else {
+        direction = dy > 0 ? Direction::DOWN : Direction::UP;
     }
 }
 
@@ -103,52 +105,64 @@ void Skull::decide(const std::vector<TargetView>& players) {
 
 void Skull::update(const CollisionChecker& checker) {
     if (attack_cooldown > 0) {
-        attack_cooldown -= 1;
+        --attack_cooldown;
     }
-    attack_state_tick();
-    if (!target_position) {
-        if (state != EntityState::ATTACKING) {
+
+    if (state == EntityState::ATTACKING) {
+        ++attack_state_ticks;
+
+        if (attack_state_ticks >= attack_duration()) {
+            attack_state_ticks = 0;
             set_new_state(EntityState::IDLE);
         }
-        return;
-    }
-    refresh_target_info();
-    if (state == EntityState::ATTACKING) {
+
         return;
     }
 
-    // ya llego: se queda ahi (despues aca va el ataque)
-    if (distance <= SKULL_STOP_DISTANCE) {
+    if (!target_position) {
         set_new_state(EntityState::IDLE);
         return;
     }
 
-    // no se pasa del objetivo
-    const double step =
-            std::min(static_cast<double>(speed) * delta_time, static_cast<double>(distance));
-    Position next(position.get_x() + dx / distance * static_cast<float>(step),
-                  position.get_y() + dy / distance * static_cast<float>(step));
+    refresh_target_info();
 
-    // flota: solo le importa no salirse del mapa, no choca con paredes
-    if (checker.is_in_range(*this, next)) {
+    if (distance <= stop_distance()) {
+        set_new_state(EntityState::IDLE);
+        return;
+    }
+
+    const auto step = std::min(static_cast<double>(movement_speed()) * delta_time,
+                               static_cast<double>(distance));
+
+    const Position next(position.get_x() + dx / distance * static_cast<float>(step),
+                        position.get_y() + dy / distance * static_cast<float>(step));
+
+    const bool moved = checker.is_in_range(*this, next) &&
+                       (next.get_x() != position.get_x() || next.get_y() != position.get_y());
+
+    if (moved) {
         position = next;
     }
 
-    set_new_state(EntityState::WALKING);
+    set_new_state(moved ? EntityState::WALKING : EntityState::IDLE);
 }
 
 std::optional<EnemyAttack> Skull::try_attack() {
-    if (attack_cooldown > 0 || !target_position.has_value()) {
-        return std::nullopt;
-    }
-    if (distance > SKULL_ATTACK_RANGE) {
+    if (attack_cooldown > 0 || !target_position || state == EntityState::ATTACKING) {
         return std::nullopt;
     }
 
-    auto loc_hit = local_hitbox();
-    attack_cooldown = SKULL_ATTACK_COOLDOWN;
-    set_new_state(EntityState::ATTACKING);
+    refresh_target_info();
+
+    if (distance > attack_range()) {
+        return std::nullopt;
+    }
+
+    const auto loc_hit = local_hitbox();
+
+    attack_cooldown = attack_cooldown_ticks();
     attack_state_ticks = 0;
+    set_new_state(EntityState::ATTACKING);
 
     const auto flame_damage =
             type == EnemyType::GREEN_SKULL ?
@@ -156,6 +170,7 @@ std::optional<EnemyAttack> Skull::try_attack() {
                             static_cast<uint32_t>(Enemy::get_damage()) * FLAME_GREEN_DAMAGE_FACTOR,
                             std::numeric_limits<uint16_t>::max())) :
                     Enemy::get_damage();
+
     return ProjectileAttack{.origin = Position(loc_hit.x, loc_hit.y),
                             .dir = direction,
                             .speed = flame_speed,

@@ -9,6 +9,7 @@
 
 #include "../../../../common/map/tile_flags.h"
 #include "../../../../common/map/tile_info.h"
+#include "../entity_obstacle.h"
 #include "../tile_position.h"
 #include "common/protocol/game/game_operations.h"
 #include "common/protocol/inventory/ore_type.h"
@@ -17,6 +18,7 @@
 #include "server/game/inventory/chest.h"
 
 #include "runtime_tile.h"
+
 
 using TileContent = std::variant<std::monostate, Plant, PlacedDecoration, OreType, Chest>;
 
@@ -38,9 +40,9 @@ public:
 
     void remove_entity(EntityID id);
 
-    std::vector<Rectangle> get_obstacle_hitboxes(const Rectangle& rectangle,
-                                                 EntityID ignore_entity = 0) const;
 
+    std::vector<EntityObstacle> get_obstacle_hitboxes(const Rectangle& rectangle,
+                                                      EntityID ignore_entity = 0) const;
 
     SubzoneID get_id() const;
 

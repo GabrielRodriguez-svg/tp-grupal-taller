@@ -39,6 +39,7 @@
 #include "server/game/community_center.h"
 #include "server/game/entity/collision_checker.h"
 #include "server/game/game_clock.h"
+#include "server/game/persistence/saved_game.h"
 #include "server/game/random_generator.h"
 
 #include "code_generator.h"
@@ -63,6 +64,7 @@ private:
     mutable std::mutex mutex;
 
     GameQueue receiver;
+    std::atomic<bool> failed{false};
     RandomGenerator& generator;
     CodeGenerator& code_generator;
     Configuration& configuration;
@@ -100,7 +102,13 @@ private:
     std::string game_name;     // game name
     std::string creator_name;  // name of the player that created the game
     std::optional<std::string> code;
-    bool thread_started = false;
+
+    MapID map_id;
+    std::function<void(const SavedGame&)> save_callback;
+
+    SavedGame make_saved_game() const;
+
+    void save_progress();
 
     Inventory make_default_inventory();
 
@@ -222,6 +230,12 @@ public:
 
     const std::string& get_name() const;
 
+    void set_save_callback(std::function<void(const SavedGame&)> callback);
+
+    // deja la partida como estaba cuando se guardo
+    // se llama una sola vez antes de arrancar el hilo del juego
+    void restore(const SavedGame& saved);
+
     uint8_t get_max() const;
 
     std::string get_code() const;
@@ -245,6 +259,8 @@ public:
     bool no_players_connected();
 
     GameQueue get_game_queue() const;
+
+    bool has_failed() const;
 
     void tick();
 

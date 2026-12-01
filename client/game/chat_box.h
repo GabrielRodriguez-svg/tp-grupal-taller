@@ -5,6 +5,7 @@
 #include <deque>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include <SDL2/SDL.h>
 #include <SDL2pp/SDL2pp.hh>
@@ -42,6 +43,8 @@ private:
     void draw_lines();
     void add_line(const std::string& line, SDL_Color color);
     void draw_input();
+    std::vector<std::string> wrap(const std::string& line) const;
+    std::vector<std::string> split_long_word(const std::string& word) const;
 
 public:
     explicit ChatBox(SDL2pp::Renderer& renderer);
