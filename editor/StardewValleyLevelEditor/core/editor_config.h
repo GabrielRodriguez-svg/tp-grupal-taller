@@ -18,7 +18,7 @@ constexpr bool isValidSubZoneSize(QSize size) {
 }
 constexpr int LAYER_COUNT = 4;
 constexpr int TRIGGER_LAYER = LAYER_COUNT;
-constexpr int MARGIN_SIZE = 10;
+constexpr int MARGIN_SIZE = 20;
 
 constexpr double UI_ZOOM = 3.0;
 

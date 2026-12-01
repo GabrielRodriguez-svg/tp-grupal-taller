@@ -203,6 +203,12 @@ QScrollBar::sub-line:horizontal {
 QScrollBar::add-page:horizontal,
 QScrollBar::sub-page:horizontal {
     background: rgba(0, 0, 0, 0);
+}
+
+/* SCROLL AREA CORNER */
+QAbstractScrollArea::corner {
+    border-image: url(:/textures/HomesteadScrollbarBackgroundVertical.png) 4 4 4 4 stretch stretch;
+    border: 3px solid transparent;
 }</string>
   </property>
   <widget class="QWidget" name="centralwidget">
@@ -232,8 +238,8 @@ QScrollBar::sub-page:horizontal {
     <property name="geometry">
      <rect>
       <x>0</x>
-      <y>10</y>
-      <width>1152</width>
+      <y>0</y>
+      <width>260</width>
       <height>64</height>
      </rect>
     </property>
@@ -257,19 +263,6 @@ QScrollBar::sub-page:horizontal {
         <string>MedievalButton</string>
        </property>
       </widget>
-     </item>
-     <item>
-      <spacer name="horizontalSpacer">
-       <property name="orientation">
-        <enum>Qt::Orientation::Horizontal</enum>
-       </property>
-       <property name="sizeHint" stdset="0">
-        <size>
-         <width>40</width>
-         <height>20</height>
-        </size>
-       </property>
-      </spacer>
      </item>
     </layout>
    </widget>
@@ -385,7 +378,7 @@ QScrollBar::sub-page:horizontal {
       <widget class="QWidget" name="categoryButtonsWidget" native="true">
        <property name="maximumSize">
         <size>
-         <width>150</width>
+         <width>175</width>
          <height>16777215</height>
         </size>
        </property>
@@ -403,7 +396,7 @@ QScrollBar::sub-page:horizontal {
          <number>0</number>
         </property>
         <property name="bottomMargin">
-         <number>100</number>
+         <number>50</number>
         </property>
         <item>
          <widget class="QPushButton" name="btnCategoryTerrain">
@@ -420,6 +413,11 @@ QScrollBar::sub-page:horizontal {
         </item>
         <item>
          <widget class="QPushButton" name="btnCategoryTerrainDecoration">
+          <property name="font">
+           <font>
+            <pointsize>8</pointsize>
+           </font>
+          </property>
           <property name="text">
            <string>Decoración de Terreno</string>
           </property>
@@ -455,6 +453,16 @@ QScrollBar::sub-page:horizontal {
          <widget class="QPushButton" name="btnCategoryStructures">
           <property name="text">
            <string>Estructuras</string>
+          </property>
+          <property name="class" stdset="0">
+           <string>HalfHomesteadButton</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QPushButton" name="btnCategoryTown">
+          <property name="text">
+           <string>Pueblo</string>
           </property>
           <property name="class" stdset="0">
            <string>HalfHomesteadButton</string>
@@ -814,8 +822,8 @@ QScrollBar:vertical {
    <widget class="QWidget" name="layersWidget" native="true">
     <property name="geometry">
      <rect>
-      <x>890</x>
-      <y>50</y>
+      <x>896</x>
+      <y>0</y>
       <width>256</width>
       <height>125</height>
      </rect>
@@ -1074,8 +1082,8 @@ QComboBox QAbstractItemView::item:selected {
    <widget class="QLabel" name="currentSubZoneLabel">
     <property name="geometry">
      <rect>
-      <x>330</x>
-      <y>64</y>
+      <x>326</x>
+      <y>8</y>
       <width>500</width>
       <height>48</height>
      </rect>

@@ -59,7 +59,7 @@ private:
     void askAndResizeSubZone(int zoneIndex, int subZoneId);
     void selectSubZone(int zoneIndex, int subZoneId);
     // Asks for confirmation and deletes the subzone, its scene and its triggers
-    void deleteSubZone(int zoneIndex, int subZoneId);
+    void askAndDeleteSubZone(int zoneIndex, int subZoneId);
     // Shows the subzone that replaces the active one after `deletedSubZoneId` was deleted from
     // `zoneIndex` (the one after it in the same zone, else another zone, else nothing)
     void selectSubZoneAfterDeletion(int zoneIndex, int deletedSubZoneId);
