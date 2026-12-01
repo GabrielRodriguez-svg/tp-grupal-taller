@@ -23,10 +23,15 @@ EntityID Entity::get_id() const { return id; }
 
 const Position& Entity::get_position() const { return position; }
 
-TilePosition Entity::get_tile_position() const {
+Position Entity::get_center_position() const {
+    const auto hit = local_hitbox();
 
-    return TilePosition(static_cast<uint16_t>(position.get_x()),
-                        static_cast<uint16_t>(position.get_y()));
+    return Position(hit.x + hit.width / 2.0f, hit.y + hit.height / 2.0f);
+}
+
+TilePosition Entity::get_tile_position() const {
+    return TilePosition(static_cast<uint16_t>(position.get_x() / TILE_SIZE),
+                        static_cast<uint16_t>(position.get_y() / TILE_SIZE));
 }
 
 ZoneLocation Entity::get_location() const { return location; }

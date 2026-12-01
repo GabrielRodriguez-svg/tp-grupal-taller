@@ -247,7 +247,7 @@ TEST_F(CollisionCheckerTest, UsingSwordThroughUseItemDamagesAnEnemy) {
     // const auto initial_health = target->get_health();
 
     EXPECT_EQ(player.use_item(0, target_position, world), ActionResultGame::OK);
-    // EXPECT_LT(target->get_health(), initial_health); deactivated
+    // EXPECT_LT(target->get_health(), initial_health);
     EXPECT_EQ(player.get_state(), EntityState::ATTACKING);
     EXPECT_EQ(player.get_vitals().get_energy(), 100 - SWORD_ENERGY);
 }

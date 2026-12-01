@@ -18,6 +18,8 @@ protected:
 
     uint32_t attack_cooldown_ticks() const override;
 
+    uint32_t hurt_duration() const override;
+
 public:
     Vampire(ZoneLocation&& location, EntityID id, Position&& position, Direction direction,
             EntityState state, EnemyConfig config, EnemyType vampire_type);

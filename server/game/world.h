@@ -252,26 +252,6 @@ public:
 
     bool is_in_range(const ZoneType& type, const uint16_t x_tile_post,
                      const uint16_t y_tile_pos) const;
-
-    /*
-        DESACTIVADO POR EL MOMENTO
-    */
-
-    // remueve la decoracion en la posicion recibida (false si no hay ninguna)
-    // ActionResultGame remove_decoration(const TilePosition& position);
-
-    // abre el cofre de la posicion: bool (hay exactamente un cofre) y los SlotInfo de sus slots
-    // std::pair<ActionResultGame, std::vector<SlotInfo>> open_chest(const TilePosition& position);
-
-    // agrega un animal a la granja (false si la capacidad de ese tipo ya llego al maximo)
-    // bool add_animal(const AnimalType& animal_type);
-
-    // remueve un animal de la granja (false si no habia ninguno de ese tipo)
-    // bool remove_animal(const AnimalType& animal_type);
-
-    // ordenia la vaca de la posicion: bool (hay exactamente una vaca) y el producto
-    // (nullptr si no estaba lista)
-    // std::pair<bool, std::unique_ptr<Product>> milk_cow(const TilePosition& position);
 };
 
 

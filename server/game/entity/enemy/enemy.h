@@ -59,6 +59,8 @@ public:
 
     virtual std::optional<EnemyAttack> try_attack();
 
+    virtual uint32_t hurt_duration() const = 0;
+
     Rectangle local_hitbox() const override;
 
     Rectangle hitbox_at(const Position& position) const override;

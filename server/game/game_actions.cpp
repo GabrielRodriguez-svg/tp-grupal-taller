@@ -52,6 +52,15 @@ ActionResult to_action_result(ActionResultGame result) {
     return ActionResult::INVALID_TARGET;
 }
 
+
+bool is_in_player_range(const Player& player, const TilePosition& position) {
+    const auto dx = player.get_position().get_x() -
+                    (static_cast<float>(position.get_x()) + TILE_CENTER_OFFSET);
+    const auto dy = player.get_position().get_y() -
+                    (static_cast<float>(position.get_y()) + TILE_CENTER_OFFSET);
+    return std::hypot(dx, dy) <= PLAYER_INTERACTION_RANGE;
+}
+
 }  // namespace
 
 /* COMMANDS TO PROCESS  */
@@ -70,13 +79,21 @@ void Game::use_item(const std::string& name, const uint8_t slot_idx, const uint1
     const auto& it = players.find(name);
     if (it != players.end()) {
         auto tile_pos = TilePosition(x_tile_pos, y_tile_pos);
+        auto& player = it->second.second;
+
+        /* Si está fuera del rango de uso del jugador, no se utiliza*/
+        const TilePosition position(x_tile_pos, y_tile_pos);
+        if (!is_in_player_range(player, position)) {
+            send_to(name, ServerMessage(ActionResultDTO(ClientOp::GameOperations::USE_ITEM,
+                                                        ActionResult::TOO_FAR)));
+            return;
+        }
 
         auto res = it->second.second.use_item(slot_idx, tile_pos, world);
         if (res != ActionResultGame::OK) {
             send_to(name, ServerMessage(ActionResultDTO(ClientOp::GameOperations::USE_ITEM,
                                                         to_action_result(res))));
         } else {
-            auto& player = it->second.second;
             auto& vitals = player.get_vitals();
             send_to(name, ServerMessage(SelfStatsDTO(vitals.get_life(), vitals.get_max_life(),
                                                      vitals.get_energy(), vitals.get_max_energy(),
@@ -104,15 +121,13 @@ void Game::interact_tile(const std::string& name, const uint16_t x_tile_pos,
 
     auto& player = player_it->second.second;
     const TilePosition position(x_tile_pos, y_tile_pos);
-    const auto dx =
-            player.get_position().get_x() - (static_cast<float>(x_tile_pos) + TILE_CENTER_OFFSET);
-    const auto dy =
-            player.get_position().get_y() - (static_cast<float>(y_tile_pos) + TILE_CENTER_OFFSET);
-    if (std::hypot(dx, dy) > PLAYER_INTERACTION_RANGE) {
+
+    if (!is_in_player_range(player, position)) {
         send_to(name, ServerMessage(ActionResultDTO(ClientOp::GameOperations::INTERACT_TILE,
                                                     ActionResult::TOO_FAR)));
         return;
     }
+
     auto* chest = world.get_chest(player.get_actual_location(), position);
     if (chest == nullptr) {
         send_to(name, ServerMessage(ActionResultDTO(ClientOp::GameOperations::INTERACT_TILE,
@@ -133,6 +148,7 @@ void Game::interact_entity(const std::string& name, const EntityID entity_id) {
 
     auto& player = player_it->second.second;
     const auto& target = *entity_it->second;
+
     if (target.get_id() == player.get_id() ||
         (target.get_kind() != EntityKind::PLAYER && target.get_kind() != EntityKind::NPC &&
          target.get_kind() != EntityKind::ANIMAL) ||
@@ -142,9 +158,11 @@ void Game::interact_entity(const std::string& name, const EntityID entity_id) {
         return;
     }
 
+    /* verificamos que la hitbox esté en el rango de interacción*/
     const auto target_hitbox = target.local_hitbox();
     const auto target_x = target_hitbox.x + target_hitbox.width * HITBOX_CENTER_FACTOR;
     const auto target_y = target_hitbox.y + target_hitbox.height * HITBOX_CENTER_FACTOR;
+
     if (std::hypot(player.get_position().get_x() - target_x,
                    player.get_position().get_y() - target_y) > PLAYER_INTERACTION_RANGE) {
         send_to(name, ServerMessage(ActionResultDTO(ClientOp::GameOperations::INTERACT_ENTITY,
@@ -152,6 +170,8 @@ void Game::interact_entity(const std::string& name, const EntityID entity_id) {
         return;
     }
 
+    // si es un animal, probamos si tiene producto para recolectar y si hay espacio en el inventario
+    // del jugador
     if (target.get_kind() == EntityKind::ANIMAL) {
         const auto product_type = world.animal_product_type(entity_id);
         if (!product_type) {
@@ -159,21 +179,29 @@ void Game::interact_entity(const std::string& name, const EntityID entity_id) {
                                                         ActionResult::NOT_READY)));
             return;
         }
-        const auto subtype = static_cast<uint8_t>(*product_type);
+
+        // si no entra en el inventario, no se puede recolectar
+        const auto subtype = static_cast<uint8_t>(product_type.value());
         if (!player.can_put_in(ItemType::ANIMAL_PRODUCT, subtype, Quality::Base)) {
             send_to(name, ServerMessage(ActionResultDTO(ClientOp::GameOperations::INTERACT_ENTITY,
                                                         ActionResult::INVENTORY_FULL)));
             return;
         }
+
+        // entra, entonces colectamos
         if (!world.collect_animal_product(entity_id)) {
             send_to(name, ServerMessage(ActionResultDTO(ClientOp::GameOperations::INTERACT_ENTITY,
                                                         ActionResult::INVALID_TARGET)));
             return;
         }
+
         if (player.add_item(std::make_unique<Product>(*product_type), ANIMAL_PRODUCT_BATCH_SIZE) !=
             InventoryResponse::OK) {
-            throw std::logic_error("animal product could not be added after inventory validation");
+            send_to(name, ServerMessage(ActionResultDTO(ClientOp::GameOperations::INTERACT_ENTITY,
+                                                        ActionResult::INVENTORY_FULL)));
+            return;
         }
+        // dejamos marcado la última entidad con la que interactuó el jugador
         player.interact_entity(entity_id);
         send_to(name, ServerMessage(InventoryDTO(player.inventory_slots())));
         return;
@@ -201,8 +229,10 @@ void Game::chest_transfer(const std::string& name, const uint16_t x_tile_pos,
     if (player_it == players.end()) {
         return;
     }
+
     auto& player = player_it->second.second;
     const TilePosition position(x_tile_pos, y_tile_pos);
+
     const auto dx =
             player.get_position().get_x() - (static_cast<float>(x_tile_pos) + TILE_CENTER_OFFSET);
     const auto dy =

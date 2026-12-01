@@ -165,11 +165,6 @@ constexpr float NPC_HEIGHT = 0.3f;
 
 /* ENEMIES HITBOX */
 
-constexpr float SKULL_OFFSET_X = 0.25f;
-constexpr float SKULL_OFFSET_Y = 0.25f;
-constexpr float SKULL_WIDTH = 0.50f;
-constexpr float SKULL_HEIGHT = 0.50f;
-
 /* común a todos los enemigos de melee (orco, vampiro (f/m), esqueleto)*/
 constexpr float GROUND_ENEMY_WIDTH = 0.6f;
 constexpr float GROUND_ENEMY_HEIGHT = 0.5f;
@@ -189,7 +184,7 @@ constexpr uint32_t PLAYER_ATTACK_RECOVERY = TICKS_PER_SECOND * 25 / 100;
 constexpr uint32_t PLAYER_ATTACK_DURATION =
         PLAYER_ATTACK_WINDUP + PLAYER_ATTACK_ACTIVE + PLAYER_ATTACK_RECOVERY;
 
-constexpr uint32_t PLAYER_ATTACK_COOLDOWN = TICKS_PER_SECOND * 10 / 100;
+constexpr uint32_t PLAYER_ATTACK_COOLDOWN = ticks_from_seconds(0.5);
 
 constexpr uint32_t PLAYER_HURT_DURATION = TICKS_PER_SECOND * 30 / 100;
 
@@ -214,6 +209,7 @@ constexpr uint16_t FLAME_GREEN_DAMAGE_FACTOR = 2;
 constexpr float SKELETON_SPEED = 1.2f;
 constexpr float SKELETON_STOP_DISTANCE = 0.8f;
 constexpr float SKELETON_ATTACK_RANGE = 1.0f;
+constexpr uint32_t SKELETON_HURT_DURATION = ticks_from_seconds(0.4);
 constexpr uint32_t SKELETON_ATTACK_DURATION = ticks_from_seconds(0.4);
 constexpr uint32_t SKELETON_ATTACK_COOLDOWN = ticks_from_seconds(1.0);
 constexpr uint32_t SKELETON_REVIVE_DELAY = ticks_from_seconds(10.0);
@@ -222,6 +218,7 @@ constexpr uint32_t SKELETON_REVIVE_DELAY = ticks_from_seconds(10.0);
 constexpr float ORC_SPEED = 1.35f;
 constexpr float ORC_STOP_DISTANCE = 0.8f;
 constexpr float ORC_ATTACK_RANGE = 1.0f;
+constexpr uint32_t ORC_HURT_DURATION = ticks_from_seconds(0.4);
 constexpr uint32_t ORC_ATTACK_DURATION = ticks_from_seconds(0.4);
 constexpr uint32_t ORC_ATTACK_COOLDOWN = ticks_from_seconds(1.2);
 constexpr float ORC_SILVER_DROP_CHANCE = 0.20f;
@@ -233,6 +230,7 @@ constexpr float VAMPIRE_FEMALE_SPEED = 1.2f;  // la vampira es más rápida
 constexpr float VAMPIRE_MALE_SPEED = 1.1f;    // el daño mayor sale del .toml
 constexpr float VAMPIRE_STOP_DISTANCE = 0.8f;
 constexpr float VAMPIRE_ATTACK_RANGE = 1.0f;
+constexpr uint32_t VAMPIRE_HURT_DURATION = ticks_from_seconds(0.4);
 constexpr uint32_t VAMPIRE_ATTACK_DURATION = ticks_from_seconds(0.4);
 constexpr uint32_t VAMPIRE_ATTACK_COOLDOWN = ticks_from_seconds(0.8);
 constexpr float VAMPIRE_FRENZY_FACTOR = 2.0f;  // duplica su habilidad (velocidad o daño)

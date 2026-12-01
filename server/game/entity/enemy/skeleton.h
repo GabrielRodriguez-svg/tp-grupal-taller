@@ -8,10 +8,16 @@
 class Skeleton: public Enemy {
 protected:
     float movement_speed() const override;
+
     float stop_distance() const override;
+
     float attack_range() const override;
+
     uint32_t attack_duration() const override;
+
     uint32_t attack_cooldown_ticks() const override;
+
+    uint32_t hurt_duration() const override;
 
 public:
     Skeleton(ZoneLocation&& location, EntityID id, Position&& position, Direction direction,

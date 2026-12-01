@@ -50,12 +50,13 @@ AllEntityInfo Game::make_entity_info(const Entity& entity) {
     const auto* player = dynamic_cast<const Player*>(&entity);
     if (player != nullptr) {
         return AllEntityInfo(entity.get_id(), entity.get_kind(), entity.get_subtype(),
-                             entity.get_position().get_x(), entity.get_position().get_y(),
-                             entity.get_direction(), entity.get_state(), entity.flags(),
+                             entity.get_center_position().get_x(),
+                             entity.get_center_position().get_y(), entity.get_direction(),
+                             entity.get_state(), entity.flags(),
                              get_player_info(player->get_name(), *player));
     }
     return AllEntityInfo(entity.get_id(), entity.get_kind(), entity.get_subtype(),
-                         entity.get_position().get_x(), entity.get_position().get_y(),
+                         entity.get_center_position().get_x(), entity.get_center_position().get_y(),
                          entity.get_direction(), entity.get_state(), entity.flags());
 }
 
