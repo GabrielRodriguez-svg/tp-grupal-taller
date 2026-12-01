@@ -88,14 +88,22 @@ void MainWindow::configureSubZoneDrawer() {
             [this](ZoneType zone, int subZoneId) {
                 startTriggerPlacement(zoneIndexOf(zone), subZoneId);
             });
-    connect(m_subZoneDrawer, &SubZoneDrawer::addSubZoneRequested, this,
-            [this](ZoneType zone) { askAndCreateSubZone(zoneIndexOf(zone)); });
+    // These open a dialog over the window, so the drawer doesn't notice the mouse leaving it: it
+    // stays visible while the user decides and is closed after the answer
+    connect(m_subZoneDrawer, &SubZoneDrawer::addSubZoneRequested, this, [this](ZoneType zone) {
+        askAndCreateSubZone(zoneIndexOf(zone));
+        m_subZoneDrawer->hide();
+    });
     connect(m_subZoneDrawer, &SubZoneDrawer::dimensionsRequested, this,
             [this](ZoneType zone, int subZoneId) {
                 askAndResizeSubZone(zoneIndexOf(zone), subZoneId);
+                m_subZoneDrawer->hide();
             });
     connect(m_subZoneDrawer, &SubZoneDrawer::deleteRequested, this,
-            [this](ZoneType zone, int subZoneId) { deleteSubZone(zoneIndexOf(zone), subZoneId); });
+            [this](ZoneType zone, int subZoneId) {
+                deleteSubZone(zoneIndexOf(zone), subZoneId);
+                m_subZoneDrawer->hide();
+            });
 }
 
 void MainWindow::configureAssetBrowser() {
