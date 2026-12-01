@@ -15,6 +15,8 @@
 */
 class TilesetCatalog {
 private:
+    static constexpr const char* TALL_TILESETS[] = {"trees", "big_tree"};
+
     TileCodec codec;
     std::unordered_map<std::string, SDL2pp::Texture> textures;
 
@@ -22,7 +24,9 @@ public:
     TilesetCatalog(SDL2pp::Renderer& renderer, const std::string& json_path,
                    const std::string& images_root);
 
-    void draw(SDL2pp::Renderer& renderer, uint16_t gid, const SDL2pp::Rect& dest) const;
+    void draw(SDL2pp::Renderer& renderer, uint32_t id, const SDL2pp::Rect& dest) const;
+    bool is_tall(uint32_t id) const;
+    std::string tileset_id_of(uint32_t id) const;
 
     TilesetCatalog(const TilesetCatalog&) = delete;
     TilesetCatalog& operator=(const TilesetCatalog&) = delete;

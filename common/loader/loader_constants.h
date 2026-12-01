@@ -11,6 +11,7 @@
 using json = nlohmann::json;
 
 constexpr std::string_view id_json_key = "id";
+constexpr std::string_view format_version_json_key = "format_version";
 constexpr std::string_view type_json_key = "type";
 constexpr std::string_view width_json_key = "width";
 constexpr std::string_view height_json_key = "height";
@@ -20,6 +21,11 @@ constexpr std::string_view subzones_json_key = "subzones";
 constexpr std::string_view subzone_json_key = "subzone";  // for obtain the value o level : 0...
 constexpr std::string_view layers_json_key = "layers";    // key for obtain layers
 constexpr std::string_view tiles_json_key = "tiles";
+constexpr std::string_view collision_json_key = "collision";
+constexpr std::string_view prefab_placements_json_key = "prefabPlacements";
+constexpr std::string_view layer_json_key = "layer";
+constexpr std::string_view prefab_id_json_key = "prefabId";
+constexpr std::string_view tileset_id_json_key = "tilesetId";
 constexpr std::string_view name_json_key = "name";
 constexpr std::string_view zones_json_key = "zones";
 constexpr std::string_view file_json_key = "file";
@@ -62,6 +68,7 @@ constexpr std::string_view prices_seeds_toml_key = "seeds";
 constexpr std::string_view prices_ores_toml_key = "ores";
 constexpr std::string_view prices_animals_toml_key = "animals";
 constexpr std::string_view prices_decorations_toml_key = "decorations";
+constexpr std::string_view chest_toml_key = "chest";
 
 constexpr std::string_view strawberry_toml_key = "strawberry";
 constexpr std::string_view green_onion_toml_key = "green_onion";

@@ -52,5 +52,6 @@ bool GameMap::is_near_to_trigger(const ZoneType& zone, const SubzoneID& subzone,
                                  const TilePosition& position) const {
     const auto& zone_ = manager.get_zone(zone);
     return manager.get_zone(zone).get_subzone(subzone).is_near_to_trigger(
-            position, zone_.get_dimensions().get_width(), zone_.get_dimensions().get_height());
+            position, zone_.get_dimensions(subzone).get_width(),
+            zone_.get_dimensions(subzone).get_height());
 }

@@ -209,11 +209,19 @@ TEST_F(ClientProtocolTest, InventoryDecodificaCadaSlot) {
 }
 
 TEST_F(ClientProtocolTest, ZoneInfoDecodificaLasDimensionesYCadaCapa) {
-    to_read = {0x81, 0x00, 0x02,               // ZONE_INFO, tipo de zona, subzona 2
-               0x00, 0x02, 0x00, 0x02,         // ancho 2, alto 2
-               0x02,                           // 2 capas
-               0x00, 0x01, 0x01, 0x03, 0x02,   // capa 0: pasto, pasto, tierra, agua
-               0x01, 0x00, 0x0C, 0x00, 0x00};  // capa 1: nada, árbol, nada, nada
+    to_read = {0x81, 0x00, 0x02,         // ZONE_INFO, tipo de zona, subzona 2
+               0x00, 0x02, 0x00, 0x02,   // ancho 2, alto 2
+               0x02,                     // 2 capas
+               0x00,                     // capa 0, cada tile en 4 bytes:
+               0x00, 0x00, 0x00, 0x01,   //   id 1
+               0x00, 0x00, 0x01, 0x2C,   //   id 300
+               0x00, 0x01, 0x11, 0x70,   //   id 70000
+               0x00, 0x00, 0x00, 0x01,   //   id 1
+               0x01,                     // capa 1
+               0x00, 0x00, 0x00, 0x00,   //   id 0 (celda vacía)
+               0x00, 0x00, 0x06, 0xDA,   //   id 1754
+               0x00, 0x00, 0x00, 0x00,   //   id 0
+               0x00, 0x00, 0x00, 0x00};  //  id 0
 
     const ServerMessage message = protocol.recv_message();
 
@@ -226,10 +234,11 @@ TEST_F(ClientProtocolTest, ZoneInfoDecodificaLasDimensionesYCadaCapa) {
 
     EXPECT_EQ(static_cast<uint8_t>(zone->layers[0].layer_type), 0x00);
     ASSERT_EQ(zone->layers[0].tiles.size(), 4u);
-    EXPECT_EQ(static_cast<uint8_t>(zone->layers[0].tiles[2].type), 0x03);  // tierra
+    EXPECT_EQ(zone->layers[0].tiles[1].id, 300u);
+    EXPECT_EQ(zone->layers[0].tiles[2].id, 70000u);  // 0x00011170: usa los 3 bytes bajos
 
     EXPECT_EQ(static_cast<uint8_t>(zone->layers[1].layer_type), 0x01);
-    EXPECT_EQ(static_cast<uint8_t>(zone->layers[1].tiles[1].type), 0x0C);  // árbol
+    EXPECT_EQ(zone->layers[1].tiles[1].id, 1754u);
 }
 
 TEST_F(ClientProtocolTest, SnapshotConvierteLasPosicionesATiles) {
@@ -411,4 +420,50 @@ TEST_F(ClientProtocolTest, PlayersOnMapDecodificaCantidadIdsNombresZonaYPosicion
     EXPECT_EQ(second.subzone, 0);
     EXPECT_FLOAT_EQ(second.x_position, 1.5f);
     EXPECT_FLOAT_EQ(second.y_position, 0.0f);
+}
+
+TEST_F(ClientProtocolTest, WorldMapDecodificaZonasSubzonasYCapas) {
+    to_read = {0x96,                     // WORLD_MAP
+               0x01,                     // 1 zona
+               0x00,                     // tipo de zona
+               0x01,                     // 1 subzona
+               0x03,                     // id de la subzona
+               0x00, 0x02, 0x00, 0x01,   // ancho 2, alto 1 (el tamaño va por subzona)
+               0x01,                     // 1 capa
+               0x00,                     // tipo de capa
+               0x00, 0x00, 0x01, 0x2C,   // id 300
+               0x00, 0x01, 0x11, 0x70};  // id 70000
+
+    const ServerMessage message = protocol.recv_message();
+
+    const auto* world = std::get_if<ServerOp::WorldMapDTO>(&message.message);
+    ASSERT_NE(world, nullptr);
+    ASSERT_EQ(world->all_zones.size(), 1u);
+
+    const ServerOp::ZoneMap& zone = world->all_zones[0];
+    ASSERT_EQ(zone.subzones.size(), 1u);
+
+    const ServerOp::SubzoneMap& subzone = zone.subzones[0];
+    EXPECT_EQ(subzone.id, 3);
+    EXPECT_EQ(subzone.width, 2);
+    EXPECT_EQ(subzone.height, 1);
+    ASSERT_EQ(subzone.layers.size(), 1u);
+    ASSERT_EQ(subzone.layers[0].tiles.size(), 2u);
+    EXPECT_EQ(subzone.layers[0].tiles[0].id, 300u);
+    EXPECT_EQ(subzone.layers[0].tiles[1].id, 70000u);
+}
+
+TEST_F(ClientProtocolTest, PedirElMapaDelMundoSuscribiendoseEnviaOpcodeYBandera) {
+    protocol.send_request(ClientOp::WorldMapDTO(true));
+
+    // opcode 0x1C, subscribe (1 byte): 0x01 = verdadero
+    const std::vector<uint8_t> expected = {0x1C, 0x01};
+    EXPECT_EQ(written, expected);
+}
+
+TEST_F(ClientProtocolTest, PedirElMapaDelMundoSinSuscribirseEnviaLaBanderaEnCero) {
+    protocol.send_request(ClientOp::WorldMapDTO(false));
+
+    const std::vector<uint8_t> expected = {0x1C, 0x00};  // subscribe = falso
+    EXPECT_EQ(written, expected);
 }

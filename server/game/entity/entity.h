@@ -35,6 +35,8 @@ public:
 
     const Position& get_position() const;
 
+    Position get_center_position() const;
+
     TilePosition get_tile_position() const;
 
     ZoneLocation get_location() const;

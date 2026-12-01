@@ -288,7 +288,14 @@ void Player::update(const CollisionChecker& collision_checker) {
         return;
     }
 
+    const bool should_pause_movement = state == EntityState::ATTACKING ||
+                                       state == EntityState::HURT ||
+                                       state == EntityState::USING_TOOL;
     update_timed_states();
+    if (should_pause_movement) {
+        return;
+    }
+
     update_movement_state(collision_checker);
 }
 

@@ -33,7 +33,7 @@ void Game::send_welcome(const Player& player, ClientQueue queue) {
 
 void Game::send_zone_info(const ZoneLocation& location, ClientQueue queue) {
     auto layers = world.get_static_zone(location.zone, location.subzone);
-    auto& zone_dimensions = world.get_zone_dimensions(location.zone);
+    auto& zone_dimensions = world.get_zone_dimensions(location.zone, location.subzone);
     auto info_zone = ZoneInfoDTO(location.zone, location.subzone, zone_dimensions.get_width(),
                                  zone_dimensions.get_height(), std::move(layers));
     queue->push(ServerMessage(std::move(info_zone)));
@@ -50,12 +50,13 @@ AllEntityInfo Game::make_entity_info(const Entity& entity) {
     const auto* player = dynamic_cast<const Player*>(&entity);
     if (player != nullptr) {
         return AllEntityInfo(entity.get_id(), entity.get_kind(), entity.get_subtype(),
-                             entity.get_position().get_x(), entity.get_position().get_y(),
-                             entity.get_direction(), entity.get_state(), entity.flags(),
+                             entity.get_center_position().get_x(),
+                             entity.get_center_position().get_y(), entity.get_direction(),
+                             entity.get_state(), entity.flags(),
                              get_player_info(player->get_name(), *player));
     }
     return AllEntityInfo(entity.get_id(), entity.get_kind(), entity.get_subtype(),
-                         entity.get_position().get_x(), entity.get_position().get_y(),
+                         entity.get_center_position().get_x(), entity.get_center_position().get_y(),
                          entity.get_direction(), entity.get_state(), entity.flags());
 }
 

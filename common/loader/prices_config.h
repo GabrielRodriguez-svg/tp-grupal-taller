@@ -21,6 +21,7 @@ private:
     std::map<CropType, PriceConfig> crops_prices;  // precios base; se multiplican por calidad
     std::map<SeedType, PriceConfig> seeds_prices;
     std::map<ProductType, PriceConfig> products_prices;  // precio de la leche y los huevos
+    PriceConfig chest_price{50};
 
 public:
     // las tablas llegan completas desde el loader (un valor por cada tipo)
@@ -29,7 +30,8 @@ public:
                  std::map<AnimalType, PriceConfig>&& animals_prices,
                  std::map<CropType, PriceConfig>&& crops_prices,
                  std::map<SeedType, PriceConfig>&& seeds_prices,
-                 std::map<ProductType, PriceConfig>&& products_prices);
+                 std::map<ProductType, PriceConfig>&& products_prices,
+                 PriceConfig chest_price = PriceConfig{50});
 
     // En todos los getters: lanza std::out_of_range si el tipo no está en la tabla.
     PriceConfig get_price_of_decoration(const ItemDecorationType& decoration) const;
@@ -38,6 +40,7 @@ public:
     PriceConfig get_price_of_crop(const CropType& crop) const;
     PriceConfig get_price_of_seed(const SeedType& seed) const;
     PriceConfig get_price_of_product(const ProductType& product) const;
+    PriceConfig get_price_of_chest() const;
 };
 
 #endif  // __PRICES_CONFIG_H__

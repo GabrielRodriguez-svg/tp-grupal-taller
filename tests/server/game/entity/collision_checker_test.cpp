@@ -1,9 +1,11 @@
 #include "../../../../server/game/entity/collision_checker.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <map>
 #include <utility>
+#include <variant>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -11,6 +13,7 @@
 #include "../../../../common/constants.h"
 #include "../../../../common/entity/enemy_type.h"
 #include "../../../../common/entity/entity_kind.h"
+#include "../../../../common/entity/trap_type.h"
 #include "../../../../common/map/layer_type.h"
 #include "../../../../common/map/tile_type.h"
 #include "../../../../common/map/zone_type.h"
@@ -19,9 +22,11 @@
 #include "../../../../server/game/entity/enemy/skeleton.h"
 #include "../../../../server/game/entity/entity.h"
 #include "../../../../server/game/entity/entity_id_generator.h"
+#include "../../../../server/game/entity/npc/npc.h"
 #include "../../../../server/game/entity/player/player.h"
 #include "../../../../server/game/entity/position.h"
 #include "../../../../server/game/entity/projectile/projectile.h"
+#include "../../../../server/game/entity/trap/trap.h"
 #include "../../../../server/game/game_clock.h"
 #include "../../../../server/game/inventory/inventory.h"
 #include "../../../../server/game/inventory/item/tool/sword.h"
@@ -40,6 +45,7 @@
 #include "common/loader/enemy_config.h"
 #include "common/protocol/game/direction.h"
 #include "common/protocol/inventory/ore_type.h"
+#include "common/protocol/inventory/seed_type.h"
 #include "server/game/entity/enemy/target_view.h"
 #include "server/game/entity/rectangle.h"
 #include "server/game/map/tile.h"
@@ -75,10 +81,14 @@ public:
     uint8_t flags() const override { return 0; }
 };
 
-std::map<LayerType, Layer> make_layers(bool add_wall, bool add_bed = false) {
+std::map<LayerType, Layer> make_layers(bool add_wall, bool add_bed = false,
+                                       bool add_farm_land = false) {
     std::vector<Tile> ground(MAP_SIZE * MAP_SIZE, Tile(TileType::FLOOR));
     std::vector<Tile> structures(MAP_SIZE * MAP_SIZE, Tile(TileType::EMPTY));
     std::vector<Tile> objects(MAP_SIZE * MAP_SIZE, Tile(TileType::EMPTY));
+    if (add_farm_land) {
+        ground[0] = Tile(1, true);
+    }
     if (add_wall) {
         structures[3 * MAP_SIZE + 3] = Tile(TileType::WALL);
     }
@@ -87,23 +97,41 @@ std::map<LayerType, Layer> make_layers(bool add_wall, bool add_bed = false) {
     }
 
     std::map<LayerType, Layer> layers;
-    layers.emplace(LayerType::GROUND, Layer(LayerType::GROUND, std::move(ground)));
+    layers.emplace(LayerType::LAND, Layer(LayerType::LAND, std::move(ground)));
     layers.emplace(LayerType::STRUCTURES, Layer(LayerType::STRUCTURES, std::move(structures)));
-    layers.emplace(LayerType::OBJECTS, Layer(LayerType::OBJECTS, std::move(objects)));
+    layers.emplace(LayerType::EXTRA, Layer(LayerType::EXTRA, std::move(objects)));
     return layers;
 }
 
-GameMap make_static_map() {
+GameMap make_static_map(bool add_farm_collision = false, bool omit_house_collision = false) {
     std::map<ZoneType, Zone> zones;
     for (const auto zone_type: {ZoneType::FARM, ZoneType::HOUSE, ZoneType::VILLAGE,
                                 ZoneType::DUNGEON, ZoneType::COMUNITY_CENTER}) {
         std::map<SubzoneID, SubZone> subzones;
         const bool add_wall = zone_type == ZoneType::DUNGEON;
-        subzones.emplace(0, SubZone(0, make_layers(add_wall, zone_type == ZoneType::HOUSE), {}));
-        if (zone_type == ZoneType::DUNGEON) {
-            subzones.emplace(1, SubZone(1, make_layers(false), {}));
+        std::vector<uint8_t> collision;
+        if (!(omit_house_collision && zone_type == ZoneType::HOUSE)) {
+            collision.resize(MAP_SIZE * MAP_SIZE);
         }
-        zones.emplace(zone_type, Zone(zone_type, std::move(subzones), MAP_SIZE, MAP_SIZE));
+        if (zone_type == ZoneType::DUNGEON) {
+            collision[3 * MAP_SIZE + 3] = 1;
+        }
+        if (add_farm_collision && zone_type == ZoneType::FARM) {
+            collision[3 * MAP_SIZE + 3] = 1;
+        }
+        subzones.emplace(0, SubZone(0,
+                                    make_layers(add_wall, zone_type == ZoneType::HOUSE,
+                                                zone_type == ZoneType::FARM),
+                                    {}, MAP_SIZE, MAP_SIZE, std::move(collision)));
+        if (zone_type == ZoneType::DUNGEON) {
+            constexpr uint16_t second_width = 6;
+            constexpr uint16_t second_height = 5;
+            std::vector<uint8_t> second_collision(second_width * second_height);
+            second_collision[4 * second_width + 4] = 1;
+            subzones.emplace(1, SubZone(1, make_layers(true), {}, second_width, second_height,
+                                        std::move(second_collision)));
+        }
+        zones.emplace(zone_type, Zone(zone_type, std::move(subzones)));
     }
     return GameMap(0, "collision-test", std::move(zones));
 }
@@ -121,6 +149,12 @@ RuntimeMap make_runtime_map(CollisionTestEntity& obstacle, CollisionTestEntity& 
                 for (uint16_t x = 0; x < MAP_SIZE; ++x) {
                     tiles.emplace(TilePosition(x, y), RuntimeTile{});
                 }
+            }
+            if (zone_type == ZoneType::FARM) {
+                RuntimeTile plant_tile;
+                plant_tile.tilled = true;
+                plant_tile.content = Plant(SeedType::PUMPKIN);
+                tiles.at(TilePosition(2, 2)) = std::move(plant_tile);
             }
             if (zone_type == ZoneType::DUNGEON && subzone_id == 0) {
                 RuntimeTile ore_tile;
@@ -174,12 +208,62 @@ TEST_F(CollisionCheckerTest, WorldRecognizesBedsOnlyInTheHouse) {
     EXPECT_TRUE(world.is_walkable(ZoneType::HOUSE, 0, TilePosition(2, 2)));
 }
 
+TEST_F(CollisionCheckerTest, CanWalkThroughAPlantedTile) {
+    CollisionTestEntity entity{ZoneLocation{.zone = ZoneType::FARM, .subzone = 0}, 200,
+                               Position(1.0f, 2.0f)};
+
+    EXPECT_TRUE(world.is_walkable(ZoneType::FARM, 0, TilePosition(2, 2)));
+    EXPECT_TRUE(checker.can_move_to(entity, Position(2.0f, 2.0f), EntityCollisionPolicy::NONE));
+}
+
+TEST_F(CollisionCheckerTest, CultivationRequiresFarmLandOnTheLandLayer) {
+    EXPECT_EQ(world.till(ZoneType::FARM, TilePosition(0, 0)), ActionResultGame::OK);
+    EXPECT_EQ(world.till(ZoneType::FARM, TilePosition(1, 0)), ActionResultGame::INVALID_TARGET);
+}
+
 TEST_F(CollisionCheckerTest, RejectsSolidMapTilesAndDynamicTileContents) {
     CollisionTestEntity entity{ZoneLocation{.zone = ZoneType::DUNGEON, .subzone = 0}, 200,
                                Position(1.0f, 1.0f)};
 
     EXPECT_FALSE(checker.can_move_to(entity, Position(3.0f, 3.0f), EntityCollisionPolicy::ALL));
     EXPECT_FALSE(checker.can_move_to(entity, Position(2.0f, 2.0f), EntityCollisionPolicy::ALL));
+}
+
+TEST_F(CollisionCheckerTest, UsesAnExplicitSubzoneCollisionMatrixForMovement) {
+    auto collision_map = make_static_map(true);
+    auto runtime_map = make_runtime_map(obstacle, enemy_obstacle);
+    GameClock collision_clock{1};
+    RandomGenerator collision_random;
+    EntityIDGenerator collision_ids;
+    World collision_world(collision_map, std::move(runtime_map), collision_clock, collision_random,
+                          collision_ids);
+
+    EXPECT_FALSE(collision_world.is_walkable(ZoneType::FARM, 0, TilePosition(3, 3)));
+    EXPECT_TRUE(collision_world.is_walkable(ZoneType::FARM, 0, TilePosition(3, 2)));
+}
+
+TEST_F(CollisionCheckerTest, UsesTheCollisionMatrixOfTheEntitySubzone) {
+    CollisionTestEntity entity{ZoneLocation{.zone = ZoneType::DUNGEON, .subzone = 1}, 200,
+                               Position(2.0f, 2.0f)};
+
+    EXPECT_EQ(world.get_zone_dimensions(ZoneType::DUNGEON, 1).get_width(), 6u);
+    EXPECT_EQ(world.get_zone_dimensions(ZoneType::DUNGEON, 1).get_height(), 5u);
+    EXPECT_FALSE(world.is_walkable(ZoneType::DUNGEON, 1, TilePosition(4, 4)));
+    EXPECT_TRUE(world.is_walkable(ZoneType::DUNGEON, 1, TilePosition(3, 3)));
+    EXPECT_FALSE(checker.can_move_to(entity, Position(4.0f, 4.0f), EntityCollisionPolicy::NONE));
+    EXPECT_FALSE(checker.can_move_to(entity, Position(5.8f, 1.0f), EntityCollisionPolicy::NONE));
+}
+
+TEST_F(CollisionCheckerTest, DoesNotFallBackToGraphicLayersWhenCollisionIsMissing) {
+    auto collision_map = make_static_map(false, true);
+    auto runtime_map = make_runtime_map(obstacle, enemy_obstacle);
+    GameClock collision_clock{1};
+    RandomGenerator collision_random;
+    EntityIDGenerator collision_ids;
+    World collision_world(collision_map, std::move(runtime_map), collision_clock, collision_random,
+                          collision_ids);
+
+    EXPECT_FALSE(collision_world.is_walkable(ZoneType::HOUSE, 0, TilePosition(2, 2)));
 }
 
 TEST_F(CollisionCheckerTest, RejectsOverlappingEntityHitboxesButIgnoresTheMovingEntity) {
@@ -247,9 +331,134 @@ TEST_F(CollisionCheckerTest, UsingSwordThroughUseItemDamagesAnEnemy) {
     // const auto initial_health = target->get_health();
 
     EXPECT_EQ(player.use_item(0, target_position, world), ActionResultGame::OK);
-    // EXPECT_LT(target->get_health(), initial_health); deactivated
+    // EXPECT_LT(target->get_health(), initial_health);
     EXPECT_EQ(player.get_state(), EntityState::ATTACKING);
     EXPECT_EQ(player.get_vitals().get_energy(), 100 - SWORD_ENERGY);
+}
+
+TEST_F(CollisionCheckerTest, NpcPausesNearAConnectedPlayerAndResumesWhenTheyLeave) {
+    const Npc* npc = nullptr;
+    for (const auto& [_, entity]: world.get_entities()) {
+        npc = dynamic_cast<const Npc*>(entity.get());
+        if (npc != nullptr) {
+            break;
+        }
+    }
+    ASSERT_NE(npc, nullptr);
+
+    Inventory inventory;
+    Player player{ZoneLocation{.zone = ZoneType::VILLAGE, .subzone = 0},
+                  300,
+                  Position(npc->get_position().get_x(), npc->get_position().get_y()),
+                  Direction::NONE,
+                  EntityState::IDLE,
+                  Appearance(AccessoryID::None, HatID::None, HairID::None, Color{0, 0, 0},
+                             ShirtID::None, PantsID::None, Color{0, 0, 0}),
+                  "npc-pause-test",
+                  0,
+                  std::move(inventory),
+                  Vitals(100, 100)};
+    player.connect();
+    const auto initial_position = npc->get_position();
+    const std::vector<Player*> players{&player};
+
+    world.update(checker, players);
+
+    EXPECT_FLOAT_EQ(npc->get_position().get_x(), initial_position.get_x());
+    EXPECT_FLOAT_EQ(npc->get_position().get_y(), initial_position.get_y());
+    EXPECT_EQ(npc->get_direction(), Direction::NONE);
+    EXPECT_EQ(npc->get_state(), EntityState::IDLE);
+
+    player.set_position(Position(100.0f, 100.0f));
+    world.update(checker, players);
+
+    EXPECT_TRUE(npc->get_position().get_x() != initial_position.get_x() ||
+                npc->get_position().get_y() != initial_position.get_y());
+}
+
+TEST_F(CollisionCheckerTest, PlayerCannotMoveWhileHurtAndResumesAfterHurtDuration) {
+    Inventory inventory;
+    Player player{ZoneLocation{.zone = ZoneType::DUNGEON, .subzone = 1},
+                  300,
+                  Position(1.0f, 1.0f),
+                  Direction::RIGHT,
+                  EntityState::IDLE,
+                  Appearance(AccessoryID::None, HatID::None, HairID::None, Color{0, 0, 0},
+                             ShirtID::None, PantsID::None, Color{0, 0, 0}),
+                  "player-hurt-test",
+                  0,
+                  std::move(inventory),
+                  Vitals(100, 100)};
+    player.take_damage(1);
+    ASSERT_EQ(player.get_state(), EntityState::HURT);
+
+    const auto initial_position = player.get_position();
+    for (uint32_t tick = 0; tick < PLAYER_HURT_DURATION; ++tick) {
+        player.update(checker);
+    }
+
+    EXPECT_EQ(player.get_state(), EntityState::IDLE);
+    EXPECT_FLOAT_EQ(player.get_position().get_x(), initial_position.get_x());
+    EXPECT_FLOAT_EQ(player.get_position().get_y(), initial_position.get_y());
+
+    player.update(checker);
+    EXPECT_GT(player.get_position().get_x(), initial_position.get_x());
+}
+
+TEST_F(CollisionCheckerTest, PlayerCannotMoveWhileAttacking) {
+    Inventory inventory;
+    Player player{ZoneLocation{.zone = ZoneType::DUNGEON, .subzone = 1},
+                  300,
+                  Position(1.0f, 1.0f),
+                  Direction::RIGHT,
+                  EntityState::IDLE,
+                  Appearance(AccessoryID::None, HatID::None, HairID::None, Color{0, 0, 0},
+                             ShirtID::None, PantsID::None, Color{0, 0, 0}),
+                  "player-attack-test",
+                  0,
+                  std::move(inventory),
+                  Vitals(100, 100)};
+    player.start_attack();
+
+    const auto initial_position = player.get_position();
+    for (uint32_t tick = 0; tick < PLAYER_ATTACK_DURATION; ++tick) {
+        player.update(checker);
+    }
+
+    EXPECT_EQ(player.get_state(), EntityState::IDLE);
+    EXPECT_FLOAT_EQ(player.get_position().get_x(), initial_position.get_x());
+    EXPECT_FLOAT_EQ(player.get_position().get_y(), initial_position.get_y());
+
+    player.update(checker);
+    EXPECT_GT(player.get_position().get_x(), initial_position.get_x());
+}
+
+TEST_F(CollisionCheckerTest, PlayerCannotMoveWhileUsingTool) {
+    Inventory inventory;
+    Player player{ZoneLocation{.zone = ZoneType::DUNGEON, .subzone = 1},
+                  300,
+                  Position(1.0f, 1.0f),
+                  Direction::RIGHT,
+                  EntityState::IDLE,
+                  Appearance(AccessoryID::None, HatID::None, HairID::None, Color{0, 0, 0},
+                             ShirtID::None, PantsID::None, Color{0, 0, 0}),
+                  "player-tool-test",
+                  0,
+                  std::move(inventory),
+                  Vitals(100, 100)};
+    player.start_using_tool();
+
+    const auto initial_position = player.get_position();
+    for (uint32_t tick = 0; tick < PLAYER_USING_TOOL_DURATION; ++tick) {
+        player.update(checker);
+    }
+
+    EXPECT_EQ(player.get_state(), EntityState::IDLE);
+    EXPECT_FLOAT_EQ(player.get_position().get_x(), initial_position.get_x());
+    EXPECT_FLOAT_EQ(player.get_position().get_y(), initial_position.get_y());
+
+    player.update(checker);
+    EXPECT_GT(player.get_position().get_x(), initial_position.get_x());
 }
 
 TEST_F(CollisionCheckerTest, SpawnsOneEnemySetPerDungeonRoom) {
@@ -295,6 +504,99 @@ TEST_F(CollisionCheckerTest, SpawnsOneEnemySetPerDungeonRoom) {
     const auto entity_count = world.get_entities().size();
     world.spawn_dungeon_enemies(1);
     EXPECT_EQ(world.get_entities().size(), entity_count);
+}
+
+TEST_F(CollisionCheckerTest, SpawnsTimedTrapsAndKeepsTheFlamethrowerAreaWalkable) {
+    world.spawn_dungeon_enemies(1);
+
+    const Trap* spikes = nullptr;
+    const Trap* flamethrower = nullptr;
+    for (const auto& [_, entity]: world.get_entities()) {
+        auto* trap = dynamic_cast<Trap*>(entity.get());
+        if (trap == nullptr) {
+            continue;
+        }
+        if (trap->get_subtype() == static_cast<uint8_t>(TrapType::SPIKES)) {
+            spikes = trap;
+        } else if (trap->get_subtype() == static_cast<uint8_t>(TrapType::FLAMETHROWER)) {
+            flamethrower = trap;
+        }
+    }
+
+    ASSERT_NE(spikes, nullptr);
+    ASSERT_NE(flamethrower, nullptr);
+    EXPECT_FALSE(spikes->is_obstacle());
+    EXPECT_FALSE(flamethrower->is_obstacle());
+    EXPECT_EQ(spikes->get_damage(), DEFAULT_SPIKES_DAMAGE);
+    EXPECT_EQ(flamethrower->get_damage(), DEFAULT_FLAMETHROWER_DAMAGE);
+
+    const auto& fire_area = flamethrower->get_damage_area();
+    EXPECT_TRUE(fire_area.width == 1.0f || fire_area.height == 1.0f);
+    EXPECT_EQ(fire_area.width == 1.0f ? fire_area.height : fire_area.width, 3.0f);
+    for (int y = static_cast<int>(fire_area.y); y < fire_area.y + fire_area.height; ++y) {
+        for (int x = static_cast<int>(fire_area.x); x < fire_area.x + fire_area.width; ++x) {
+            EXPECT_TRUE(world.is_walkable(ZoneType::DUNGEON, 1, TilePosition(x, y)));
+        }
+    }
+
+    for (uint32_t tick = 0; tick <= FLAMETHROWER_INACTIVE_TIME && !flamethrower->is_active();
+         ++tick) {
+        world.update(checker);
+    }
+    EXPECT_TRUE(flamethrower->is_active());
+}
+
+TEST_F(CollisionCheckerTest, AnActiveSpikeHitsAPlayerOnlyOncePerActivation) {
+    world.spawn_dungeon_enemies(1);
+    world.take_events();
+
+    const Trap* spikes = nullptr;
+    for (const auto& [_, entity]: world.get_entities()) {
+        auto* trap = dynamic_cast<Trap*>(entity.get());
+        if (trap != nullptr && trap->get_subtype() == static_cast<uint8_t>(TrapType::SPIKES)) {
+            spikes = trap;
+            break;
+        }
+    }
+    ASSERT_NE(spikes, nullptr);
+
+    for (uint32_t tick = 0; tick <= SPIKES_TRAP_INACTIVE_TIME && !spikes->is_active(); ++tick) {
+        world.update(checker);
+    }
+    ASSERT_TRUE(spikes->is_active());
+
+    const auto& area = spikes->get_damage_area();
+    Inventory inventory;
+    Player player{ZoneLocation{.zone = ZoneType::DUNGEON, .subzone = 1},
+                  300,
+                  Position(area.x + 0.25f, area.y + 0.25f),
+                  Direction::NONE,
+                  EntityState::IDLE,
+                  Appearance(AccessoryID::None, HatID::None, HairID::None, Color{0, 0, 0},
+                             ShirtID::None, PantsID::None, Color{0, 0, 0}),
+                  "trap-test",
+                  0,
+                  std::move(inventory),
+                  Vitals(100, 100)};
+    player.connect();
+    const std::vector<Player*> players{&player};
+
+    world.update(checker, players);
+    auto events = world.take_events();
+    const auto activations =
+            std::count_if(events.begin(), events.end(), [&player](const auto& event) {
+                const auto* trap_event = std::get_if<TrapActivatedEvent>(&event);
+                return trap_event != nullptr && trap_event->player_id == player.get_id();
+            });
+    EXPECT_EQ(activations, 1);
+
+    world.update(checker, players);
+    events = world.take_events();
+    EXPECT_EQ(std::count_if(events.begin(), events.end(),
+                            [](const auto& event) {
+                                return std::holds_alternative<TrapActivatedEvent>(event);
+                            }),
+              0);
 }
 
 TEST_F(CollisionCheckerTest, EnemyMovementStopsAtSolidTiles) {

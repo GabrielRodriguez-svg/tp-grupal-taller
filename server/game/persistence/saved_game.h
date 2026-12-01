@@ -71,6 +71,7 @@ struct SavedGame {
     uint16_t day = 1;
     std::string code;
     std::vector<SavedPlayer> players;
+    bool money_set_reward_active = false;
     SavedCenter center;
 
     bool operator==(const SavedGame&) const = default;

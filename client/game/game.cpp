@@ -27,7 +27,6 @@ Game::Game(const CharacterRenderer& character_renderer, const Appearance& appear
         window("Stardew Valley", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, WINDOW_WIDTH,
                WINDOW_HEIGHT, SDL_WINDOW_SHOWN),
         renderer(window, -1, SDL_RENDERER_ACCELERATED),
-        house_renderer(renderer),
         entity_sprites(renderer),
         enemy_sprites(renderer),
         projectile_sprites(renderer),
@@ -35,7 +34,6 @@ Game::Game(const CharacterRenderer& character_renderer, const Appearance& appear
         dropped_item_sprites(renderer),
         dynamic_tile_renderer(renderer),
         hud(renderer),
-        loader(renderer),
         catalog(renderer, REPO_ROOT "/common/tilesets.json", REPO_ROOT),
         character(renderer, character_renderer.render_sheet(appearance)),
         name_text(renderer, NAME_FONT_PATH, NAME_FONT_SIZE),
@@ -45,7 +43,7 @@ Game::Game(const CharacterRenderer& character_renderer, const Appearance& appear
         menu(renderer, audio),
         inventory_window(renderer),
         chest_window(renderer),
-        world_map_window(renderer),
+        world_map_window(renderer, catalog),
         gift_window(renderer, audio),
         center_window(renderer, audio),
         completed_screen(renderer, audio),
@@ -286,13 +284,12 @@ void Game::draw() {
     renderer.Clear();
 
     if (const auto& zone = state.zone()) {
-        zone->draw(renderer, loader, camera);
+        zone->draw(renderer, catalog, camera);
         dynamic_tile_renderer.draw(renderer, state.dynamic_tiles(), camera);
         DrawQueue queue;
         remote_players.enqueue(state, smoother, camera, CHARACTER_SCALE, queue);
         enqueue_world_entities(queue);
-        house_renderer.enqueue(zone->houses(), camera, queue);
-        zone->enqueue_tall_tiles(renderer, loader, camera, queue);
+        zone->enqueue_structures(renderer, catalog, camera, queue);
 
         if (state.has_own_entity()) {
             const EntityID own_id = *state.player_id();

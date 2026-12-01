@@ -34,6 +34,8 @@ uint32_t Orc::attack_duration() const { return ORC_ATTACK_DURATION; }
 
 uint32_t Orc::attack_cooldown_ticks() const { return ORC_ATTACK_COOLDOWN; }
 
+uint32_t Orc::hurt_duration() const { return ORC_HURT_DURATION; }
+
 uint8_t Orc::get_subtype() const { return static_cast<uint8_t>(type); }
 
 std::vector<Drop> Orc::roll_drops(RandomGenerator& generator) const {

@@ -36,6 +36,8 @@ uint32_t Vampire::attack_duration() const { return VAMPIRE_ATTACK_DURATION; }
 
 uint32_t Vampire::attack_cooldown_ticks() const { return VAMPIRE_ATTACK_COOLDOWN; }
 
+uint32_t Vampire::hurt_duration() const { return VAMPIRE_HURT_DURATION; }
+
 uint8_t Vampire::get_subtype() const { return static_cast<uint8_t>(type); }
 
 uint16_t Vampire::get_damage() const {

@@ -130,7 +130,8 @@ std::string saved_game_to_json(const SavedGame& game) {
            {"day", game.day},
            {"code", game.code},
            {"players", players},
-           {"center", center_to_json(game.center)}};
+           {"center", center_to_json(game.center)},
+           {"money_set_reward_active", game.money_set_reward_active}};
     return j.dump(2);
 }
 
@@ -143,6 +144,7 @@ SavedGame saved_game_from_json(const std::string& text) {
         game.map_id = j.at("map_id").get<uint32_t>();
         game.day = j.at("day").get<uint16_t>();
         game.code = j.at("code").get<std::string>();
+        game.money_set_reward_active = j.value("money_set_reward_active", false);
         game.center = center_from_json(j.at("center"));
         for (const auto& player: j.at("players")) {
             game.players.push_back(player_from_json(player));

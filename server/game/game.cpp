@@ -51,7 +51,7 @@ Game::Game(const std::string& name, const std::string& creator_name, const GameM
         clock(configuration.game_config.game_speed_seconds * TICKS_PER_SECOND / DAY_LENGTH_MINUTES),
         market(configuration.prices_config, configuration.quality_config),
         world(game_map, std::move(run_map), clock, generator, id_generator,
-              &configuration.enemies_config),
+              &configuration.enemies_config, &configuration.trap_config),
         collision_checker(world),
         game_name(name),
         creator_name(creator_name),
@@ -75,7 +75,7 @@ Inventory Game::make_default_inventory() {
 ZoneLocation Game::default_location() { return ZoneLocation{.zone = ZoneType::FARM, .subzone = 0}; }
 
 Position Game::random_player_spawn_position() {
-    const auto& dimensions = world.get_zone_dimensions(ZoneType::FARM);
+    const auto& dimensions = world.get_zone_dimensions(ZoneType::FARM, 0);
     const auto max_x = static_cast<float>(dimensions.get_width()) - PLAYER_WIDTH;
     const auto max_y = static_cast<float>(dimensions.get_height()) - PLAYER_HEIGHT;
     if (max_x < 0 || max_y < 0) {

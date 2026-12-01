@@ -12,17 +12,22 @@ class LayerError: public std::exception {
 public:
     explicit LayerError(const LayerType layer_type): message("Error en la capa: ") {
         switch (layer_type) {
-            case (LayerType::GROUND): {
-                message += "GROUND";
-            }
-            case (LayerType::OBJECTS): {
-                message += "OBJECTS";
-            }
+            case (LayerType::LAND):
+                message += "LAND";
+                break;
+            case (LayerType::DECORATION_LAND):
+                message += "DECORATION_LAND";
+                break;
             case (LayerType::STRUCTURES): {
                 message += "STRUCTURES";
+                break;
             }
+            case (LayerType::EXTRA):
+                message += "EXTRA";
+                break;
             default: {
                 message += "UNKNOWN";
+                break;
             }
         }
         message += "!";

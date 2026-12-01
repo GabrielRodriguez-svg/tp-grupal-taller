@@ -91,6 +91,23 @@ void Vitals::set_energy(uint16_t value) {
     energy = value;
 }
 
+void Vitals::increase_max_life(uint32_t amount) {
+    const auto increased_max = std::min<uint64_t>(static_cast<uint64_t>(max_life) + amount,
+                                                  std::numeric_limits<uint16_t>::max());
+    const auto added_life = std::min<uint64_t>(static_cast<uint64_t>(life) + amount, increased_max);
+    max_life = static_cast<uint16_t>(increased_max);
+    life = static_cast<uint16_t>(added_life);
+}
+
+void Vitals::increase_max_energy(uint32_t amount) {
+    const auto increased_max = std::min<uint64_t>(static_cast<uint64_t>(max_energy) + amount,
+                                                  std::numeric_limits<uint16_t>::max());
+    const auto added_energy =
+            std::min<uint64_t>(static_cast<uint64_t>(energy) + amount, increased_max);
+    max_energy = static_cast<uint16_t>(increased_max);
+    energy = static_cast<uint16_t>(added_energy);
+}
+
 void Vitals::increase_maxima_by_quarter() {
     const auto increase = [](uint16_t value) {
         const auto increased = (static_cast<uint32_t>(value) * 5U + 3U) / 4U;

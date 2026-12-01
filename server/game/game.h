@@ -167,6 +167,8 @@ private:
     void send_npc_command(const std::string& player_name, const std::string& text,
                           const std::optional<std::string>& merchant_name);
 
+    void send_cheat(const std::string& player_name, const std::string& text);
+
     void answer_gift(const std::string& name, const AnswerGiftDTO& answer);
 
     void day_ok(const std::string& name);

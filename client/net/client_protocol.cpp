@@ -371,7 +371,7 @@ std::vector<LayerInfo> ClientProtocol::recv_layers(size_t tiles_per_layer) {
         LayerInfo layer{static_cast<LayerType>(recv_uint8_t()), {}};
         layer.tiles.reserve(tiles_per_layer);
         for (size_t t = 0; t < tiles_per_layer; ++t) {
-            layer.tiles.push_back(TileMapInfo{static_cast<TileType>(recv_uint8_t())});
+            layer.tiles.push_back(TileMapInfo{recv_uint32_t()});
         }
         layers.push_back(std::move(layer));
     }
@@ -385,17 +385,18 @@ ServerOp::WorldMapDTO ClientProtocol::recv_world_map() {
     zones.reserve(zone_count);
     for (uint8_t i = 0; i < zone_count; ++i) {
         const auto type = static_cast<ZoneType>(recv_uint8_t());
-        const uint16_t width = recv_uint16_t();
-        const uint16_t height = recv_uint16_t();
         const uint8_t subzone_count = recv_uint8_t();
 
         std::vector<ServerOp::SubzoneMap> subzones;
         subzones.reserve(subzone_count);
         for (uint8_t s = 0; s < subzone_count; ++s) {
             const SubzoneID id = recv_uint8_t();
-            subzones.emplace_back(id, recv_layers(static_cast<size_t>(width) * height));
+            const uint16_t width = recv_uint16_t();
+            const uint16_t height = recv_uint16_t();
+            subzones.emplace_back(id, width, height,
+                                  recv_layers(static_cast<size_t>(width) * height));
         }
-        zones.emplace_back(type, width, height, std::move(subzones));
+        zones.emplace_back(type, std::move(subzones));
     }
     return ServerOp::WorldMapDTO(std::move(zones));
 }

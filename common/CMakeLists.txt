@@ -36,8 +36,6 @@ target_sources(taller_common
     socket_closed_error.h
     byte_stream.h
     socket_stream.h
-
-
     )
 
 target_sources(taller_common

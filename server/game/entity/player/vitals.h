@@ -28,6 +28,8 @@ public:
 
     void set_life(uint16_t value);
     void set_energy(uint16_t value);
+    void increase_max_life(uint32_t amount);
+    void increase_max_energy(uint32_t amount);
     void increase_maxima_by_quarter();
 };
 
