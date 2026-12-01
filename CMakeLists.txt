@@ -55,6 +55,7 @@ add_subdirectory(server/)
 # set compiler warnings to the targets
 include(cmake/CompilerWarnings.cmake)
 set_project_warnings(taller_common ${TALLER_MAKE_WARNINGS_AS_ERRORS} FALSE)
+set_project_warnings(taller_server_lib ${TALLER_MAKE_WARNINGS_AS_ERRORS} FALSE)
 
 # Say where the headers will be found required by library target
 # Make this PUBLIC so any dependant linking lib will inherit this
@@ -187,6 +188,8 @@ endif()
 # ---------------
 
 if(TALLER_TESTS)
+    enable_testing()
+
     # Let's use google test
     include(FetchContent)
     FetchContent_Declare(
@@ -234,4 +237,6 @@ if(TALLER_TESTS)
         GTest::gtest_main
         GTest::gmock
     )
+
+    gtest_discover_tests(taller_tests)
 endif()
