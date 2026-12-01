@@ -8,7 +8,7 @@
 #include "catalog/asset_library.h"
 #include "model/sub_zone.h"
 
-// Conversion between a SubZone and its JSON object inside a zone file (v5):
+// Conversion between a SubZone and its JSON object inside a zone file (v6):
 // {subzone, layers[{type, tiles[][]}], prefabPlacements[{tilesetId, prefabId, layer, x, y}],
 // collision[]}
 namespace SubZoneJson {

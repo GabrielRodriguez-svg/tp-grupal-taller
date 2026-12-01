@@ -504,7 +504,7 @@ void MainWindow::selectSubZoneAfterDeletion(int zoneIndex, int deletedSubZoneId)
     // The active one was deleted
     const int subZoneCount = static_cast<int>(documentZone(zoneIndex).subZones().size());
     if (subZoneCount > 0) {
-        selectSubZone(zoneIndex, qMin(deletedSubZoneId, subZoneCount));
+        selectSubZone(zoneIndex, qMin(deletedSubZoneId, subZoneCount - 1));
         return;
     }
 
