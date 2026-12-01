@@ -92,6 +92,19 @@
       "prefabs": []
     },
     {
+      "id": "map_borders",
+      "type": "terrain",
+      "displayName": "Bordes del Mapa",
+      "editorCategory": "Terrain",
+      "editorDisplayRow": 4,
+      "image": "assets/Farm/Environment/MapBorders.png",
+      "tileSize": 16,
+      "columns": 6,
+      "rows": 4,
+      "solid": true,
+      "prefabs": []
+    },
+    {
       "id": "stones",
       "type": "terrain_decoration",
       "displayName": "Stones",
