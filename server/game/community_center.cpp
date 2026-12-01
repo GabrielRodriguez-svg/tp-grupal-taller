@@ -317,3 +317,63 @@ bool CommunityCenter::all_sets_completed() const {
 std::vector<std::pair<SetType, bool>> CommunityCenter::state() const {
     return {completed_sets.begin(), completed_sets.end()};
 }
+
+
+namespace {
+
+// vuelve a poner lo donado de cada tipo
+template <typename Type>
+void restore_donations(const std::vector<SavedDonation>& saved,
+                       std::map<Type, uint16_t>& donations) {
+    for (const SavedDonation& donation: saved) {
+        const auto entry = donations.find(static_cast<Type>(donation.subtype));
+        if (entry != donations.end()) {
+            entry->second = donation.amount;
+        }
+    }
+}
+
+template <typename Type>
+std::vector<SavedDonation> export_donations(const std::map<Type, uint16_t>& donations) {
+    std::vector<SavedDonation> saved;
+    for (const auto& [type, amount]: donations) {
+        saved.push_back(SavedDonation{static_cast<uint8_t>(type), amount});
+    }
+    return saved;
+}
+
+}  // namespace
+
+
+SavedCenter CommunityCenter::export_progress() const {
+    SavedCenter saved;
+    for (const auto& [set, completed]: completed_sets) {
+        if (completed) {
+            saved.completed_sets.push_back(static_cast<uint8_t>(set));
+        }
+    }
+    saved.crops = export_donations(crop_donations);
+    saved.metals = export_donations(metal_donations);
+    saved.animal_products = export_donations(animal_product_donations);
+    for (const SubzoneID room: skeleton_rooms) {
+        saved.skeleton_rooms.push_back(static_cast<uint8_t>(room));
+    }
+    saved.donated_coins = donated_coins;
+    return saved;
+}
+
+void CommunityCenter::restore_progress(const SavedCenter& saved) {
+    for (const uint8_t set: saved.completed_sets) {
+        const auto entry = completed_sets.find(static_cast<SetType>(set));
+        if (entry != completed_sets.end()) {
+            entry->second = true;
+        }
+    }
+    restore_donations(saved.crops, crop_donations);
+    restore_donations(saved.metals, metal_donations);
+    restore_donations(saved.animal_products, animal_product_donations);
+    for (const uint8_t room: saved.skeleton_rooms) {
+        skeleton_rooms.insert(static_cast<SubzoneID>(room));
+    }
+    donated_coins = saved.donated_coins;
+}

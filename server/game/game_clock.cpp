@@ -34,3 +34,10 @@ void GameClock::start_new_day() {
 }
 
 void GameClock::end_day() { day_ended = true; }
+
+void GameClock::restore_day(int day) {
+    current_day = day;
+    minute_of_day = 0;
+    ticks_in_minute = 0;
+    day_ended = false;
+}

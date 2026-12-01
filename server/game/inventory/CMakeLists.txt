@@ -4,6 +4,8 @@ target_sources(taller_server_lib
     inventory.cpp
     chest.cpp
 
+    item/item_factory.cpp
+
     item/seed/seed.cpp
     item/crop/crop.cpp
     item/decoration/decoration.cpp
@@ -23,6 +25,7 @@ target_sources(taller_server_lib
 
     item/item.h
     item/drop.h
+    item/item_factory.h
 
 
     item/seed/seed.h

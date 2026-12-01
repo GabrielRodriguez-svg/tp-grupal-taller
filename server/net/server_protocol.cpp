@@ -8,6 +8,8 @@
 #include <utility>
 #include <vector>
 
+#include <sys/socket.h>
+
 #include "common/constants.h"
 #include "common/entity/entity_kind.h"
 #include "common/map/layer_info.h"
@@ -71,6 +73,8 @@ ServerProtocol::ServerProtocol(Socket&& skt): SVYProtocol(std::move(skt)) {}
 
 ServerProtocol::ServerProtocol(std::unique_ptr<ByteStream> stream):
         SVYProtocol(std::move(stream)) {}
+
+void ServerProtocol::shutdown() { stream->shutdown(SHUT_RDWR); }
 
 uint16_t ServerProtocol::encode_position(float tiles) {
     const float scaled = std::round(tiles * POSITION_SCALE);
@@ -310,7 +314,7 @@ SendChatDTO ServerProtocol::recv_send_chat_request() {
     auto kind = static_cast<KindMessage>(recv_uint8_t());
     std::string text_or_recipient;
     recv_string(text_or_recipient);
-    if (kind == KindMessage::PRIVATE) {
+    if (kind == KindMessage::PRIVATE || kind == KindMessage::NPC_COMMAND) {
         std::string text;
         recv_string(text);
         return SendChatDTO(kind, text_or_recipient, text);

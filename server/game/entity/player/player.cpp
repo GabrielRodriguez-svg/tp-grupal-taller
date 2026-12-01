@@ -97,10 +97,12 @@ void Player::update_movement_state(const CollisionChecker& collision_checker) {
 
     auto speed = BASE_SPEED * vitals.speed_multiplier();
     auto next = movement.calculate_next_position(position, direction, speed * delta_time);
-
-    position = collision_checker.can_move_to(*this, next) ?
-                       next :
-                       collision_checker.get_closest_valid_position(*this, next);
+    if (collision_checker.can_move_to(*this, next, EntityCollisionPolicy::ALL)) {
+        position = next;
+    } else {
+        position = collision_checker.get_closest_valid_position(*this, next,
+                                                                EntityCollisionPolicy::ALL);
+    }
 
     if (state != EntityState::ATTACKING && state != EntityState::HURT &&
         state != EntityState::USING_TOOL) {

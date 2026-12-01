@@ -15,7 +15,6 @@
 
 class Skull: public Enemy {
 private:
-    float speed;
     float flame_speed;
     float distance = 0.0f;
     float dx = 0.0f;

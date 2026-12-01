@@ -30,6 +30,9 @@ public:
     void start_new_day();
 
     void end_day();
+
+    // para retomar una partida guardada
+    void restore_day(int day);
 };
 
 #endif  // __GAME_CLOCK_H__

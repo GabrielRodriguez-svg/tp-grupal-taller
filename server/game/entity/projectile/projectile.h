@@ -18,11 +18,17 @@ public:
                EnemyType type, float speed, uint16_t damage);
 
     void update(const CollisionChecker& checker) override;
+
     EntityKind get_kind() const override;
+
     uint8_t get_subtype() const override;
+
     uint8_t flags() const override;
+
     bool is_obstacle() const override;
+
     Rectangle local_hitbox() const override;
+
     Rectangle hitbox_at(const Position& position) const override;
 
     uint16_t get_damage() const;

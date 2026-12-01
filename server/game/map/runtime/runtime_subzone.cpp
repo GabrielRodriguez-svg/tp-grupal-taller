@@ -100,21 +100,23 @@ void RuntimeSubzone::remove_entity(EntityID id) {
     }
 }
 
-std::vector<Rectangle> RuntimeSubzone::get_obstacle_hitboxes(const Rectangle& rectangle,
-                                                             EntityID ignore_entity) const {
-    std::vector<Rectangle> hitboxes{};
+std::vector<EntityObstacle> RuntimeSubzone::get_obstacle_hitboxes(const Rectangle& rectangle,
+                                                                  EntityID ignore_entity) const {
+    std::vector<EntityObstacle> obstacles{};
 
     for (const auto& [_, entity]: entities) {
         if (entity->get_id() == ignore_entity || !entity->is_obstacle()) {
             continue;
         }
 
-        auto entity_hit = entity->local_hitbox();
-        if (entity_hit.intersects(rectangle)) {
-            hitboxes.push_back(entity_hit);
+        const auto hitbox = entity->local_hitbox();
+
+        if (hitbox.intersects(rectangle)) {
+            obstacles.push_back({.kind = entity->get_kind(), .hitbox = hitbox});
         }
     }
-    return hitboxes;
+
+    return obstacles;
 }
 
 std::vector<TileRuntimeInfo> RuntimeSubzone::get_tiles_info(int now) const {
