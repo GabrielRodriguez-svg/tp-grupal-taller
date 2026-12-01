@@ -10,6 +10,8 @@
 #include <system_error>
 #include <thread>
 #include <utility>
+#include <iostream>
+#include <exception>
 
 #include "common/constants.h"
 #include "common/entity/entity_state.h"
@@ -21,6 +23,8 @@
 #include "common/protocol/game/server_to_client/day_started.h"
 #include "common/protocol/game/server_to_client/entity_added.h"
 #include "common/protocol/game/server_to_client/server_msg.h"
+#include "common/protocol/inventory/item_type.h"
+#include "common/protocol/lobby/color.h"
 #include "entity/player/vitals.h"
 #include "entity/position.h"
 #include "server/game/client_message_handler.h"
@@ -29,6 +33,8 @@
 #include "server/game/entity/player/appearance.h"
 #include "server/game/entity/player/player.h"
 #include "server/game/game_result.h"
+#include "server/game/inventory/item/item_factory.h"
+#include "server/game/map/zone_location.h"
 
 #include "game.h"
 #include "games_monitor.h"
@@ -248,6 +254,8 @@ void Game::start_next_day() {
     broadcast(ServerMessage(ClockDTO(static_cast<uint16_t>(clock.day()),
                                      static_cast<uint16_t>(clock.minutes_of_day()))),
               [](const Player&) { return true; });
+
+    save_progress();
 }
 
 void Game::day_ok(const std::string& name) {
@@ -267,6 +275,119 @@ void Game::day_ok(const std::string& name) {
 
     if (day_cycle.all_ok()) {
         start_next_day();
+    }
+}
+
+void Game::set_save_callback(std::function<void(const SavedGame&)> callback) {
+    save_callback = std::move(callback);
+}
+
+SavedGame Game::make_saved_game() const {
+    SavedGame saved;
+    saved.name = game_name;
+    saved.creator = creator_name;
+    saved.map_id = map_id;
+    saved.day = static_cast<uint16_t>(clock.day());
+    saved.code = code.value_or("");
+    saved.center = community_center.export_progress();
+
+    for (const auto& [player_name, client]: players) {
+        const Player& player = client.second;
+        const auto& appearance = player.get_appearance();
+        const auto& vitals = player.get_vitals();
+        const auto location = player.get_location();
+
+        SavedPlayer saved_player;
+        saved_player.name = player_name;
+        saved_player.accessory = static_cast<uint8_t>(appearance.get_accessory());
+        saved_player.hat = static_cast<uint8_t>(appearance.get_hat());
+        saved_player.hair = static_cast<uint8_t>(appearance.get_hair());
+        saved_player.hair_r = appearance.get_hair_color().red;
+        saved_player.hair_g = appearance.get_hair_color().green;
+        saved_player.hair_b = appearance.get_hair_color().blue;
+        saved_player.shirt = static_cast<uint8_t>(appearance.get_shirt());
+        saved_player.pants = static_cast<uint8_t>(appearance.get_pants());
+        saved_player.pants_r = appearance.get_pants_color().red;
+        saved_player.pants_g = appearance.get_pants_color().green;
+        saved_player.pants_b = appearance.get_pants_color().blue;
+        saved_player.coins = player.get_wallet().get_amount();
+        saved_player.life = vitals.get_life();
+        saved_player.max_life = vitals.get_max_life();
+        saved_player.energy = vitals.get_energy();
+        saved_player.max_energy = vitals.get_max_energy();
+        saved_player.zone = static_cast<uint8_t>(location.zone);
+        saved_player.subzone = static_cast<uint8_t>(location.subzone);
+        saved_player.x = player.get_position().get_x();
+        saved_player.y = player.get_position().get_y();
+
+        const auto slots = player.get_inventory().list_items();
+        for (size_t index = 0; index < slots.size(); ++index) {
+            const auto& slot = slots[index];
+            if (slot.info.item_type == static_cast<uint8_t>(ItemType::NONE)) {
+                continue;
+            }
+            saved_player.slots.push_back(SavedSlot{static_cast<uint8_t>(index),
+                                                   slot.info.item_type, slot.info.subtype,
+                                                   slot.info.quality, slot.amount});
+        }
+        saved.players.push_back(std::move(saved_player));
+    }
+    return saved;
+}
+
+void Game::save_progress() {
+    if (!save_callback) {
+        return;
+    }
+    try {
+        save_callback(make_saved_game());
+    } catch (const std::exception& error) {
+        
+        std::cerr << "no se pudo guardar la partida '" << game_name << "': " << error.what()
+                  << std::endl;
+    }
+}
+
+void Game::restore(const SavedGame& saved) {
+    std::lock_guard<std::mutex> lock(mutex);
+
+    clock.restore_day(saved.day);
+    if (!saved.code.empty()) {
+        code = saved.code;
+    }
+    community_center.restore_progress(saved.center);
+
+    for (const SavedPlayer& data: saved.players) {
+        Inventory inventory;
+        for (const SavedSlot& slot: data.slots) {
+            auto item = make_item(ItemInfo{.item_type = slot.item_type,
+                                           .subtype = slot.subtype,
+                                           .quality = slot.quality});
+            if (item) {
+                inventory.add_item_at_index(std::move(item), slot.index, slot.amount);
+            }
+        }
+
+        // el máximo se fija al construir; después se pone la vida y energía que tenía
+        Vitals vitals(data.max_life, data.max_energy);
+        vitals.set_life(data.life);
+        vitals.set_energy(data.energy);
+
+        Appearance appearance(static_cast<AccessoryID>(data.accessory),
+                              static_cast<HatID>(data.hat), static_cast<HairID>(data.hair),
+                              Color{data.hair_r, data.hair_g, data.hair_b},
+                              static_cast<ShirtID>(data.shirt), static_cast<PantsID>(data.pants),
+                              Color{data.pants_r, data.pants_g, data.pants_b});
+
+        Player player(ZoneLocation{.zone = static_cast<ZoneType>(data.zone),
+                                   .subzone = data.subzone},
+                      id_generator.next(), Position(data.x, data.y), Direction::NONE,
+                      EntityState::IDLE, std::move(appearance), data.name, data.coins,
+                      std::move(inventory), std::move(vitals));
+
+
+        players.emplace(data.name, std::make_pair(std::make_shared<Queue<ServerMessage>>(),
+                                                  std::move(player)));
     }
 }
 
