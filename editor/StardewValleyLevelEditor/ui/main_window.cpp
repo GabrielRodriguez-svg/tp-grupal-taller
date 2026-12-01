@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "core/editor_config.h"
+#include "model/map_validator.h"
 #include "scene/map_scene.h"
 #include "tools/brush_state.h"
 #include "tools/trigger_manager.h"
@@ -263,6 +264,15 @@ void MainWindow::returnToMainMenu() {
 
 void MainWindow::saveMap() {
     if (!ensureTriggerPlacementInactive()) {
+        return;
+    }
+
+    const QStringList problems = MapValidator::validateMap(m_document, m_assets);
+    if (!problems.isEmpty() &&
+        !MessageDialog::confirmWithDetails(this, "Mapa incompleto",
+                                           "Al mapa le falta lo siguiente para poder usarse en el "
+                                           "juego. ¿Guardar de todas formas?",
+                                           problems)) {
         return;
     }
 

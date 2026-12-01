@@ -29,6 +29,7 @@ set(EDITOR_MODEL_SOURCES
     model/sub_zone.h model/sub_zone.cpp
     model/zone.h model/zone.cpp
     model/map_document.h model/map_document.cpp
+    model/map_validator.h model/map_validator.cpp
 )
 
 set(EDITOR_IO_SOURCES
