@@ -25,6 +25,8 @@ public:
     // Image of one tile (cut from its spritesheet the first time it is asked for: cached)
     // Null pixmap if the reference is empty or unknown tileset
     QPixmap tileImage(const TileRef& tile) const;
+    // True if the tile blocks movement. False if the reference is empty or the tileset is unknown
+    bool isSolid(const TileRef& tile) const;
 
 private:
     CategoryMap m_categories;

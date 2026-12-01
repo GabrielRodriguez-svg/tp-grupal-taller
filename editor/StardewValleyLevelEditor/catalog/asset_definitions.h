@@ -5,6 +5,7 @@
 #include <QMap>
 #include <QPixmap>
 #include <QString>
+#include <QVector>
 
 // Struct used for defining prefabs in the asset catalog
 struct PrefabDefinition {
@@ -32,6 +33,8 @@ struct TilesetDefinition {
     int columns = 0;
     int rows = 0;
     QList<PrefabDefinition> prefabs;
+    // Whether each tile of the spritesheet blocks movement, indexed [y][x]
+    QVector<QVector<bool>> solidTiles;
 };
 
 // Tilesets shown together in one row of the asset browser

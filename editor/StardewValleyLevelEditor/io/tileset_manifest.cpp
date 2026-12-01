@@ -10,6 +10,8 @@
 #include <QJsonParseError>
 #include <QPixmap>
 #include <QSet>
+#include <QSize>
+#include <QVector>
 
 #include "core/editor_config.h"
 
@@ -78,6 +80,36 @@ bool readPrefab(const QJsonValue& value, int tilesetColumns, int tilesetRows,
         return false;
     }
 
+    return true;
+}
+
+// Reads the optional "solid" (everything blocks) or "collision" (one string of '0' / '1' per row)
+// of a tileset or a prefab of `size` tiles into `mask`, indexed [y][x]
+bool readCollision(const QJsonObject& object, QSize size, QVector<QVector<bool>>& mask) {
+    const QJsonValue solid = object.value("solid");
+    const QJsonValue collision = object.value("collision");
+    mask = QVector<QVector<bool>>(size.height(), QVector<bool>(size.width(), solid.toBool()));
+    if (collision.isUndefined()) {
+        return solid.isUndefined() || solid.isBool();
+    }
+
+    // A value of the wrong type reads as empty, so the size checks reject it too
+    const QJsonArray rows = collision.toArray();
+    if (!solid.isUndefined() || rows.size() != size.height()) {
+        return false;
+    }
+    for (int y = 0; y < rows.size(); ++y) {
+        const QString row = rows.at(y).toString();
+        if (row.size() != size.width()) {
+            return false;
+        }
+        for (int x = 0; x < row.size(); ++x) {
+            if (row.at(x) != '0' && row.at(x) != '1') {
+                return false;
+            }
+            mask[y][x] = row.at(x) == '1';
+        }
+    }
     return true;
 }
 }  // namespace
@@ -161,6 +193,10 @@ bool TilesetManifest::load(CategoryMap& categories, QString& errorMessage) {
         definition.tileSize = tileSize;
         definition.columns = columns;
         definition.rows = rows;
+        if (!readCollision(object, QSize(columns, rows), definition.solidTiles)) {
+            errorMessage = QString("El tileset \"%1\" tiene una colisión inválida.").arg(id);
+            return false;
+        }
 
         const QJsonArray prefabs = object.value("prefabs").toArray();
         for (const QJsonValue& prefabValue: prefabs) {
@@ -168,6 +204,22 @@ bool TilesetManifest::load(CategoryMap& categories, QString& errorMessage) {
             if (!readPrefab(prefabValue, columns, rows, prefab, errorMessage)) {
                 errorMessage = QString("Tileset \"%1\": %2").arg(id, errorMessage);
                 return false;
+            }
+
+            QVector<QVector<bool>> prefabCollision;
+            if (!readCollision(prefabValue.toObject(), QSize(prefab.widthTiles, prefab.heightTiles),
+                               prefabCollision)) {
+                errorMessage = QString("El prefab \"%1\" de \"%2\" tiene una colisión inválida.")
+                                       .arg(prefab.id, id);
+                return false;
+            }
+            // The cells of a prefab are tiles of the spritesheet, so its collision is marked there
+            for (int y = 0; y < prefab.heightTiles; ++y) {
+                for (int x = 0; x < prefab.widthTiles; ++x) {
+                    if (prefabCollision[y][x]) {
+                        definition.solidTiles[prefab.sourceY + y][prefab.sourceX + x] = true;
+                    }
+                }
             }
             definition.prefabs.append(prefab);
         }

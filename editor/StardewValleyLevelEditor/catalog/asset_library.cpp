@@ -62,3 +62,12 @@ QPixmap AssetLibrary::tileImage(const TileRef& tile) const {
     m_tileImages.insert(key, image);
     return image;
 }
+
+bool AssetLibrary::isSolid(const TileRef& tile) const {
+    const auto tileset = m_tilesets.constFind(tile.tilesetId);
+    if (tile.isEmpty() || tileset == m_tilesets.constEnd() || tile.x < 0 || tile.y < 0 ||
+        tile.x >= tileset->columns || tile.y >= tileset->rows) {
+        return false;
+    }
+    return tileset->solidTiles[tile.y][tile.x];
+}
