@@ -33,7 +33,7 @@ std::vector<TileMapInfo> Layer::get_all_tiles() const {
     all_tiles.reserve(tiles.size());
 
     std::transform(tiles.begin(), tiles.end(), std::back_inserter(all_tiles),
-                   [](const auto& tile) { return TileMapInfo{.type = tile.get_type()}; });
+                   [](const auto& tile) { return TileMapInfo{.id = tile.get_id()}; });
 
     return all_tiles;
 }

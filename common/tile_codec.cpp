@@ -34,12 +34,13 @@ void TileCodec::load_from_json(const std::string& json_path) {
 }
 
 uint32_t TileCodec::encode(std::string_view ref) const {
-    if (ref.empty())
+    if (ref == "EMPTY")
         return 0;
 
-    size_t colon = ref.find(':');
+    const size_t colon = ref.find(':');
     size_t comma = ref.find(',', colon + 1);
-    if (colon == std::string_view::npos || comma == std::string_view::npos) {
+    if (colon == std::string_view::npos || colon == 0 || comma == std::string_view::npos ||
+        comma == colon + 1 || comma + 1 == ref.size()) {
         throw std::invalid_argument("Formato de tile invalido: " + std::string(ref));
     }
 
@@ -49,7 +50,9 @@ uint32_t TileCodec::encode(std::string_view ref) const {
 
     auto res_x = std::from_chars(ref.data() + colon + 1, ref.data() + comma, x);
     auto res_y = std::from_chars(ref.data() + comma + 1, ref.data() + ref.size(), y);
-    if (res_x.ec != std::errc() || res_y.ec != std::errc()) {
+    if (res_x.ec != std::errc() || res_x.ptr != ref.data() + comma || res_y.ec != std::errc() ||
+        res_y.ptr != ref.data() + ref.size() ||
+        ref.find(',', comma + 1) != std::string_view::npos) {
         throw std::invalid_argument("Coordenadas no numericas en: " + std::string(ref));
     }
 

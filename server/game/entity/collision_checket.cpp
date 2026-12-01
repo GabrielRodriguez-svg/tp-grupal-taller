@@ -23,7 +23,7 @@ bool CollisionChecker::can_move_to(const Entity& entity, const Position& positio
         return false;
     }
 
-    const auto& dimensions = world.get_zone_dimensions(location.zone);
+    const auto& dimensions = world.get_zone_dimensions(location.zone, location.subzone);
     if (right > dimensions.get_width() || bottom > dimensions.get_height()) {
         return false;
     }
@@ -96,5 +96,6 @@ Position CollisionChecker::get_closest_valid_position(const Entity& entity,
 
 bool CollisionChecker::is_in_range(const Entity& entity, const Position& position) const {
     auto location = entity.get_location();
-    return world.is_in_range(location.zone, position.get_x_tile(), position.get_y_tile());
+    return world.is_in_range(location.zone, location.subzone, position.get_x_tile(),
+                             position.get_y_tile());
 }

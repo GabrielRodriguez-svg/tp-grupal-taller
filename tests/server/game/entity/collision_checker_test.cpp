@@ -81,10 +81,14 @@ public:
     uint8_t flags() const override { return 0; }
 };
 
-std::map<LayerType, Layer> make_layers(bool add_wall, bool add_bed = false) {
+std::map<LayerType, Layer> make_layers(bool add_wall, bool add_bed = false,
+                                       bool add_farm_land = false) {
     std::vector<Tile> ground(MAP_SIZE * MAP_SIZE, Tile(TileType::FLOOR));
     std::vector<Tile> structures(MAP_SIZE * MAP_SIZE, Tile(TileType::EMPTY));
     std::vector<Tile> objects(MAP_SIZE * MAP_SIZE, Tile(TileType::EMPTY));
+    if (add_farm_land) {
+        ground[0] = Tile(1, true);
+    }
     if (add_wall) {
         structures[3 * MAP_SIZE + 3] = Tile(TileType::WALL);
     }
@@ -93,23 +97,41 @@ std::map<LayerType, Layer> make_layers(bool add_wall, bool add_bed = false) {
     }
 
     std::map<LayerType, Layer> layers;
-    layers.emplace(LayerType::GROUND, Layer(LayerType::GROUND, std::move(ground)));
+    layers.emplace(LayerType::LAND, Layer(LayerType::LAND, std::move(ground)));
     layers.emplace(LayerType::STRUCTURES, Layer(LayerType::STRUCTURES, std::move(structures)));
-    layers.emplace(LayerType::OBJECTS, Layer(LayerType::OBJECTS, std::move(objects)));
+    layers.emplace(LayerType::EXTRA, Layer(LayerType::EXTRA, std::move(objects)));
     return layers;
 }
 
-GameMap make_static_map() {
+GameMap make_static_map(bool add_farm_collision = false, bool omit_house_collision = false) {
     std::map<ZoneType, Zone> zones;
     for (const auto zone_type: {ZoneType::FARM, ZoneType::HOUSE, ZoneType::VILLAGE,
                                 ZoneType::DUNGEON, ZoneType::COMUNITY_CENTER}) {
         std::map<SubzoneID, SubZone> subzones;
         const bool add_wall = zone_type == ZoneType::DUNGEON;
-        subzones.emplace(0, SubZone(0, make_layers(add_wall, zone_type == ZoneType::HOUSE), {}));
-        if (zone_type == ZoneType::DUNGEON) {
-            subzones.emplace(1, SubZone(1, make_layers(true), {}));
+        std::vector<uint8_t> collision;
+        if (!(omit_house_collision && zone_type == ZoneType::HOUSE)) {
+            collision.resize(MAP_SIZE * MAP_SIZE);
         }
-        zones.emplace(zone_type, Zone(zone_type, std::move(subzones), MAP_SIZE, MAP_SIZE));
+        if (zone_type == ZoneType::DUNGEON) {
+            collision[3 * MAP_SIZE + 3] = 1;
+        }
+        if (add_farm_collision && zone_type == ZoneType::FARM) {
+            collision[3 * MAP_SIZE + 3] = 1;
+        }
+        subzones.emplace(0, SubZone(0,
+                                    make_layers(add_wall, zone_type == ZoneType::HOUSE,
+                                                zone_type == ZoneType::FARM),
+                                    {}, MAP_SIZE, MAP_SIZE, std::move(collision)));
+        if (zone_type == ZoneType::DUNGEON) {
+            constexpr uint16_t second_width = 6;
+            constexpr uint16_t second_height = 5;
+            std::vector<uint8_t> second_collision(second_width * second_height);
+            second_collision[4 * second_width + 4] = 1;
+            subzones.emplace(1, SubZone(1, make_layers(true), {}, second_width, second_height,
+                                        std::move(second_collision)));
+        }
+        zones.emplace(zone_type, Zone(zone_type, std::move(subzones)));
     }
     return GameMap(0, "collision-test", std::move(zones));
 }
@@ -194,12 +216,54 @@ TEST_F(CollisionCheckerTest, CanWalkThroughAPlantedTile) {
     EXPECT_TRUE(checker.can_move_to(entity, Position(2.0f, 2.0f), EntityCollisionPolicy::NONE));
 }
 
+TEST_F(CollisionCheckerTest, CultivationRequiresFarmLandOnTheLandLayer) {
+    EXPECT_EQ(world.till(ZoneType::FARM, TilePosition(0, 0)), ActionResultGame::OK);
+    EXPECT_EQ(world.till(ZoneType::FARM, TilePosition(1, 0)), ActionResultGame::INVALID_TARGET);
+}
+
 TEST_F(CollisionCheckerTest, RejectsSolidMapTilesAndDynamicTileContents) {
     CollisionTestEntity entity{ZoneLocation{.zone = ZoneType::DUNGEON, .subzone = 0}, 200,
                                Position(1.0f, 1.0f)};
 
     EXPECT_FALSE(checker.can_move_to(entity, Position(3.0f, 3.0f), EntityCollisionPolicy::ALL));
     EXPECT_FALSE(checker.can_move_to(entity, Position(2.0f, 2.0f), EntityCollisionPolicy::ALL));
+}
+
+TEST_F(CollisionCheckerTest, UsesAnExplicitSubzoneCollisionMatrixForMovement) {
+    auto collision_map = make_static_map(true);
+    auto runtime_map = make_runtime_map(obstacle, enemy_obstacle);
+    GameClock collision_clock{1};
+    RandomGenerator collision_random;
+    EntityIDGenerator collision_ids;
+    World collision_world(collision_map, std::move(runtime_map), collision_clock, collision_random,
+                          collision_ids);
+
+    EXPECT_FALSE(collision_world.is_walkable(ZoneType::FARM, 0, TilePosition(3, 3)));
+    EXPECT_TRUE(collision_world.is_walkable(ZoneType::FARM, 0, TilePosition(3, 2)));
+}
+
+TEST_F(CollisionCheckerTest, UsesTheCollisionMatrixOfTheEntitySubzone) {
+    CollisionTestEntity entity{ZoneLocation{.zone = ZoneType::DUNGEON, .subzone = 1}, 200,
+                               Position(2.0f, 2.0f)};
+
+    EXPECT_EQ(world.get_zone_dimensions(ZoneType::DUNGEON, 1).get_width(), 6u);
+    EXPECT_EQ(world.get_zone_dimensions(ZoneType::DUNGEON, 1).get_height(), 5u);
+    EXPECT_FALSE(world.is_walkable(ZoneType::DUNGEON, 1, TilePosition(4, 4)));
+    EXPECT_TRUE(world.is_walkable(ZoneType::DUNGEON, 1, TilePosition(3, 3)));
+    EXPECT_FALSE(checker.can_move_to(entity, Position(4.0f, 4.0f), EntityCollisionPolicy::NONE));
+    EXPECT_FALSE(checker.can_move_to(entity, Position(5.8f, 1.0f), EntityCollisionPolicy::NONE));
+}
+
+TEST_F(CollisionCheckerTest, DoesNotFallBackToGraphicLayersWhenCollisionIsMissing) {
+    auto collision_map = make_static_map(false, true);
+    auto runtime_map = make_runtime_map(obstacle, enemy_obstacle);
+    GameClock collision_clock{1};
+    RandomGenerator collision_random;
+    EntityIDGenerator collision_ids;
+    World collision_world(collision_map, std::move(runtime_map), collision_clock, collision_random,
+                          collision_ids);
+
+    EXPECT_FALSE(collision_world.is_walkable(ZoneType::HOUSE, 0, TilePosition(2, 2)));
 }
 
 TEST_F(CollisionCheckerTest, RejectsOverlappingEntityHitboxesButIgnoresTheMovingEntity) {

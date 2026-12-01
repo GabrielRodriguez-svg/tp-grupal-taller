@@ -214,7 +214,7 @@ void ServerProtocol::send_layers(const std::vector<LayerInfo>& layers) {
 
         // tiles = width * height
         for (const auto& tile: layer.tiles) {
-            send_uint8_t(static_cast<uint8_t>(tile.type));
+            send_uint32_t(tile.id);
         }
     }
 }
@@ -394,13 +394,13 @@ void ServerProtocol::send_world_map(const ServerOp::WorldMapDTO& world_map) {
     send_uint8_t(world_map.all_zones.size());
     for (const auto& zone: world_map.all_zones) {
         send_uint8_t(static_cast<uint8_t>(zone.type));
-        send_uint16_t(zone.width);
-        send_uint16_t(zone.height);
 
         // per subzone
         send_uint8_t(zone.subzones.size());
         for (const auto& subzone: zone.subzones) {
             send_uint8_t(subzone.id);
+            send_uint16_t(subzone.width);
+            send_uint16_t(subzone.height);
             send_layers(subzone.layers);
         }
     }

@@ -39,7 +39,6 @@ std::vector<ServerOp::ZoneMap> World::get_world_map() const {
 
     std::transform(all_zones.begin(), all_zones.end(), std::back_inserter(zones),
                    [this](const auto* zone) {
-                       const auto& dimensions = zone->get_dimensions();
                        const auto& all_subzones = zone->get_all_subzones();
 
                        std::vector<ServerOp::SubzoneMap> subzones;
@@ -48,14 +47,15 @@ std::vector<ServerOp::ZoneMap> World::get_world_map() const {
                        std::transform(all_subzones.begin(), all_subzones.end(),
                                       std::back_inserter(subzones),
                                       [zone, this](const auto* subzone) {
+                                          const auto& dimensions = subzone->get_dimensions();
                                           return ServerOp::SubzoneMap(
-                                                  subzone->get_id(),
+                                                  subzone->get_id(), dimensions.get_width(),
+                                                  dimensions.get_height(),
                                                   static_map.get_layers_info(zone->get_type(),
                                                                              subzone->get_id()));
                                       });
 
-                       return ServerOp::ZoneMap(zone->get_type(), dimensions.get_width(),
-                                                dimensions.get_height(), std::move(subzones));
+                       return ServerOp::ZoneMap(zone->get_type(), std::move(subzones));
                    });
 
     return zones;
@@ -70,20 +70,25 @@ std::vector<TileRuntimeInfo> World::get_runtime_zone(const ZoneType& zone,
     switch (zone) {
 
         case (ZoneType::FARM): {
-            return dynamic_map.farm().get_tiles_info(clock.minutes_of_day());
+            return dynamic_map.get_zone(zone).get_subzone(subzone).get_tiles_info(
+                    clock.minutes_of_day());
         }
         case (ZoneType::HOUSE): {
-            return dynamic_map.house().get_tiles_info(clock.minutes_of_day());
+            return dynamic_map.get_zone(zone).get_subzone(subzone).get_tiles_info(
+                    clock.minutes_of_day());
         }
         case (ZoneType::COMUNITY_CENTER): {
-            return dynamic_map.community_center().get_tiles_info(clock.minutes_of_day());
+            return dynamic_map.get_zone(zone).get_subzone(subzone).get_tiles_info(
+                    clock.minutes_of_day());
         }
         case (ZoneType::VILLAGE): {
-            return dynamic_map.village().get_tiles_info(clock.minutes_of_day());
+            return dynamic_map.get_zone(zone).get_subzone(subzone).get_tiles_info(
+                    clock.minutes_of_day());
         }
         case (ZoneType::DUNGEON): {
             return (subzone > 0 && subzone <= dungeon_rules.level_count) ?
-                           dynamic_map.dungeon(subzone).get_tiles_info(clock.minutes_of_day()) :
+                           dynamic_map.get_zone(zone).get_subzone(subzone).get_tiles_info(
+                                   clock.minutes_of_day()) :
                            std::vector<TileRuntimeInfo>{};
         }
         default: {
@@ -97,6 +102,10 @@ const Dimension& World::get_zone_dimensions(const ZoneType& zone) const {
     return static_map.get_zone(zone).get_dimensions();
 }
 
+const Dimension& World::get_zone_dimensions(const ZoneType& zone, const SubzoneID& subzone) const {
+    return static_map.get_zone(zone).get_dimensions(subzone);
+}
+
 bool World::is_bed_tile(const ZoneLocation& location, const TilePosition& position) const {
     if (location.zone != ZoneType::HOUSE) {
         return false;
@@ -106,12 +115,13 @@ bool World::is_bed_tile(const ZoneLocation& location, const TilePosition& positi
     const auto house = std::find_if(zones.begin(), zones.end(), [](const Zone* zone) {
         return zone->get_type() == ZoneType::HOUSE;
     });
-    if (house == zones.end() || !(*house)->is_in_range(position.get_x(), position.get_y())) {
+    if (house == zones.end() ||
+        !(*house)->is_in_range(location.subzone, position.get_x(), position.get_y())) {
         return false;
     }
 
     try {
-        return (*house)->get_tile(location.subzone, LayerType::OBJECTS, position.get_x(),
+        return (*house)->get_tile(location.subzone, LayerType::EXTRA, position.get_x(),
                                   position.get_y())
                        .get_type() == TileType::BED;
     } catch (const std::out_of_range&) {
@@ -129,11 +139,11 @@ std::vector<TilePosition> World::get_bed_tiles() const {
         return beds;
     }
 
-    const auto& dimensions = (*house)->get_dimensions();
+    const auto& dimensions = (*house)->get_dimensions(0);
     for (uint16_t y = 0; y < dimensions.get_height(); ++y) {
         for (uint16_t x = 0; x < dimensions.get_width(); ++x) {
             try {
-                if ((*house)->get_tile(0, LayerType::OBJECTS, x, y).get_type() == TileType::BED) {
+                if ((*house)->get_tile(0, LayerType::EXTRA, x, y).get_type() == TileType::BED) {
                     beds.emplace_back(x, y);
                 }
             } catch (const std::out_of_range&) {
@@ -157,25 +167,12 @@ bool World::is_walkable(const ZoneType& zone, const SubzoneID& subzone,
         return false;
     }
     auto& static_zone = static_map.get_zone(zone);
-    if (!static_zone.is_in_range(position.get_x(), position.get_y())) {
+    if (!static_zone.is_in_range(subzone, position.get_x(), position.get_y())) {
         return false;
     }
-    auto& tile_gr =
-            static_zone.get_tile(subzone, LayerType::GROUND, position.get_x(), position.get_y());
-    auto& tile_str = static_zone.get_tile(subzone, LayerType::STRUCTURES, position.get_x(),
-                                          position.get_y());
-    auto& tile_obj =
-            static_zone.get_tile(subzone, LayerType::OBJECTS, position.get_x(), position.get_y());
-
-    const auto& prop_gr = properties.get_tile_property(tile_gr.get_type());
-    const auto& prop_str = properties.get_tile_property(tile_str.get_type());
-    const auto& prop_obj = properties.get_tile_property(tile_obj.get_type());
-
-    if (tile_gr.get_type() == TileType::WATER && tile_str.get_type() == TileType::BRIDGE) {
-        return true;
-    }
-
-    if (prop_gr.is_solid || prop_str.is_solid || prop_obj.is_solid) {
+    const auto& static_subzone = static_zone.get_subzone(subzone);
+    if (!static_subzone.has_collision_matrix() ||
+        static_subzone.is_collision_blocked(position.get_x(), position.get_y())) {
         return false;
     }
 
@@ -190,7 +187,12 @@ bool World::is_walkable(const ZoneType& zone, const SubzoneID& subzone,
 
 bool World::is_in_range(const ZoneType& zone, const uint16_t x_tile_pos,
                         const uint16_t y_tile_pos) const {
-    return static_map.get_zone(zone).is_in_range(x_tile_pos, y_tile_pos);
+    return static_map.get_zone(zone).is_in_range(0, x_tile_pos, y_tile_pos);
+}
+
+bool World::is_in_range(const ZoneType& zone, const SubzoneID& subzone, const uint16_t x_tile_pos,
+                        const uint16_t y_tile_pos) const {
+    return static_map.get_zone(zone).is_in_range(subzone, x_tile_pos, y_tile_pos);
 }
 
 
@@ -212,7 +214,7 @@ std::vector<EntityObstacle> World::get_obstacle_hitboxes(const ZoneType& zone,
 
 bool World::has_trigger(const ZoneType& zone, const SubzoneID& subzone, const uint16_t x_tile_pos,
                         const uint16_t y_tile_pos) const {
-    return static_map.get_zone(zone).is_in_range(x_tile_pos, y_tile_pos) &&
+    return static_map.get_zone(zone).is_in_range(subzone, x_tile_pos, y_tile_pos) &&
            static_map.has_trigger(zone, subzone, TilePosition(x_tile_pos, y_tile_pos));
 }
 

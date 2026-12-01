@@ -188,7 +188,7 @@ void World::initialize_dungeon_traps(SubzoneID room) {
             std::tuple{-1, 0, Direction::LEFT}, std::tuple{1, 0, Direction::RIGHT}};
 
     const auto& dungeon_map = static_map.get_zone(ZoneType::DUNGEON);
-    const auto& dimensions = dungeon_map.get_dimensions();
+    const auto& dimensions = dungeon_map.get_dimensions(room);
     std::optional<std::pair<uint16_t, uint16_t>> placed_spike;
     const auto valid_floor = [this, room, &dimensions, &placed_spike](int x, int y) {
         if (x < 0 || y < 0 || x >= dimensions.get_width() || y >= dimensions.get_height()) {
@@ -242,7 +242,7 @@ void World::initialize_dungeon_traps(SubzoneID room) {
     for (uint16_t y = 0; y < dimensions.get_height(); ++y) {
         for (uint16_t x = 0; x < dimensions.get_width(); ++x) {
             const auto wall = dungeon_map.get_tile(room, LayerType::STRUCTURES, x, y).get_type();
-            if (wall != TileType::WALL && wall != TileType::INDOOR_WALL) {
+            if (!wall || (*wall != TileType::WALL && *wall != TileType::INDOOR_WALL)) {
                 continue;
             }
 
@@ -371,7 +371,7 @@ void World::place_ore_drop(const ZoneLocation& location, OreType type) {
 std::optional<OreType> World::type_of_ore_at(const ZoneType& zone, const SubzoneID& subzone,
                                              const TilePosition& position) const {
     if (zone != ZoneType::DUNGEON || !is_valid_dungeon_room(subzone) ||
-        !is_in_range(zone, position.get_x(), position.get_y())) {
+        !is_in_range(zone, subzone, position.get_x(), position.get_y())) {
         return std::nullopt;
     }
 
@@ -390,7 +390,7 @@ Chest* World::get_chest(const ZoneLocation& location, const TilePosition& positi
     const bool is_dungeon = location.zone == ZoneType::DUNGEON;
     if ((!is_dungeon && location.zone != ZoneType::FARM) || !dynamic_map.has_zone(location.zone) ||
         (is_dungeon && !is_valid_dungeon_room(location.subzone)) ||
-        !is_in_range(location.zone, position.get_x(), position.get_y())) {
+        !is_in_range(location.zone, location.subzone, position.get_x(), position.get_y())) {
         return nullptr;
     }
     auto& subzone = is_dungeon ? dynamic_map.dungeon(location.subzone) : dynamic_map.farm();

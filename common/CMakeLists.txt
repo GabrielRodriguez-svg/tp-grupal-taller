@@ -8,6 +8,7 @@ target_sources(taller_common
     resolver.cpp
     socket.cpp
     protocol.cpp
+    tile_codec.cpp
 
 
     PUBLIC
@@ -23,6 +24,7 @@ target_sources(taller_common
     queue.h
     protocol.h
     socket_closed_error.h
+    tile_codec.h
 
 
     )

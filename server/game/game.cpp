@@ -75,7 +75,7 @@ Inventory Game::make_default_inventory() {
 ZoneLocation Game::default_location() { return ZoneLocation{.zone = ZoneType::FARM, .subzone = 0}; }
 
 Position Game::random_player_spawn_position() {
-    const auto& dimensions = world.get_zone_dimensions(ZoneType::FARM);
+    const auto& dimensions = world.get_zone_dimensions(ZoneType::FARM, 0);
     const auto max_x = static_cast<float>(dimensions.get_width()) - PLAYER_WIDTH;
     const auto max_y = static_cast<float>(dimensions.get_height()) - PLAYER_HEIGHT;
     if (max_x < 0 || max_y < 0) {

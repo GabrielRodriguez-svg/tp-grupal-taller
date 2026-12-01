@@ -3,8 +3,10 @@
 #include <cstdint>
 #include <exception>
 #include <filesystem>
+#include <limits>
 #include <map>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <utility>
 
@@ -16,26 +18,62 @@
 
 #include "loader_constants.h"
 
-MapLoader::MapLoader(JsonManager& manager, Printer& printer):
-        manager(manager), zone_loader(manager, printer), printer(printer) {}
+MapLoader::MapLoader(JsonManager& manager, Printer& printer, const TileCodec& tile_codec):
+        manager(manager), zone_loader(manager, printer, tile_codec), printer(printer) {}
 
 std::optional<GameMap> MapLoader::load_map(const filesystem::path& map_path) {
     try {
         const auto json_map = manager.load_json_from_path(map_path);
+        if (!json_map.is_object()) {
+            throw std::runtime_error("el JSON del mapa debe ser un objeto");
+        }
+        if (!json_map.contains(id_json_key) || !json_map.at(id_json_key).is_number_integer()) {
+            throw std::runtime_error("el mapa debe tener un id entero");
+        }
+        const auto& id_json = json_map.at(id_json_key);
+        uint64_t id_value = 0;
+        if (id_json.is_number_unsigned()) {
+            id_value = id_json.get<uint64_t>();
+        } else {
+            const auto signed_id = id_json.get<int64_t>();
+            if (signed_id < 0) {
+                throw std::runtime_error("id de mapa fuera del rango permitido");
+            }
+            id_value = static_cast<uint64_t>(signed_id);
+        }
+        if (id_value > std::numeric_limits<MapID>::max()) {
+            throw std::runtime_error("id de mapa fuera del rango permitido");
+        }
+        if (!json_map.contains(name_json_key) || !json_map.at(name_json_key).is_string()) {
+            throw std::runtime_error("el mapa debe tener un name string");
+        }
+        if (!json_map.contains(zones_json_key) || !json_map.at(zones_json_key).is_array() ||
+            json_map.at(zones_json_key).empty()) {
+            throw std::runtime_error("el mapa debe tener un array zones no vacio");
+        }
 
-        uint16_t id = static_cast<uint16_t>(json_map.at(id_json_key));
-        std::string name = static_cast<std::string>(json_map.at(name_json_key));
+        const auto id = static_cast<MapID>(id_value);
+        std::string name = json_map.at(name_json_key).get<std::string>();
         std::map<ZoneType, Zone> map_zones{};
 
-        for (const auto& zone_json: json_map.at(zones_json_key)) {
-            const auto& zone_path = static_cast<std::string>(zone_json.at(file_json_key));
-            const auto zone_path_cast = static_cast<std::string>(zone_path);
+        for (size_t index = 0; index < json_map.at(zones_json_key).size(); ++index) {
+            const auto& zone_json = json_map.at(zones_json_key).at(index);
+            if (!zone_json.is_object() || !zone_json.contains(file_json_key) ||
+                !zone_json.at(file_json_key).is_string()) {
+                throw std::runtime_error("entrada zones[" + std::to_string(index) +
+                                         "] debe contener file como string");
+            }
+            const auto zone_path_cast = zone_json.at(file_json_key).get<std::string>();
+            if (zone_path_cast.empty()) {
+                throw std::runtime_error("entrada zones[" + std::to_string(index) +
+                                         "] tiene file vacio");
+            }
             filesystem::path path_to_actual_zone = map_path.parent_path() / zone_path_cast;
 
             if (!filesystem::exists(path_to_actual_zone) ||
                 !filesystem::is_regular_file(path_to_actual_zone)) {
-                printer.stderr("Path: " + path_to_actual_zone.string() +
-                               "does not exist or is an invalid file");
+                printer.stderr("Mapa " + map_path.string() + ", zona " + zone_path_cast +
+                               ": ruta inexistente o no es un archivo");
                 return std::nullopt;
             }
 
@@ -50,17 +88,17 @@ std::optional<GameMap> MapLoader::load_map(const filesystem::path& map_path) {
                 }
             } else {
                 printer.stderr("Failed to load zone with path: " + zone_path_cast +
-                               "at map: " + map_path.string());
+                               " at map: " + map_path.string());
                 return std::nullopt;
             }
         }
         return GameMap(id, name, std::move(map_zones));
 
     } catch (const std::exception& e) {  // includes FileError & JsonError
-        printer.stderr(e.what());
+        printer.stderr("Error al cargar mapa " + map_path.string() + ": " + e.what());
         return std::nullopt;
     } catch (...) {
-        printer.stderr("an unknown error has occurred!");
+        printer.stderr("Error desconocido al cargar mapa " + map_path.string());
         return std::nullopt;
     }
 }
