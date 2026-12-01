@@ -312,6 +312,91 @@ TEST_F(CollisionCheckerTest, NpcPausesNearAConnectedPlayerAndResumesWhenTheyLeav
                 npc->get_position().get_y() != initial_position.get_y());
 }
 
+TEST_F(CollisionCheckerTest, PlayerCannotMoveWhileHurtAndResumesAfterHurtDuration) {
+    Inventory inventory;
+    Player player{ZoneLocation{.zone = ZoneType::DUNGEON, .subzone = 1},
+                  300,
+                  Position(1.0f, 1.0f),
+                  Direction::RIGHT,
+                  EntityState::IDLE,
+                  Appearance(AccessoryID::None, HatID::None, HairID::None, Color{0, 0, 0},
+                             ShirtID::None, PantsID::None, Color{0, 0, 0}),
+                  "player-hurt-test",
+                  0,
+                  std::move(inventory),
+                  Vitals(100, 100)};
+    player.take_damage(1);
+    ASSERT_EQ(player.get_state(), EntityState::HURT);
+
+    const auto initial_position = player.get_position();
+    for (uint32_t tick = 0; tick < PLAYER_HURT_DURATION; ++tick) {
+        player.update(checker);
+    }
+
+    EXPECT_EQ(player.get_state(), EntityState::IDLE);
+    EXPECT_FLOAT_EQ(player.get_position().get_x(), initial_position.get_x());
+    EXPECT_FLOAT_EQ(player.get_position().get_y(), initial_position.get_y());
+
+    player.update(checker);
+    EXPECT_GT(player.get_position().get_x(), initial_position.get_x());
+}
+
+TEST_F(CollisionCheckerTest, PlayerCannotMoveWhileAttacking) {
+    Inventory inventory;
+    Player player{ZoneLocation{.zone = ZoneType::DUNGEON, .subzone = 1},
+                  300,
+                  Position(1.0f, 1.0f),
+                  Direction::RIGHT,
+                  EntityState::IDLE,
+                  Appearance(AccessoryID::None, HatID::None, HairID::None, Color{0, 0, 0},
+                             ShirtID::None, PantsID::None, Color{0, 0, 0}),
+                  "player-attack-test",
+                  0,
+                  std::move(inventory),
+                  Vitals(100, 100)};
+    player.start_attack();
+
+    const auto initial_position = player.get_position();
+    for (uint32_t tick = 0; tick < PLAYER_ATTACK_DURATION; ++tick) {
+        player.update(checker);
+    }
+
+    EXPECT_EQ(player.get_state(), EntityState::IDLE);
+    EXPECT_FLOAT_EQ(player.get_position().get_x(), initial_position.get_x());
+    EXPECT_FLOAT_EQ(player.get_position().get_y(), initial_position.get_y());
+
+    player.update(checker);
+    EXPECT_GT(player.get_position().get_x(), initial_position.get_x());
+}
+
+TEST_F(CollisionCheckerTest, PlayerCannotMoveWhileUsingTool) {
+    Inventory inventory;
+    Player player{ZoneLocation{.zone = ZoneType::DUNGEON, .subzone = 1},
+                  300,
+                  Position(1.0f, 1.0f),
+                  Direction::RIGHT,
+                  EntityState::IDLE,
+                  Appearance(AccessoryID::None, HatID::None, HairID::None, Color{0, 0, 0},
+                             ShirtID::None, PantsID::None, Color{0, 0, 0}),
+                  "player-tool-test",
+                  0,
+                  std::move(inventory),
+                  Vitals(100, 100)};
+    player.start_using_tool();
+
+    const auto initial_position = player.get_position();
+    for (uint32_t tick = 0; tick < PLAYER_USING_TOOL_DURATION; ++tick) {
+        player.update(checker);
+    }
+
+    EXPECT_EQ(player.get_state(), EntityState::IDLE);
+    EXPECT_FLOAT_EQ(player.get_position().get_x(), initial_position.get_x());
+    EXPECT_FLOAT_EQ(player.get_position().get_y(), initial_position.get_y());
+
+    player.update(checker);
+    EXPECT_GT(player.get_position().get_x(), initial_position.get_x());
+}
+
 TEST_F(CollisionCheckerTest, SpawnsOneEnemySetPerDungeonRoom) {
     world.spawn_dungeon_enemies(1);
 

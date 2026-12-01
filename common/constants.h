@@ -183,20 +183,11 @@ constexpr float GROUND_ENEMY_OFFSET_Y = 0.5f;
 
 /* PLAYER */
 
-constexpr uint32_t PLAYER_ATTACK_WINDUP = TICKS_PER_SECOND * 15 / 100;
-constexpr uint32_t PLAYER_ATTACK_ACTIVE = TICKS_PER_SECOND * 10 / 100;
-constexpr uint32_t PLAYER_ATTACK_RECOVERY = TICKS_PER_SECOND * 25 / 100;
-
-constexpr uint32_t PLAYER_ATTACK_DURATION =
-        PLAYER_ATTACK_WINDUP + PLAYER_ATTACK_ACTIVE + PLAYER_ATTACK_RECOVERY;
-
+constexpr uint32_t PLAYER_ATTACK_DURATION = ticks_from_seconds(0.5);
 constexpr uint32_t PLAYER_ATTACK_COOLDOWN = ticks_from_seconds(0.5);
-
-constexpr uint32_t PLAYER_HURT_DURATION = TICKS_PER_SECOND * 30 / 100;
-
-constexpr uint32_t PLAYER_USING_TOOL_DURATION = TICKS_PER_SECOND * 10 / 100;
-
-constexpr uint32_t PLAYER_DEAD_DURATION = TICKS_PER_SECOND;  // 1 segundo
+constexpr uint32_t PLAYER_HURT_DURATION = ticks_from_seconds(0.4);
+constexpr uint32_t PLAYER_USING_TOOL_DURATION = ticks_from_seconds(0.5);
+constexpr uint32_t PLAYER_DEAD_DURATION = ticks_from_seconds(1.0);  // 1 segundo
 
 
 /* ENEMIES */
