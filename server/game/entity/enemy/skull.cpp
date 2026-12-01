@@ -137,11 +137,15 @@ void Skull::update(const CollisionChecker& checker) {
     const Position next(position.get_x() + dx / distance * static_cast<float>(step),
                         position.get_y() + dy / distance * static_cast<float>(step));
 
-    const bool moved = checker.is_in_range(*this, next) &&
-                       (next.get_x() != position.get_x() || next.get_y() != position.get_y());
+    const auto valid_position =
+            checker.can_move_to(*this, next, EntityCollisionPolicy::NONE) ?
+                    next :
+                    checker.get_closest_valid_position(*this, next, EntityCollisionPolicy::NONE);
+    const bool moved = valid_position.get_x() != position.get_x() ||
+                       valid_position.get_y() != position.get_y();
 
     if (moved) {
-        position = next;
+        position = valid_position;
     }
 
     set_new_state(moved ? EntityState::WALKING : EntityState::IDLE);

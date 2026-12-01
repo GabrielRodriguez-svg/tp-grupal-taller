@@ -37,6 +37,8 @@ public:
 
     Rectangle hitbox_at(const Position& position) const override;
 
+    EntityCollisionPolicy collision_policy() const override;
+
     // vacío, no hace nada. Si update se necesita, entonces se reescribe en la clase heredada
     void update(const CollisionChecker& _) override;
 

@@ -288,9 +288,9 @@ TEST_F(CollisionCheckerTest, SpawnsOneEnemySetPerDungeonRoom) {
     EXPECT_EQ(skeletons, 1);
     EXPECT_GE(orcs, ORC_GROUP_MIN);
     EXPECT_LE(orcs, ORC_GROUP_MAX);
-    EXPECT_EQ(female_vampires, 1);
-    EXPECT_EQ(male_vampires, 1);
+    EXPECT_EQ(female_vampires + male_vampires, 1);
     EXPECT_EQ(skulls, 1);
+    EXPECT_LE(skeletons + orcs + female_vampires + male_vampires + skulls, 5);
 
     const auto entity_count = world.get_entities().size();
     world.spawn_dungeon_enemies(1);
@@ -302,6 +302,7 @@ TEST_F(CollisionCheckerTest, EnemyMovementStopsAtSolidTiles) {
             ZoneLocation{.zone = ZoneType::DUNGEON, .subzone = 0}, 200, Position(1.0f, 3.0f),
             Direction::NONE, EntityState::IDLE,
             EnemyConfig{.health = DEFAULT_SKELETON_HEALTH, .damage = DEFAULT_SKELETON_DAMAGE});
+    EXPECT_EQ(enemy.collision_policy(), EntityCollisionPolicy::NONE);
     enemy.decide({TargetView{.entity = 201, .position = Position(5.0f, 3.0f)}});
 
     for (int tick = 0; tick < 100; ++tick) {
