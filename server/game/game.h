@@ -39,8 +39,8 @@
 #include "server/game/community_center.h"
 #include "server/game/entity/collision_checker.h"
 #include "server/game/game_clock.h"
-#include "server/game/random_generator.h"
 #include "server/game/persistence/saved_game.h"
+#include "server/game/random_generator.h"
 
 #include "code_generator.h"
 #include "configuration.h"
@@ -232,7 +232,7 @@ public:
 
     void set_save_callback(std::function<void(const SavedGame&)> callback);
 
-    // deja la partida como estaba cuando se guardo 
+    // deja la partida como estaba cuando se guardo
     // se llama una sola vez antes de arrancar el hilo del juego
     void restore(const SavedGame& saved);
 

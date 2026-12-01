@@ -7,6 +7,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <system_error>
 #include <utility>
 
@@ -14,32 +15,33 @@ namespace fs = std::filesystem;
 
 namespace {
 
-const std::string PREFIX = "partida_";
-const std::string EXTENSION = ".json";
+constexpr std::string_view PREFIX = "partida_";
+constexpr std::string_view EXTENSION = ".json";
 
-std::string file_name(uint32_t game_id) { return PREFIX + std::to_string(game_id) + EXTENSION; }
+std::string file_name(uint32_t game_id) {
+    return std::string(PREFIX) + std::to_string(game_id) + std::string(EXTENSION);
+}
 
 // "partida_12.json" -> 12. Si el nombre no tiene esa forma, no es una partida nuestra
 std::optional<uint32_t> id_from_file_name(const std::string& name) {
-    const bool has_shape = name.size() > PREFIX.size() + EXTENSION.size() &&
-                           name.compare(0, PREFIX.size(), PREFIX) == 0 &&
-                           name.compare(name.size() - EXTENSION.size(), EXTENSION.size(),
-                                        EXTENSION) == 0;
+    const bool has_shape =
+            name.size() > PREFIX.size() + EXTENSION.size() &&
+            name.compare(0, PREFIX.size(), PREFIX) == 0 &&
+            name.compare(name.size() - EXTENSION.size(), EXTENSION.size(), EXTENSION) == 0;
     if (!has_shape) {
         return std::nullopt;
     }
     const std::string digits =
             name.substr(PREFIX.size(), name.size() - PREFIX.size() - EXTENSION.size());
-    const bool only_digits = std::all_of(digits.begin(), digits.end(), [](unsigned char c) {
-        return std::isdigit(c);
-    });
+    const bool only_digits = std::all_of(digits.begin(), digits.end(),
+                                         [](unsigned char c) { return std::isdigit(c); });
     if (!only_digits || digits.size() > 9) {
         return std::nullopt;
     }
     return static_cast<uint32_t>(std::stoul(digits));
 }
 
-}
+}  // namespace
 
 
 SaveStore::SaveStore(fs::path directory): directory(std::move(directory)) {}

@@ -1,11 +1,11 @@
-#include <gtest/gtest.h>
+#include "server/game/persistence/save_store.h"
 
 #include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <string>
 
-#include "server/game/persistence/save_store.h"
+#include <gtest/gtest.h>
 
 namespace fs = std::filesystem;
 
@@ -21,7 +21,7 @@ SavedGame small_game(const std::string& name, uint16_t day) {
     return game;
 }
 
-}
+}  // namespace
 
 
 class SaveStoreTest: public ::testing::Test {

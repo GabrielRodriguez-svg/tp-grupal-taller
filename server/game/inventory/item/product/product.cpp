@@ -21,7 +21,7 @@ ItemInfo Product::get_info() const {
 
 Quality Product::get_quality() const { return Quality::Base; }
 
-ActionResultGame Product::use(Context& context) {
+ActionResultGame Product::use(Context&) {
     // no se puede usar los productos
     // solo se venden!
     return ActionResultGame::NOT_ALLOWED_HERE;

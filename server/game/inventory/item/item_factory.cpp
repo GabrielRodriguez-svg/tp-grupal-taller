@@ -28,7 +28,7 @@ std::unique_ptr<Item> make_tool(uint8_t subtype) {
     return nullptr;
 }
 
-}
+}  // namespace
 
 
 std::unique_ptr<Item> make_item(const ItemInfo& info) {

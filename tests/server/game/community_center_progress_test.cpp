@@ -19,7 +19,7 @@ CommunityCenter restored_from(const CommunityCenter& center) {
     return restored;
 }
 
-}
+}  // namespace
 
 
 TEST(CommunityCenterProgress, DonatedItemsAreRemembered) {

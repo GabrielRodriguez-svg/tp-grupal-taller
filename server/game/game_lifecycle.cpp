@@ -1,7 +1,9 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdint>
+#include <exception>
 #include <functional>
+#include <iostream>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -10,8 +12,6 @@
 #include <system_error>
 #include <thread>
 #include <utility>
-#include <iostream>
-#include <exception>
 
 #include "common/constants.h"
 #include "common/entity/entity_state.h"
@@ -326,9 +326,9 @@ SavedGame Game::make_saved_game() const {
             if (slot.info.item_type == static_cast<uint8_t>(ItemType::NONE)) {
                 continue;
             }
-            saved_player.slots.push_back(SavedSlot{static_cast<uint8_t>(index),
-                                                   slot.info.item_type, slot.info.subtype,
-                                                   slot.info.quality, slot.amount});
+            saved_player.slots.push_back(SavedSlot{static_cast<uint8_t>(index), slot.info.item_type,
+                                                   slot.info.subtype, slot.info.quality,
+                                                   slot.amount});
         }
         saved.players.push_back(std::move(saved_player));
     }
@@ -342,7 +342,7 @@ void Game::save_progress() {
     try {
         save_callback(make_saved_game());
     } catch (const std::exception& error) {
-        
+
         std::cerr << "no se pudo guardar la partida '" << game_name << "': " << error.what()
                   << std::endl;
     }
@@ -360,9 +360,8 @@ void Game::restore(const SavedGame& saved) {
     for (const SavedPlayer& data: saved.players) {
         Inventory inventory;
         for (const SavedSlot& slot: data.slots) {
-            auto item = make_item(ItemInfo{.item_type = slot.item_type,
-                                           .subtype = slot.subtype,
-                                           .quality = slot.quality});
+            auto item = make_item(ItemInfo{
+                    .item_type = slot.item_type, .subtype = slot.subtype, .quality = slot.quality});
             if (item) {
                 inventory.add_item_at_index(std::move(item), slot.index, slot.amount);
             }
@@ -379,11 +378,11 @@ void Game::restore(const SavedGame& saved) {
                               static_cast<ShirtID>(data.shirt), static_cast<PantsID>(data.pants),
                               Color{data.pants_r, data.pants_g, data.pants_b});
 
-        Player player(ZoneLocation{.zone = static_cast<ZoneType>(data.zone),
-                                   .subzone = data.subzone},
-                      id_generator.next(), Position(data.x, data.y), Direction::NONE,
-                      EntityState::IDLE, std::move(appearance), data.name, data.coins,
-                      std::move(inventory), std::move(vitals));
+        Player player(
+                ZoneLocation{.zone = static_cast<ZoneType>(data.zone), .subzone = data.subzone},
+                id_generator.next(), Position(data.x, data.y), Direction::NONE, EntityState::IDLE,
+                std::move(appearance), data.name, data.coins, std::move(inventory),
+                std::move(vitals));
 
 
         players.emplace(data.name, std::make_pair(std::make_shared<Queue<ServerMessage>>(),

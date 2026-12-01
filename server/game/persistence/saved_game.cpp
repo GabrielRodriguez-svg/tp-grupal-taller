@@ -1,5 +1,6 @@
 #include "saved_game.h"
 
+#include <algorithm>
 #include <stdexcept>
 
 #include <nlohmann/json.hpp>
@@ -24,9 +25,8 @@ SavedSlot slot_from_json(const json& j) {
 
 json player_to_json(const SavedPlayer& p) {
     json slots = json::array();
-    for (const auto& slot: p.slots) {
-        slots.push_back(slot_to_json(slot));
-    }
+    std::transform(p.slots.begin(), p.slots.end(), std::back_inserter(slots),
+                   [](const auto& slot) { return slot_to_json(slot); });
     return json{{"name", p.name},
                 {"accessory", p.accessory},
                 {"hat", p.hat},
@@ -74,26 +74,26 @@ SavedPlayer player_from_json(const json& j) {
     p.subzone = j.at("subzone").get<uint8_t>();
     p.x = j.at("x").get<float>();
     p.y = j.at("y").get<float>();
-    for (const auto& slot: j.at("slots")) {
-        p.slots.push_back(slot_from_json(slot));
-    }
+    std::transform(j.at("slots").begin(), j.at("slots").end(), std::back_inserter(p.slots),
+                   [](const auto& slot) { return slot_from_json(slot); });
     return p;
 }
 
 json donations_to_json(const std::vector<SavedDonation>& donations) {
     json list = json::array();
-    for (const SavedDonation& donation: donations) {
-        list.push_back({{"subtype", donation.subtype}, {"amount", donation.amount}});
-    }
+    std::transform(donations.begin(), donations.end(), std::back_inserter(list),
+                   [](const SavedDonation& donation) {
+                       return json{{"subtype", donation.subtype}, {"amount", donation.amount}};
+                   });
     return list;
 }
 
 std::vector<SavedDonation> donations_from_json(const json& list) {
     std::vector<SavedDonation> donations;
-    for (const json& entry: list) {
-        donations.push_back(SavedDonation{entry.at("subtype").get<uint8_t>(),
-                                          entry.at("amount").get<uint16_t>()});
-    }
+    std::transform(list.begin(), list.end(), std::back_inserter(donations), [](const json& entry) {
+        return SavedDonation{entry.at("subtype").get<uint8_t>(),
+                             entry.at("amount").get<uint16_t>()};
+    });
     return donations;
 }
 
@@ -117,16 +117,19 @@ SavedCenter center_from_json(const json& j) {
     return center;
 }
 
-}
+}  // namespace
 
 
 std::string saved_game_to_json(const SavedGame& game) {
     json players = json::array();
-    for (const auto& player: game.players) {
-        players.push_back(player_to_json(player));
-    }
-    json j{{"name", game.name}, {"creator", game.creator}, {"map_id", game.map_id},
-           {"day", game.day}, {"code", game.code}, {"players", players},
+    std::transform(game.players.begin(), game.players.end(), std::back_inserter(players),
+                   [](const auto& player) { return player_to_json(player); });
+    json j{{"name", game.name},
+           {"creator", game.creator},
+           {"map_id", game.map_id},
+           {"day", game.day},
+           {"code", game.code},
+           {"players", players},
            {"center", center_to_json(game.center)}};
     return j.dump(2);
 }

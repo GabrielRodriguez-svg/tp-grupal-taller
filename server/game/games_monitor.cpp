@@ -1,12 +1,12 @@
 #include "games_monitor.h"
 
+#include <algorithm>
+#include <exception>
+#include <iostream>
 #include <memory>
 #include <mutex>
 #include <string>
 #include <utility>
-#include <iostream>
-#include <algorithm>
-#include <exception>
 
 #include "common/loader/toml_loader.h"
 #include "common/protocol/lobby/appearance_ids.h"
@@ -48,26 +48,6 @@ void GamesMonitor::reap_failed_games() const {
     }
 }
 
-
-// GamesMonitor::GamesMonitor(
-//     const MapCatalog& catalog,
-//     Games&& games_,
-//     CodeGenerator&& code_generator
-// ):  code_generator(std::move(code_generator)), catalog(catalog), games(std::move(games_)) {
-
-//     result_add_player_translation[AddPlayerResult::OK] = LobbyStatus::SUCCESS;
-//     result_add_player_translation[AddPlayerResult::NAME_TAKEN] = LobbyStatus::NAME_TAKEN;
-//     result_add_player_translation[AddPlayerResult::GAME_FULL] = LobbyStatus::GAME_FULL;
-
-//     result_reconnect_player_translation[ReconnectPlayerResult::OK] = LobbyStatus::SUCCESS;
-//     result_reconnect_player_translation[ReconnectPlayerResult::PLAYER_NOT_FOUND] =
-//             LobbyStatus::PLAYER_NOT_FOUND;
-//     result_reconnect_player_translation[ReconnectPlayerResult::ALREADY_CONNECTED] =
-//             LobbyStatus::PLAYER_ALREADY_CONNECTED;
-
-// }
-
-
 bool GamesMonitor::is_valid_appearance(const Appearance& appear) const {
     if (appear.get_pants() == PantsID::None || appear.get_shirt() == ShirtID::None) {
         return false;
@@ -106,7 +86,7 @@ GameResult GamesMonitor::create_and_join(ClientQueue client_queue, CreateRequire
 
         auto [map, run] = catalog.get_map(req.map_id);
         auto game = std::make_unique<Game>(req.game_name, req.character_name, map, std::move(run),
-        code_generator, configuration, generator);
+                                           code_generator, configuration, generator);
         game->set_save_callback([&store = save_store, id = next_game_id](const SavedGame& saved) {
             store.save(id, saved);
         });
@@ -221,9 +201,8 @@ void GamesMonitor::load_saved_games() {
             games.try_emplace(id, std::move(game));
             next_game_id = std::max<GameID>(next_game_id, id + 1);
         } catch (const std::exception& error) {
-            
-            std::cerr << "no se pudo cargar la partida " << id << ": " << error.what()
-                      << std::endl;
+
+            std::cerr << "no se pudo cargar la partida " << id << ": " << error.what() << std::endl;
         }
     }
 }

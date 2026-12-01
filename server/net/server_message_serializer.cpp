@@ -77,7 +77,7 @@ void ServerMessageSerializer::operator()(const PlayersOnMapDTO& m) {
 
 void ServerMessageSerializer::operator()(const CenterStateDTO& m) { protocol.send_center_state(m); }
 
-void ServerMessageSerializer::operator()(const GameCompletedDTO& _) {
+void ServerMessageSerializer::operator()(const GameCompletedDTO&) {
     protocol.send_game_completed();
 }
 

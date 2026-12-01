@@ -1,8 +1,8 @@
-#include <gtest/gtest.h>
+#include "server/game/persistence/saved_game.h"
 
 #include <stdexcept>
 
-#include "server/game/persistence/saved_game.h"
+#include <gtest/gtest.h>
 
 namespace {
 
@@ -52,10 +52,9 @@ SavedGame sample_game() {
     game.center.donated_coins = 9500;
 
     return game;
-
 }
 
-}
+}  // namespace
 
 TEST(SavedGameJson, AGameSurvivesBeingWrittenAndReadBack) {
     auto original = sample_game();

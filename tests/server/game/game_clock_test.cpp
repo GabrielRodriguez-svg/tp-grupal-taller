@@ -1,6 +1,6 @@
-#include <gtest/gtest.h>
-
 #include "server/game/game_clock.h"
+
+#include <gtest/gtest.h>
 
 TEST(GameClockRestore, ARestoredClockStartsAtTheSavedDay) {
     GameClock clock(1);

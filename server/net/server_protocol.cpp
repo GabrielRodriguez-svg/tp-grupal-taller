@@ -312,7 +312,7 @@ SendChatDTO ServerProtocol::recv_send_chat_request() {
     auto kind = static_cast<KindMessage>(recv_uint8_t());
     std::string text_or_recipient;
     recv_string(text_or_recipient);
-    if (kind == KindMessage::PRIVATE) {
+    if (kind == KindMessage::PRIVATE || kind == KindMessage::NPC_COMMAND) {
         std::string text;
         recv_string(text);
         return SendChatDTO(kind, text_or_recipient, text);

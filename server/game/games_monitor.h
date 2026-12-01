@@ -17,8 +17,8 @@
 #include "../../common/queue.h"
 #include "../commands/command.h"
 #include "entity/player/appearance.h"
-#include "server/game/random_generator.h"
 #include "server/game/persistence/save_store.h"
+#include "server/game/random_generator.h"
 
 #include "code_generator.h"
 #include "configuration.h"

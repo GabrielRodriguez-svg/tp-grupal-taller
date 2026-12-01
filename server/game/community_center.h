@@ -65,7 +65,6 @@ public:
 
     // vuelve a dejar el centro como estaba cuando se guardó
     void restore_progress(const SavedCenter& saved);
-
 };
 
 #endif  // SERVER_GAME_COMMUNITY_CENTER_H

@@ -342,7 +342,7 @@ std::vector<SavedDonation> export_donations(const std::map<Type, uint16_t>& dona
     return saved;
 }
 
-}
+}  // namespace
 
 
 SavedCenter CommunityCenter::export_progress() const {

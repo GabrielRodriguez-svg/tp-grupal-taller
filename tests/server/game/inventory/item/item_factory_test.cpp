@@ -1,3 +1,5 @@
+#include "server/game/inventory/item/item_factory.h"
+
 #include <gtest/gtest.h>
 
 #include "common/protocol/inventory/crop_type.h"
@@ -6,7 +8,6 @@
 #include "common/protocol/inventory/product_type.h"
 #include "common/protocol/inventory/seed_type.h"
 #include "common/protocol/inventory/tool_type.h"
-#include "server/game/inventory/item/item_factory.h"
 
 namespace {
 
@@ -24,16 +25,17 @@ void expect_same_info_after_rebuild(const ItemInfo& info) {
     EXPECT_EQ(rebuilt.quality, info.quality);
 }
 
-}
+}  // namespace
 
 
 TEST(ItemFactory, ACropKeepsItsTypeAndQuality) {
-    expect_same_info_after_rebuild(info_of(ItemType::CROP, static_cast<uint8_t>(CropType::POTATO),
-                              Quality::Perfect));
+    expect_same_info_after_rebuild(
+            info_of(ItemType::CROP, static_cast<uint8_t>(CropType::POTATO), Quality::Perfect));
 }
 
 TEST(ItemFactory, ASeedKeepsItsType) {
-    expect_same_info_after_rebuild(info_of(ItemType::SEED, static_cast<uint8_t>(SeedType::PUMPKIN)));
+    expect_same_info_after_rebuild(
+            info_of(ItemType::SEED, static_cast<uint8_t>(SeedType::PUMPKIN)));
 }
 
 TEST(ItemFactory, AnOreKeepsItsType) {
@@ -41,19 +43,22 @@ TEST(ItemFactory, AnOreKeepsItsType) {
 }
 
 TEST(ItemFactory, AnAnimalProductKeepsItsType) {
-    expect_same_info_after_rebuild(info_of(ItemType::ANIMAL_PRODUCT, static_cast<uint8_t>(ProductType::EGG)));
+    expect_same_info_after_rebuild(
+            info_of(ItemType::ANIMAL_PRODUCT, static_cast<uint8_t>(ProductType::EGG)));
 }
 
 TEST(ItemFactory, ADecorationKeepsItsType) {
-    expect_same_info_after_rebuild(info_of(ItemType::DECORATION,
-                              static_cast<uint8_t>(ItemDecorationType::LAMP)));
+    expect_same_info_after_rebuild(
+            info_of(ItemType::DECORATION, static_cast<uint8_t>(ItemDecorationType::LAMP)));
 }
 
 TEST(ItemFactory, EveryToolIsRebuilt) {
-    expect_same_info_after_rebuild(info_of(ItemType::TOOL, static_cast<uint8_t>(ToolType::PICKAXE)));
+    expect_same_info_after_rebuild(
+            info_of(ItemType::TOOL, static_cast<uint8_t>(ToolType::PICKAXE)));
     expect_same_info_after_rebuild(info_of(ItemType::TOOL, static_cast<uint8_t>(ToolType::SHOVEL)));
     expect_same_info_after_rebuild(info_of(ItemType::TOOL, static_cast<uint8_t>(ToolType::SWORD)));
-    expect_same_info_after_rebuild(info_of(ItemType::TOOL, static_cast<uint8_t>(ToolType::WATERING_CAN)));
+    expect_same_info_after_rebuild(
+            info_of(ItemType::TOOL, static_cast<uint8_t>(ToolType::WATERING_CAN)));
 }
 
 TEST(ItemFactory, NothingOrAnInvalidSubtypeIsNotAnItem) {
