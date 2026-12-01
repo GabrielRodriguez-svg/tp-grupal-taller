@@ -3,6 +3,7 @@
 
 #include <QDialog>
 #include <QString>
+#include <QStringList>
 
 QT_BEGIN_NAMESPACE
 namespace Ui {
@@ -18,6 +19,9 @@ public:
     // "Sí" / "No". Returns true only for "Sí": "No" is the default, so Enter and Escape don't
     // confirm
     static bool confirm(QWidget* parent, const QString& title, const QString& message);
+    // Like confirm but with a scrollable list of details under the message (one item per line)
+    static bool confirmWithDetails(QWidget* parent, const QString& title, const QString& message,
+                                   const QStringList& details);
     // Just "Aceptar" (information, warnings and errors)
     static void inform(QWidget* parent, const QString& title, const QString& message);
 
@@ -25,6 +29,9 @@ public:
 
 private:
     MessageDialog(QWidget* parent, const QString& title, const QString& message);
+
+    // Shows the dialog with "Sí" / "No" and waits (True for "Sí")
+    bool askConfirmation();
 
     Ui::MessageDialog* ui;
 };
