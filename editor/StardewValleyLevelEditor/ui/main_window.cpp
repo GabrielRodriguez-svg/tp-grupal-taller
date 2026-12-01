@@ -203,14 +203,16 @@ void MainWindow::updateUIElementsGeometry() {
                                         ui->mapView->horizontalScrollBar()->height() :
                                         0;
 
-    ui->topBarWidget->setGeometry(0, 0, width() - rightScrollBarWidth, ui->topBarWidget->height());
+    int topBarHeight = ui->topBarWidget->height();
+    ui->topBarWidget->setGeometry(0, 0, ui->topBarWidget->sizeHint().width(), topBarHeight);
 
-    int stripY = ui->topBarWidget->height();
+    int stripY = topBarHeight;
     int drawerHeight = height() - stripY - bottomScrollBarHeight;
 
     m_assetBrowser->placeDrawer(stripY, drawerHeight);
 
-    ui->layersWidget->setGeometry(width() - ui->layersWidget->width() - rightScrollBarWidth, stripY,
+    // Same row as the top bar buttons
+    ui->layersWidget->setGeometry(width() - ui->layersWidget->width() - rightScrollBarWidth, 0,
                                   ui->layersWidget->width(), ui->layersWidget->height());
 
     int allZoneButtonsLength = ui->zoneFarmButton->width() + ui->zoneHouseButton->width() +
@@ -224,9 +226,10 @@ void MainWindow::updateUIElementsGeometry() {
 
     m_subZoneDrawer->updateGeometry();
 
-    ui->currentSubZoneLabel->setGeometry(
-            width() / 2 - ui->currentSubZoneLabel->width() / 2, ui->topBarWidget->height() - 10,
-            ui->currentSubZoneLabel->width(), ui->currentSubZoneLabel->height());
+    ui->currentSubZoneLabel->setGeometry(width() / 2 - ui->currentSubZoneLabel->width() / 2,
+                                         (topBarHeight - ui->currentSubZoneLabel->height()) / 2,
+                                         ui->currentSubZoneLabel->width(),
+                                         ui->currentSubZoneLabel->height());
 
     ui->mapViewZoomWidget->setGeometry(
             width() - ui->mapViewZoomWidget->width() - rightScrollBarWidth,
