@@ -1,5 +1,5 @@
 {
-    "format_version": 5,
+    "format_version": 6,
     "subzones": [
         {
             "collision": [
@@ -5210,11 +5210,11 @@
             ],
             "prefabPlacements": [
             ],
-            "subzone": 1,
+            "subzone": 0,
             "triggers": [
                 {
                     "to": {
-                        "subzone": 1,
+                        "subzone": 0,
                         "type": 0,
                         "x": 2,
                         "y": 14
@@ -5224,7 +5224,7 @@
                 },
                 {
                     "to": {
-                        "subzone": 2,
+                        "subzone": 1,
                         "type": 3,
                         "x": 12,
                         "y": 14
@@ -7661,11 +7661,11 @@
             ],
             "prefabPlacements": [
             ],
-            "subzone": 2,
+            "subzone": 1,
             "triggers": [
                 {
                     "to": {
-                        "subzone": 1,
+                        "subzone": 0,
                         "type": 3,
                         "x": 10,
                         "y": 8
@@ -7675,7 +7675,7 @@
                 },
                 {
                     "to": {
-                        "subzone": 3,
+                        "subzone": 2,
                         "type": 3,
                         "x": 2,
                         "y": 10
@@ -9667,11 +9667,11 @@
             ],
             "prefabPlacements": [
             ],
-            "subzone": 3,
+            "subzone": 2,
             "triggers": [
                 {
                     "to": {
-                        "subzone": 2,
+                        "subzone": 1,
                         "type": 3,
                         "x": 12,
                         "y": 7
@@ -9681,7 +9681,7 @@
                 },
                 {
                     "to": {
-                        "subzone": 4,
+                        "subzone": 3,
                         "type": 3,
                         "x": 4,
                         "y": 4
@@ -9691,7 +9691,7 @@
                 },
                 {
                     "to": {
-                        "subzone": 5,
+                        "subzone": 4,
                         "type": 3,
                         "x": 15,
                         "y": 16
@@ -11510,11 +11510,11 @@
             ],
             "prefabPlacements": [
             ],
-            "subzone": 4,
+            "subzone": 3,
             "triggers": [
                 {
                     "to": {
-                        "subzone": 3,
+                        "subzone": 2,
                         "type": 3,
                         "x": 10,
                         "y": 14
@@ -15676,11 +15676,11 @@
             ],
             "prefabPlacements": [
             ],
-            "subzone": 5,
+            "subzone": 4,
             "triggers": [
                 {
                     "to": {
-                        "subzone": 3,
+                        "subzone": 2,
                         "type": 3,
                         "x": 18,
                         "y": 10
@@ -17499,11 +17499,11 @@
             ],
             "prefabPlacements": [
             ],
-            "subzone": 6,
+            "subzone": 5,
             "triggers": [
                 {
                     "to": {
-                        "subzone": 7,
+                        "subzone": 6,
                         "type": 3,
                         "x": 14,
                         "y": 9
@@ -17513,7 +17513,7 @@
                 },
                 {
                     "to": {
-                        "subzone": 7,
+                        "subzone": 6,
                         "type": 3,
                         "x": 14,
                         "y": 10
@@ -17523,7 +17523,7 @@
                 },
                 {
                     "to": {
-                        "subzone": 8,
+                        "subzone": 7,
                         "type": 3,
                         "x": 2,
                         "y": 9
@@ -17533,7 +17533,7 @@
                 },
                 {
                     "to": {
-                        "subzone": 8,
+                        "subzone": 7,
                         "type": 3,
                         "x": 2,
                         "y": 10
@@ -17543,7 +17543,7 @@
                 },
                 {
                     "to": {
-                        "subzone": 9,
+                        "subzone": 8,
                         "type": 3,
                         "x": 10,
                         "y": 5
@@ -17553,7 +17553,7 @@
                 },
                 {
                     "to": {
-                        "subzone": 9,
+                        "subzone": 8,
                         "type": 3,
                         "x": 9,
                         "y": 5
@@ -19372,11 +19372,11 @@
             ],
             "prefabPlacements": [
             ],
-            "subzone": 7,
+            "subzone": 6,
             "triggers": [
                 {
                     "to": {
-                        "subzone": 6,
+                        "subzone": 5,
                         "type": 3,
                         "x": 3,
                         "y": 8
@@ -19386,7 +19386,7 @@
                 },
                 {
                     "to": {
-                        "subzone": 6,
+                        "subzone": 5,
                         "type": 3,
                         "x": 3,
                         "y": 7
@@ -21205,11 +21205,11 @@
             ],
             "prefabPlacements": [
             ],
-            "subzone": 8,
+            "subzone": 7,
             "triggers": [
                 {
                     "to": {
-                        "subzone": 6,
+                        "subzone": 5,
                         "type": 3,
                         "x": 16,
                         "y": 7
@@ -21219,7 +21219,7 @@
                 },
                 {
                     "to": {
-                        "subzone": 6,
+                        "subzone": 5,
                         "type": 3,
                         "x": 16,
                         "y": 8
@@ -23052,11 +23052,11 @@
                     "y": 13
                 }
             ],
-            "subzone": 9,
+            "subzone": 8,
             "triggers": [
                 {
                     "to": {
-                        "subzone": 6,
+                        "subzone": 5,
                         "type": 3,
                         "x": 10,
                         "y": 12
@@ -23066,7 +23066,7 @@
                 },
                 {
                     "to": {
-                        "subzone": 6,
+                        "subzone": 5,
                         "type": 3,
                         "x": 9,
                         "y": 12
@@ -23076,7 +23076,7 @@
                 },
                 {
                     "to": {
-                        "subzone": 10,
+                        "subzone": 9,
                         "type": 3,
                         "x": 20,
                         "y": 3
@@ -23086,7 +23086,7 @@
                 },
                 {
                     "to": {
-                        "subzone": 10,
+                        "subzone": 9,
                         "type": 3,
                         "x": 19,
                         "y": 3
@@ -29906,11 +29906,11 @@
                     "y": 32
                 }
             ],
-            "subzone": 10,
+            "subzone": 9,
             "triggers": [
                 {
                     "to": {
-                        "subzone": 9,
+                        "subzone": 8,
                         "type": 3,
                         "x": 10,
                         "y": 17
@@ -29920,7 +29920,7 @@
                 },
                 {
                     "to": {
-                        "subzone": 9,
+                        "subzone": 8,
                         "type": 3,
                         "x": 9,
                         "y": 17

@@ -9,7 +9,7 @@
 #include "model/sub_zone.h"
 
 // One zone of the map (farm, dungeon...) and its subzones.
-// Subzones are always numbered 1..N in order (Removing one, renumbers the ones after it) this way
+// Subzones are always numbered 0..N-1 in order (Removing one, renumbers the ones after it) this way
 // the number the user sees while editing is the same one saved to (and loaded from) the map file.
 class Zone {
 public:
@@ -17,7 +17,7 @@ public:
 
     ZoneType type() const;
 
-    // Creates a subzone at the end, with id = number of subzones
+    // Creates a subzone at the end, with id = number of subzones it had before
     SubZone& addSubZone(QSize size);
     // Removes the subzone and moves the ids of the following ones down by one (Returns false if no
     // subzone with specified id)

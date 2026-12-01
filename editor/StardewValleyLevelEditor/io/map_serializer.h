@@ -12,7 +12,7 @@ struct LoadedMapData {
 };
 
 // Reads and writes a map folder: map.json (format_version 2) plus one file per zone
-// (format_version 5). Zones without subzones are not saved
+// (format_version 6). Zones without subzones are not saved
 namespace MapSerializer {
 
 bool saveMap(const QString& outputDirectory, const MapDocument& document,

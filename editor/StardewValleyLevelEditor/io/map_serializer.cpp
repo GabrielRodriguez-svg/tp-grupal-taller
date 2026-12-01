@@ -25,7 +25,7 @@
 
 namespace {
 // Version of the zone files this editor writes and reads
-constexpr int ZONE_FORMAT_VERSION = 5;
+constexpr int ZONE_FORMAT_VERSION = 6;
 
 bool writeJsonFile(const QString& filePath, const QJsonDocument& document, QString& errorMessage) {
     QSaveFile file(filePath);
@@ -178,9 +178,9 @@ bool loadZone(const QString& zoneFilePath, const QString& zoneFileName, const As
         }
 
         const QJsonObject subZoneObject = subZoneValue.toObject();
-        const int expectedId = static_cast<int>(zone.subZones().size()) + 1;
+        const int expectedId = static_cast<int>(zone.subZones().size());
         if (subZoneObject.value("subzone").toInt(-1) != expectedId) {
-            errorMessage = QString("Las subzonas de \"%1\" deben tener IDs consecutivos desde 1.")
+            errorMessage = QString("Las subzonas de \"%1\" deben tener IDs consecutivos desde 0.")
                                    .arg(zoneFileName);
             return false;
         }
@@ -197,7 +197,7 @@ bool loadZone(const QString& zoneFilePath, const QString& zoneFileName, const As
             return false;
         }
 
-        // Ids have to be consecutive from 1, so the new subzone gets this same id
+        // Ids have to be consecutive from 0, so the new subzone gets this same id
         SubZone& subZone = zone.addSubZone(size);
         if (!SubZoneJson::fromJson(subZoneObject, size, assets, subZone, errorMessage) ||
             !readSubZoneTriggers(subZoneObject, MapLocation{*zoneType, subZone.id(), QPoint()},
