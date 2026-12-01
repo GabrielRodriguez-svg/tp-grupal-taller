@@ -9,6 +9,7 @@
 
 #include "../../server/game/map/game_map.h"
 #include "../printer.h"
+#include "../tile_codec.h"
 
 #include "json_manager.h"
 #include "loader_constants.h"
@@ -25,7 +26,7 @@ private:
     std::map<ZoneType, Zone> obtain_zones(const json& json);
 
 public:
-    explicit MapLoader(JsonManager& manager, Printer& printer);
+    explicit MapLoader(JsonManager& manager, Printer& printer, const TileCodec& tile_codec);
 
     std::optional<GameMap> load_map(const filesystem::path& map_path);
 

@@ -33,7 +33,7 @@ void Game::send_welcome(const Player& player, ClientQueue queue) {
 
 void Game::send_zone_info(const ZoneLocation& location, ClientQueue queue) {
     auto layers = world.get_static_zone(location.zone, location.subzone);
-    auto& zone_dimensions = world.get_zone_dimensions(location.zone);
+    auto& zone_dimensions = world.get_zone_dimensions(location.zone, location.subzone);
     auto info_zone = ZoneInfoDTO(location.zone, location.subzone, zone_dimensions.get_width(),
                                  zone_dimensions.get_height(), std::move(layers));
     queue->push(ServerMessage(std::move(info_zone)));

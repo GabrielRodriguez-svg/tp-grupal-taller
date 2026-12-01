@@ -9,8 +9,10 @@
 #include "../../../common/loader/trigger_target.h"
 #include "../../../common/map/layer_info.h"
 #include "../../../common/map/layer_type.h"
+#include "../../../common/map/prefab_placement.h"
 #include "../../../common/map/tile_info.h"
 
+#include "dimension.h"
 #include "layer.h"
 #include "layer_manager.h"
 #include "tile_position.h"
@@ -20,14 +22,27 @@ using SubzoneID = uint8_t;
 class SubZone {
 private:
     SubzoneID id;
+    Dimension dimensions;
     LayerManager layer_manager;
+    std::vector<uint8_t> collision;
+    std::vector<PrefabPlacement> prefab_placements;
     std::map<TilePosition, TriggerTarget> triggers;
 
 public:
     SubZone(const SubzoneID& id, std::map<LayerType, Layer>&& layers,
-            std::map<TilePosition, TriggerTarget>&& triggers);
+            std::map<TilePosition, TriggerTarget>&& triggers, uint32_t width, uint32_t height,
+            std::vector<uint8_t>&& collision = {},
+            std::vector<PrefabPlacement>&& prefab_placements = {});
 
     const SubzoneID& get_id() const;
+
+    const Dimension& get_dimensions() const;
+
+    bool has_collision_matrix() const;
+
+    bool is_collision_blocked(uint16_t x, uint16_t y) const;
+
+    const std::vector<PrefabPlacement>& get_prefab_placements() const;
 
     const Layer& get_layer(const LayerType& type) const;
 

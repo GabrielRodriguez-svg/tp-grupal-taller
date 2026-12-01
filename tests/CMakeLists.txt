@@ -32,6 +32,7 @@ target_sources(taller_tests
     server/game/persistence/saved_game_test.cpp
     server/game/persistence/save_store_test.cpp
     server/game/game_clock_test.cpp
+    server/game/game_cheats_test.cpp
 
     ${CMAKE_SOURCE_DIR}/server/game/plant/plant.cpp
     ${CMAKE_SOURCE_DIR}/server/game/entity/player/vitals.cpp

@@ -4,7 +4,7 @@
 #include <array>
 
 #include "game/game_state.h"
-#include "game/tile_colors.h"
+#include "game/tileset_colors.h"
 #include "game/zone_renderer.h"
 
 #include "window_size.h"
@@ -43,8 +43,9 @@ static constexpr std::array<SDL_Color, 6> PLAYER_COLORS = {{
         {30, 170, 180, 255},
 }};
 
-WorldMapWindow::WorldMapWindow(SDL2pp::Renderer& renderer):
+WorldMapWindow::WorldMapWindow(SDL2pp::Renderer& renderer, const TilesetCatalog& catalog):
         renderer(renderer),
+        catalog(catalog),
         title_font(renderer, FONT_PATH, TITLE_FONT_SIZE),
         body_font(renderer, FONT_PATH, BODY_FONT_SIZE),
         background(renderer, BACKGROUND_PATH),
@@ -110,7 +111,7 @@ void WorldMapWindow::draw(const ServerOp::WorldMapDTO& world,
     follow_own_player(pages, players, own_id);
     page = std::min(page, pages.size() - 1);
     const Page& current = pages[page];
-    const MapView view = view_of(*current.zone, MAP_AREA);
+    const MapView view = view_of(*current.subzone, MAP_AREA);
 
     renderer.SetDrawBlendMode(SDL_BLENDMODE_BLEND);
     fill(OVERLAY_COLOR, SDL2pp::Rect(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT));
@@ -161,14 +162,14 @@ const char* WorldMapWindow::zone_name(ZoneType type) {
     return "Zona";
 }
 
-WorldMapWindow::MapView WorldMapWindow::view_of(const ServerOp::ZoneMap& zone,
+WorldMapWindow::MapView WorldMapWindow::view_of(const ServerOp::SubzoneMap& subzone,
                                                 const SDL2pp::Rect& area) {
-    if (zone.width == 0 || zone.height == 0) {
+    if (subzone.width == 0 || subzone.height == 0) {
         return MapView{1, area.x, area.y};
     }
-    const int tile = std::max(1, std::min(area.w / zone.width, area.h / zone.height));
-    return MapView{tile, area.x + (area.w - zone.width * tile) / 2,
-                   area.y + (area.h - zone.height * tile) / 2};
+    const int tile = std::max(1, std::min(area.w / subzone.width, area.h / subzone.height));
+    return MapView{tile, area.x + (area.w - subzone.width * tile) / 2,
+                   area.y + (area.h - subzone.height * tile) / 2};
 }
 
 SDL_Color WorldMapWindow::color_of_player(EntityID id) {
@@ -218,8 +219,8 @@ void WorldMapWindow::follow_own_player(const std::vector<Page>& pages,
 }
 
 void WorldMapWindow::draw_terrain(const Page& current, const MapView& view) {
-    const int width = current.zone->width;
-    const int height = current.zone->height;
+    const int width = current.subzone->width;
+    const int height = current.subzone->height;
     const std::size_t tile_count = static_cast<std::size_t>(width) * height;
 
     for (const LayerInfo& layer: current.subzone->layers) {
@@ -228,11 +229,12 @@ void WorldMapWindow::draw_terrain(const Page& current, const MapView& view) {
         }
         for (int row = 0; row < height; ++row) {
             for (int col = 0; col < width; ++col) {
-                const TileType type = layer.tiles[static_cast<std::size_t>(row) * width + col].type;
-                if (!TileColors::is_painted(type)) {
+                const uint32_t id = layer.tiles[static_cast<std::size_t>(row) * width + col].id;
+                const std::string tileset = catalog.tileset_id_of(id);
+                if (tileset.empty()) {
                     continue;
                 }
-                fill(TileColors::of(type),
+                fill(TilesetColors::of(tileset),
                      SDL2pp::Rect(view.x + col * view.tile, view.y + row * view.tile, view.tile,
                                   view.tile));
             }

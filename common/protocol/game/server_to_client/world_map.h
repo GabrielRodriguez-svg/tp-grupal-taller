@@ -14,21 +14,21 @@ namespace ServerOp {
 
 struct SubzoneMap {
     SubzoneID id;
+    uint16_t width;
+    uint16_t height;
     std::vector<LayerInfo> layers;
 
-    SubzoneMap(const SubzoneID& id, std::vector<LayerInfo>&& layers):
-            id(id), layers(std::move(layers)) {}
+    SubzoneMap(const SubzoneID& id, const uint16_t& width, const uint16_t& height,
+               std::vector<LayerInfo>&& layers):
+            id(id), width(width), height(height), layers(std::move(layers)) {}
 };
 
 struct ZoneMap {
     ZoneType type;
-    uint16_t width;
-    uint16_t height;
     std::vector<SubzoneMap> subzones;
 
-    ZoneMap(const ZoneType& type, const uint16_t& width, const uint16_t& height,
-            std::vector<SubzoneMap>&& subzones):
-            type(type), width(width), height(height), subzones(std::move(subzones)) {}
+    ZoneMap(const ZoneType& type, std::vector<SubzoneMap>&& subzones):
+            type(type), subzones(std::move(subzones)) {}
 };
 
 struct WorldMapDTO {

@@ -57,17 +57,16 @@ TEST_F(RoundTripTest, ZoneStateLlegaIgualAlCliente) {
 }
 
 TEST_F(RoundTripTest, ZoneInfoLlegaConSusCapas) {
-    // Los valores de tipo de zona, de capa y de tile se arman con casts: lo que se prueba es que
-    // viajen sin alterarse, no su significado.
+    // Los valores de tipo de zona y de capa se arman con casts: lo que se prueba es que viajen sin
+    // alterarse, no su significado. Los ids de tile usan valores de más de un byte (300 y 70000)
+    // para comprobar que viajan completos, sin truncarse.
     std::vector<LayerInfo> layers;
-    layers.push_back(LayerInfo{
-            static_cast<LayerType>(0),
-            {TileMapInfo{static_cast<TileType>(1)}, TileMapInfo{static_cast<TileType>(3)},
-             TileMapInfo{static_cast<TileType>(2)}, TileMapInfo{static_cast<TileType>(1)}}});
-    layers.push_back(LayerInfo{
-            static_cast<LayerType>(1),
-            {TileMapInfo{static_cast<TileType>(0)}, TileMapInfo{static_cast<TileType>(12)},
-             TileMapInfo{static_cast<TileType>(0)}, TileMapInfo{static_cast<TileType>(0)}}});
+    layers.push_back(
+            LayerInfo{static_cast<LayerType>(0),
+                      {TileMapInfo{1}, TileMapInfo{300}, TileMapInfo{70000}, TileMapInfo{1}}});
+    layers.push_back(
+            LayerInfo{static_cast<LayerType>(1),
+                      {TileMapInfo{0}, TileMapInfo{1754}, TileMapInfo{0}, TileMapInfo{0}}});
     server.send_zone_info(ZoneInfoDTO(static_cast<ZoneType>(0), 2, 2, 2, std::move(layers)));
     send_to_client();
 
@@ -80,8 +79,9 @@ TEST_F(RoundTripTest, ZoneInfoLlegaConSusCapas) {
     EXPECT_EQ(zone->height, 2);
     ASSERT_EQ(zone->layers.size(), 2u);
     ASSERT_EQ(zone->layers[0].tiles.size(), 4u);
-    EXPECT_EQ(static_cast<uint8_t>(zone->layers[0].tiles[1].type), 3);
-    EXPECT_EQ(static_cast<uint8_t>(zone->layers[1].tiles[1].type), 12);
+    EXPECT_EQ(zone->layers[0].tiles[1].id, 300u);
+    EXPECT_EQ(zone->layers[0].tiles[2].id, 70000u);
+    EXPECT_EQ(zone->layers[1].tiles[1].id, 1754u);
     EXPECT_EQ(static_cast<uint8_t>(zone->layers[1].layer_type), 1);
 }
 

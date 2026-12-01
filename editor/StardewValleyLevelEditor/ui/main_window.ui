@@ -1,0 +1,1136 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>MainWindow</class>
+ <widget class="QMainWindow" name="MainWindow">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>1152</width>
+    <height>648</height>
+   </rect>
+  </property>
+  <property name="windowTitle">
+   <string>MainWindow</string>
+  </property>
+  <property name="styleSheet">
+   <string notr="true">/* HOMESTEAD BUTTON */
+QPushButton[class=&quot;HomesteadButton&quot;] {
+    background: transparent;
+    border-image: url(:/textures/HomesteadButtonNormal.png);
+    border: 10px transparent;
+    padding: 0px;
+}
+QPushButton[class=&quot;HomesteadButton&quot;]:hover {
+    border-image: url(:/textures/HomesteadButtonHover.png);
+}
+QPushButton[class=&quot;HomesteadButton&quot;]:pressed {
+    border-image: url(:/textures/HomesteadButtonPressed.png);
+}
+
+/* HALF HOMESTEAD BUTTON */
+QPushButton[class=&quot;HalfHomesteadButton&quot;] {
+    background: transparent;
+    border-image: url(:/textures/HalfHomesteadButtonNormal.png);
+    border: 16px transparent;
+    padding: 0px;
+    margin: 0px;
+}
+QPushButton[class=&quot;HalfHomesteadButton&quot;]:hover {
+    border-image: url(:/textures/HalfHomesteadButtonHover.png);
+}
+QPushButton[class=&quot;HalfHomesteadButton&quot;]:pressed {
+    border-image: url(:/textures/HalfHomesteadButtonPressed.png);
+}
+
+/* MEDIEVAL BUTTON */
+QPushButton[class=&quot;MedievalButton&quot;] {
+    background: transparent;
+    border-image: url(:/textures/MedievalButtonNormal.png);
+    border: 16px transparent;
+    padding: 0px;
+}
+QPushButton[class=&quot;MedievalButton&quot;]:hover {
+    border-image: url(:/textures/MedievalButtonHover.png);
+}
+QPushButton[class=&quot;MedievalButton&quot;]:pressed {
+    border-image: url(:/textures/MedievalButtonPressed.png);
+}
+QPushButton[class=&quot;MedievalButton&quot;]:checked {
+    border-image: url(:/textures/MedievalButtonChecked.png);
+}
+
+/* PLUS BUTTON */
+QPushButton[class=&quot;PlusButton&quot;] {
+    border: none;
+    padding: 0px;
+    background: transparent;
+    image: url(:/icons/PlusButtonNormal.png);
+}
+QPushButton[class=&quot;PlusButton&quot;]:hover {
+    image: url(:/icons/PlusButtonHover.png);
+}
+QPushButton[class=&quot;PlusButton&quot;]:pressed {
+    image: url(:/icons/PlusButtonPressed.png);
+}
+
+/* MINUS BUTTON */
+QPushButton[class=&quot;MinusButton&quot;] {
+    border: none;
+    padding: 0px;
+    margin: 0px;
+    background: transparent;
+    image: url(:/icons/MinusButtonNormal.png);
+}
+QPushButton[class=&quot;MinusButton&quot;]:hover {
+    image: url(:/icons/MinusButtonHover.png);
+}
+QPushButton[class=&quot;MinusButton&quot;]:pressed {
+    image: url(:/icons/MinusButtonPressed.png);
+}
+
+/* ENTRY TRIGGER BUTTON */
+QPushButton[class=&quot;EntryTriggerButton&quot;] {
+    border: none;
+    padding: 0px;
+    margin: 0px;
+    background: transparent;
+    image: url(:/icons/EntryTriggerButtonNormal.png);
+}
+QPushButton[class=&quot;EntryTriggerButton&quot;]:hover {
+    image: url(:/icons/EntryTriggerButtonHover.png);
+}
+QPushButton[class=&quot;EntryTriggerButton&quot;]:pressed {
+    image: url(:/icons/EntryTriggerButtonPressed.png);
+}
+
+/* DIMENSIONS BUTTON */
+QPushButton[class=&quot;DimensionsButton&quot;] {
+    border: none;
+    padding: 0px;
+    margin: 0px;
+    background: transparent;
+  	image: url(:/icons/DimensionsButtonNormal.png);
+}
+QPushButton[class=&quot;DimensionsButton&quot;]:hover {
+    image: url(:/icons/DimensionsButtonHover.png);
+}
+QPushButton[class=&quot;DimensionsButton&quot;]:pressed {
+    image: url(:/icons/DimensionsButtonPressed.png);
+}
+
+/* DELETE BUTTON */
+QPushButton[class=&quot;DeleteButton&quot;] {
+    border: none;
+    padding: 0px;
+    margin: 0px;
+    background: transparent;
+   	image: url(:/icons/DeleteButtonNormal.png);
+}
+QPushButton[class=&quot;DeleteButton&quot;]:hover {
+    image: url(:/icons/DeleteButtonHover.png);
+}
+QPushButton[class=&quot;DeleteButton&quot;]:pressed {
+    image: url(:/icons/DeleteButtonPressed.png);
+}
+
+
+/* MEDIEVAL LABEL */
+QLabel[class=&quot;MedievalLabel&quot;] {
+    border-image: url(:/textures/MedievalButtonNormal.png);
+    border: 16px transparent;
+    padding: 0px;
+}
+
+/* HOMESTEAD QGraphicsView */
+QGraphicsView[class=&quot;HomesteadTexture&quot;]
+{
+	border-image: url(:/textures/HomesteadTexture.png) 32 32 32 32 stretch stretch;
+	border: 16px transparent;
+	padding: 0px;
+	margin: 0px;
+}
+
+/* VERTICAL SCROLLBAR */
+QScrollBar:vertical {
+    border-image: url(:/textures/HomesteadScrollbarBackgroundVertical.png) 4 4 4 4 stretch stretch;
+    border: 3px solid transparent;
+    width: 16px;
+    margin: 0px;
+}
+QScrollBar::handle:vertical {
+    border-image: url(:/textures/HomesteadScrollbarSliderNormal.png) 5 5 5 5 stretch stretch;
+    border: 5px solid transparent;
+    min-height: 30px;
+}
+QScrollBar::handle:vertical:hover {
+    border-image: url(:/textures/HomesteadScrollbarSliderHover.png) 5 5 5 5 stretch stretch;
+}
+QScrollBar::add-line:vertical,
+QScrollBar::sub-line:vertical {
+    background: none;
+    border: none;
+    width: 0px;
+    height: 0px;
+}
+QScrollBar::add-page:vertical,
+QScrollBar::sub-page:vertical {
+    background: rgba(0, 0, 0, 0);
+}
+
+/* HORIZONTAL SCROLLBAR */
+QScrollBar:horizontal {
+    border-image: url(:/textures/HomesteadScrollbarBackgroundHorizontal.png) 4 4 4 4 stretch stretch;
+	border: 3px solid transparent;
+    height: 16px;
+    margin: 0px;
+}
+QScrollBar::handle:horizontal {
+    border-image: url(:/textures/HomesteadScrollbarSliderNormal.png) 5 5 5 5 stretch stretch;
+    border: 5px solid transparent;
+    min-width: 30px;
+}
+QScrollBar::handle:horizontal:hover {
+    border-image: url(:/textures/HomesteadScrollbarSliderHover.png) 5 5 5 5 stretch stretch;
+}
+QScrollBar::add-line:horizontal,
+QScrollBar::sub-line:horizontal {
+    background: none;
+    border: none;
+    width: 0px;
+    height: 0px;
+}
+QScrollBar::add-page:horizontal,
+QScrollBar::sub-page:horizontal {
+    background: rgba(0, 0, 0, 0);
+}
+
+/* SCROLL AREA CORNER */
+QAbstractScrollArea::corner {
+    border-image: url(:/textures/HomesteadScrollbarBackgroundVertical.png) 4 4 4 4 stretch stretch;
+    border: 3px solid transparent;
+}</string>
+  </property>
+  <widget class="QWidget" name="centralwidget">
+   <widget class="MapView" name="mapView">
+    <property name="geometry">
+     <rect>
+      <x>0</x>
+      <y>10</y>
+      <width>1440</width>
+      <height>648</height>
+     </rect>
+    </property>
+    <property name="styleSheet">
+     <string notr="true"/>
+    </property>
+    <property name="verticalScrollBarPolicy">
+     <enum>Qt::ScrollBarPolicy::ScrollBarAlwaysOn</enum>
+    </property>
+    <property name="horizontalScrollBarPolicy">
+     <enum>Qt::ScrollBarPolicy::ScrollBarAlwaysOn</enum>
+    </property>
+    <property name="interactive">
+     <bool>true</bool>
+    </property>
+   </widget>
+   <widget class="QWidget" name="topBarWidget" native="true">
+    <property name="geometry">
+     <rect>
+      <x>0</x>
+      <y>0</y>
+      <width>260</width>
+      <height>64</height>
+     </rect>
+    </property>
+    <layout class="QHBoxLayout" name="horizontalLayout">
+     <item>
+      <widget class="QPushButton" name="exitButton">
+       <property name="text">
+        <string>Salir</string>
+       </property>
+       <property name="class" stdset="0">
+        <string>MedievalButton</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="saveButton">
+       <property name="text">
+        <string>Guardar Mapa</string>
+       </property>
+       <property name="class" stdset="0">
+        <string>MedievalButton</string>
+       </property>
+      </widget>
+     </item>
+    </layout>
+   </widget>
+   <widget class="QWidget" name="assetBrowserDrawer" native="true">
+    <property name="geometry">
+     <rect>
+      <x>0</x>
+      <y>70</y>
+      <width>300</width>
+      <height>351</height>
+     </rect>
+    </property>
+    <layout class="QHBoxLayout" name="horizontalLayout_2">
+     <property name="spacing">
+      <number>0</number>
+     </property>
+     <property name="sizeConstraint">
+      <enum>QLayout::SizeConstraint::SetDefaultConstraint</enum>
+     </property>
+     <property name="leftMargin">
+      <number>0</number>
+     </property>
+     <property name="topMargin">
+      <number>0</number>
+     </property>
+     <property name="rightMargin">
+      <number>0</number>
+     </property>
+     <property name="bottomMargin">
+      <number>0</number>
+     </property>
+     <item>
+      <widget class="QFrame" name="assetCategoryFrame">
+       <property name="frameShape">
+        <enum>QFrame::Shape::NoFrame</enum>
+       </property>
+       <property name="frameShadow">
+        <enum>QFrame::Shadow::Raised</enum>
+       </property>
+       <property name="lineWidth">
+        <number>0</number>
+       </property>
+       <layout class="QVBoxLayout" name="verticalLayout">
+        <property name="leftMargin">
+         <number>0</number>
+        </property>
+        <property name="topMargin">
+         <number>0</number>
+        </property>
+        <property name="rightMargin">
+         <number>0</number>
+        </property>
+        <property name="bottomMargin">
+         <number>0</number>
+        </property>
+        <item>
+         <layout class="QHBoxLayout" name="tilesetZoomLayout">
+          <item>
+           <widget class="QLabel" name="tilesetZoomTitle">
+            <property name="text">
+             <string>Zoom:</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QSlider" name="tilesetZoomSlider">
+            <property name="minimum">
+             <number>50</number>
+            </property>
+            <property name="maximum">
+             <number>400</number>
+            </property>
+            <property name="value">
+             <number>100</number>
+            </property>
+            <property name="orientation">
+             <enum>Qt::Orientation::Horizontal</enum>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QLabel" name="tilesetZoomLabel">
+            <property name="minimumSize">
+             <size>
+              <width>42</width>
+              <height>0</height>
+             </size>
+            </property>
+            <property name="text">
+             <string>100%</string>
+            </property>
+            <property name="alignment">
+             <set>Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignTrailing|Qt::AlignmentFlag::AlignVCenter</set>
+            </property>
+           </widget>
+          </item>
+         </layout>
+        </item>
+        <item>
+         <widget class="QGraphicsView" name="tilesetView">
+          <property name="interactive">
+           <bool>true</bool>
+          </property>
+          <property name="class" stdset="0">
+           <string>HomesteadTexture</string>
+          </property>
+         </widget>
+        </item>
+       </layout>
+      </widget>
+     </item>
+     <item>
+      <widget class="QWidget" name="categoryButtonsWidget" native="true">
+       <property name="maximumSize">
+        <size>
+         <width>175</width>
+         <height>16777215</height>
+        </size>
+       </property>
+       <layout class="QVBoxLayout" name="verticalLayout_2">
+        <property name="spacing">
+         <number>9</number>
+        </property>
+        <property name="leftMargin">
+         <number>0</number>
+        </property>
+        <property name="topMargin">
+         <number>0</number>
+        </property>
+        <property name="rightMargin">
+         <number>0</number>
+        </property>
+        <property name="bottomMargin">
+         <number>50</number>
+        </property>
+        <item>
+         <widget class="QPushButton" name="btnCategoryTerrain">
+          <property name="text">
+           <string>Terreno</string>
+          </property>
+          <property name="flat">
+           <bool>false</bool>
+          </property>
+          <property name="class" stdset="0">
+           <string>HalfHomesteadButton</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QPushButton" name="btnCategoryTerrainDecoration">
+          <property name="font">
+           <font>
+            <pointsize>8</pointsize>
+           </font>
+          </property>
+          <property name="text">
+           <string>Decoración de Terreno</string>
+          </property>
+          <property name="flat">
+           <bool>false</bool>
+          </property>
+          <property name="class" stdset="0">
+           <string>HalfHomesteadButton</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QPushButton" name="btnCategoryInterior">
+          <property name="text">
+           <string>Interior</string>
+          </property>
+          <property name="class" stdset="0">
+           <string>HalfHomesteadButton</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QPushButton" name="btnCategoryDungeon">
+          <property name="text">
+           <string>Mazmorra</string>
+          </property>
+          <property name="class" stdset="0">
+           <string>HalfHomesteadButton</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QPushButton" name="btnCategoryStructures">
+          <property name="text">
+           <string>Estructuras</string>
+          </property>
+          <property name="class" stdset="0">
+           <string>HalfHomesteadButton</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QPushButton" name="btnCategoryTown">
+          <property name="text">
+           <string>Pueblo</string>
+          </property>
+          <property name="class" stdset="0">
+           <string>HalfHomesteadButton</string>
+          </property>
+         </widget>
+        </item>
+       </layout>
+      </widget>
+     </item>
+    </layout>
+   </widget>
+   <widget class="QWidget" name="zoneSelectorWidget" native="true">
+    <property name="geometry">
+     <rect>
+      <x>160</x>
+      <y>540</y>
+      <width>864</width>
+      <height>80</height>
+     </rect>
+    </property>
+    <layout class="QHBoxLayout" name="zoneSelectorLayout">
+     <property name="leftMargin">
+      <number>0</number>
+     </property>
+     <property name="topMargin">
+      <number>0</number>
+     </property>
+     <property name="rightMargin">
+      <number>0</number>
+     </property>
+     <property name="bottomMargin">
+      <number>0</number>
+     </property>
+     <item>
+      <widget class="QFrame" name="zonesFrame">
+       <property name="frameShape">
+        <enum>QFrame::Shape::StyledPanel</enum>
+       </property>
+       <property name="frameShadow">
+        <enum>QFrame::Shadow::Raised</enum>
+       </property>
+       <layout class="QHBoxLayout" name="zonesFrameLayout">
+        <property name="spacing">
+         <number>6</number>
+        </property>
+        <property name="leftMargin">
+         <number>0</number>
+        </property>
+        <property name="topMargin">
+         <number>4</number>
+        </property>
+        <property name="rightMargin">
+         <number>0</number>
+        </property>
+        <property name="bottomMargin">
+         <number>4</number>
+        </property>
+        <item>
+         <widget class="QWidget" name="zoneButtonsWidget" native="true">
+          <layout class="QHBoxLayout" name="zoneButtonsLayout">
+           <property name="spacing">
+            <number>8</number>
+           </property>
+           <property name="leftMargin">
+            <number>0</number>
+           </property>
+           <property name="topMargin">
+            <number>0</number>
+           </property>
+           <property name="rightMargin">
+            <number>0</number>
+           </property>
+           <property name="bottomMargin">
+            <number>0</number>
+           </property>
+           <item>
+            <widget class="QPushButton" name="zoneFarmButton">
+             <property name="minimumSize">
+              <size>
+               <width>160</width>
+               <height>48</height>
+              </size>
+             </property>
+             <property name="maximumSize">
+              <size>
+               <width>76</width>
+               <height>48</height>
+              </size>
+             </property>
+             <property name="text">
+              <string>Granja</string>
+             </property>
+             <property name="checkable">
+              <bool>true</bool>
+             </property>
+             <property name="class" stdset="0">
+              <string>HomesteadButton</string>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QPushButton" name="zoneHouseButton">
+             <property name="minimumSize">
+              <size>
+               <width>160</width>
+               <height>48</height>
+              </size>
+             </property>
+             <property name="maximumSize">
+              <size>
+               <width>76</width>
+               <height>48</height>
+              </size>
+             </property>
+             <property name="text">
+              <string>Casa</string>
+             </property>
+             <property name="checkable">
+              <bool>true</bool>
+             </property>
+             <property name="class" stdset="0">
+              <string>HomesteadButton</string>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QPushButton" name="zoneVillageButton">
+             <property name="minimumSize">
+              <size>
+               <width>160</width>
+               <height>48</height>
+              </size>
+             </property>
+             <property name="maximumSize">
+              <size>
+               <width>76</width>
+               <height>48</height>
+              </size>
+             </property>
+             <property name="text">
+              <string>Pueblo</string>
+             </property>
+             <property name="checkable">
+              <bool>true</bool>
+             </property>
+             <property name="class" stdset="0">
+              <string>HomesteadButton</string>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QPushButton" name="zoneCommunityCenterButton">
+             <property name="minimumSize">
+              <size>
+               <width>160</width>
+               <height>48</height>
+              </size>
+             </property>
+             <property name="maximumSize">
+              <size>
+               <width>138</width>
+               <height>48</height>
+              </size>
+             </property>
+             <property name="text">
+              <string>Centro comunitario</string>
+             </property>
+             <property name="checkable">
+              <bool>true</bool>
+             </property>
+             <property name="class" stdset="0">
+              <string>HomesteadButton</string>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QPushButton" name="zoneDungeonButton">
+             <property name="minimumSize">
+              <size>
+               <width>160</width>
+               <height>48</height>
+              </size>
+             </property>
+             <property name="maximumSize">
+              <size>
+               <width>76</width>
+               <height>48</height>
+              </size>
+             </property>
+             <property name="text">
+              <string>Mazmorra</string>
+             </property>
+             <property name="checkable">
+              <bool>true</bool>
+             </property>
+             <property name="class" stdset="0">
+              <string>HomesteadButton</string>
+             </property>
+            </widget>
+           </item>
+          </layout>
+         </widget>
+        </item>
+       </layout>
+      </widget>
+     </item>
+    </layout>
+   </widget>
+   <widget class="QFrame" name="subZoneDrawerWidget">
+    <property name="geometry">
+     <rect>
+      <x>160</x>
+      <y>430</y>
+      <width>161</width>
+      <height>101</height>
+     </rect>
+    </property>
+    <property name="maximumSize">
+     <size>
+      <width>16777215</width>
+      <height>1500</height>
+     </size>
+    </property>
+    <property name="frameShape">
+     <enum>QFrame::Shape::StyledPanel</enum>
+    </property>
+    <property name="frameShadow">
+     <enum>QFrame::Shadow::Raised</enum>
+    </property>
+    <layout class="QVBoxLayout" name="subZoneDrawerLayout">
+     <property name="spacing">
+      <number>6</number>
+     </property>
+     <property name="leftMargin">
+      <number>0</number>
+     </property>
+     <property name="topMargin">
+      <number>6</number>
+     </property>
+     <property name="rightMargin">
+      <number>0</number>
+     </property>
+     <property name="bottomMargin">
+      <number>6</number>
+     </property>
+     <item>
+      <widget class="QPushButton" name="addSubZoneButton">
+       <property name="minimumSize">
+        <size>
+         <width>0</width>
+         <height>40</height>
+        </size>
+       </property>
+       <property name="maximumSize">
+        <size>
+         <width>16777215</width>
+         <height>40</height>
+        </size>
+       </property>
+       <property name="text">
+        <string>Añadir subzona</string>
+       </property>
+       <property name="class" stdset="0">
+        <string>HomesteadButton</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QScrollArea" name="scrollArea">
+       <property name="maximumSize">
+        <size>
+         <width>16777215</width>
+         <height>16777215</height>
+        </size>
+       </property>
+       <property name="styleSheet">
+        <string notr="true">QScrollArea {
+    background: transparent;
+    border: none;
+}
+
+QScrollArea QWidget#qt_scrollarea_viewport {
+    background: transparent;
+}
+
+QScrollBar:vertical {
+    background: transparent;
+}</string>
+       </property>
+       <property name="widgetResizable">
+        <bool>true</bool>
+       </property>
+       <widget class="QWidget" name="scrollAreaWidgetContents_4">
+        <property name="geometry">
+         <rect>
+          <x>0</x>
+          <y>0</y>
+          <width>159</width>
+          <height>41</height>
+         </rect>
+        </property>
+        <property name="styleSheet">
+         <string notr="true">background: transparent;</string>
+        </property>
+        <layout class="QVBoxLayout" name="verticalLayout_5">
+         <property name="spacing">
+          <number>0</number>
+         </property>
+         <property name="leftMargin">
+          <number>0</number>
+         </property>
+         <property name="topMargin">
+          <number>0</number>
+         </property>
+         <property name="rightMargin">
+          <number>0</number>
+         </property>
+         <property name="bottomMargin">
+          <number>0</number>
+         </property>
+         <item>
+          <widget class="QWidget" name="subZonesSelectionButtonsWidget" native="true">
+           <property name="minimumSize">
+            <size>
+             <width>0</width>
+             <height>0</height>
+            </size>
+           </property>
+           <property name="styleSheet">
+            <string notr="true"/>
+           </property>
+           <layout class="QVBoxLayout" name="subZoneButtonsLayout">
+            <property name="spacing">
+             <number>6</number>
+            </property>
+            <property name="leftMargin">
+             <number>0</number>
+            </property>
+            <property name="topMargin">
+             <number>0</number>
+            </property>
+            <property name="rightMargin">
+             <number>0</number>
+            </property>
+            <property name="bottomMargin">
+             <number>0</number>
+            </property>
+           </layout>
+          </widget>
+         </item>
+        </layout>
+       </widget>
+      </widget>
+     </item>
+    </layout>
+   </widget>
+   <widget class="QWidget" name="layersWidget" native="true">
+    <property name="geometry">
+     <rect>
+      <x>896</x>
+      <y>0</y>
+      <width>256</width>
+      <height>125</height>
+     </rect>
+    </property>
+    <layout class="QVBoxLayout" name="verticalLayout_3">
+     <property name="leftMargin">
+      <number>0</number>
+     </property>
+     <property name="rightMargin">
+      <number>0</number>
+     </property>
+     <item>
+      <widget class="QComboBox" name="layerComboBox">
+       <property name="styleSheet">
+        <string notr="true">QComboBox {
+    border-image: url(:/textures/MedievalButtonNormal.png) 16 16 16 16 stretch stretch;
+    border-width: 16px 16px 16px 16px;
+    background: transparent;
+}
+
+QComboBox::drop-down {
+    border: none;
+    background: transparent;
+}
+QComboBox::down-arrow {
+    image: url(:/icons/ArrowDown.png);
+}
+QComboBox::down-arrow:on {
+    image: url(:/icons/ArrowUp.png);
+}
+
+QComboBox QAbstractItemView {
+	background-image: url(:/textures/CleanWoodTexture64px.png);
+	border: 16px transparent;
+}
+QComboBox QAbstractItemView::item {
+    min-height: 26px;
+    border: none;
+    /*background-color: #814a14;*/
+}
+QComboBox QAbstractItemView::item:hover,
+QComboBox QAbstractItemView::item:selected {
+    /*background-color: #905014;*/
+	color: black;
+}</string>
+       </property>
+       <item>
+        <property name="text">
+         <string>Capa: Terreno</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>Capa: Decoración de Terreno</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>Capa: Estructuras</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>Capa: Extra</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>Triggers</string>
+        </property>
+       </item>
+      </widget>
+     </item>
+     <item>
+      <layout class="QHBoxLayout" name="collisionsbuttonLayout">
+       <item>
+        <widget class="QPushButton" name="collisionsButton">
+         <property name="maximumSize">
+          <size>
+           <width>40</width>
+           <height>40</height>
+          </size>
+         </property>
+         <property name="styleSheet">
+          <string notr="true">border: 10px;</string>
+         </property>
+         <property name="text">
+          <string/>
+         </property>
+         <property name="checkable">
+          <bool>true</bool>
+         </property>
+         <property name="class" stdset="0">
+          <string>MedievalButton</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QLabel" name="collisionsLabel">
+         <property name="text">
+          <string>Colisiones</string>
+         </property>
+        </widget>
+       </item>
+      </layout>
+     </item>
+    </layout>
+   </widget>
+   <widget class="QWidget" name="mapViewZoomWidget" native="true">
+    <property name="geometry">
+     <rect>
+      <x>790</x>
+      <y>410</y>
+      <width>350</width>
+      <height>128</height>
+     </rect>
+    </property>
+    <property name="styleSheet">
+     <string notr="true">#mapViewZoomWidget {
+    background-image: url(:/textures/BlankMap.png);
+}</string>
+    </property>
+    <layout class="QVBoxLayout" name="verticalLayout_4">
+     <item>
+      <layout class="QHBoxLayout" name="zoomPresetButtonsLayout">
+       <item>
+        <widget class="QPushButton" name="btn25PercentMapViewZoom">
+         <property name="text">
+          <string>25%</string>
+         </property>
+         <property name="class" stdset="0">
+          <string>MedievalButton</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="btn50PercentMapViewZoom">
+         <property name="text">
+          <string>50%</string>
+         </property>
+         <property name="class" stdset="0">
+          <string>MedievalButton</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="btn100PercentMapViewZoom">
+         <property name="text">
+          <string>100%</string>
+         </property>
+         <property name="class" stdset="0">
+          <string>MedievalButton</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="btn150PercentMapViewZoom">
+         <property name="text">
+          <string>150%</string>
+         </property>
+         <property name="class" stdset="0">
+          <string>MedievalButton</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="btn200PercentMapViewZoom">
+         <property name="text">
+          <string>200%</string>
+         </property>
+         <property name="class" stdset="0">
+          <string>MedievalButton</string>
+         </property>
+        </widget>
+       </item>
+      </layout>
+     </item>
+     <item>
+      <layout class="QHBoxLayout" name="zoomInOutAndLabelLayout">
+       <item>
+        <widget class="QPushButton" name="btnMapViewZoomOut">
+         <property name="minimumSize">
+          <size>
+           <width>32</width>
+           <height>32</height>
+          </size>
+         </property>
+         <property name="maximumSize">
+          <size>
+           <width>32</width>
+           <height>32</height>
+          </size>
+         </property>
+         <property name="styleSheet">
+          <string notr="true"/>
+         </property>
+         <property name="text">
+          <string/>
+         </property>
+         <property name="class" stdset="0">
+          <string>MinusButton</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QLabel" name="mapViewZoomLabel">
+         <property name="text">
+          <string>X%</string>
+         </property>
+         <property name="alignment">
+          <set>Qt::AlignmentFlag::AlignCenter</set>
+         </property>
+         <property name="class" stdset="0">
+          <string>MedievalLabel</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="btnMapViewZoomIn">
+         <property name="sizePolicy">
+          <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
+           <horstretch>32</horstretch>
+           <verstretch>32</verstretch>
+          </sizepolicy>
+         </property>
+         <property name="minimumSize">
+          <size>
+           <width>32</width>
+           <height>32</height>
+          </size>
+         </property>
+         <property name="maximumSize">
+          <size>
+           <width>32</width>
+           <height>32</height>
+          </size>
+         </property>
+         <property name="autoFillBackground">
+          <bool>false</bool>
+         </property>
+         <property name="styleSheet">
+          <string notr="true"/>
+         </property>
+         <property name="text">
+          <string/>
+         </property>
+         <property name="class" stdset="0">
+          <string>PlusButton</string>
+         </property>
+        </widget>
+       </item>
+      </layout>
+     </item>
+    </layout>
+   </widget>
+   <widget class="QLabel" name="currentSubZoneLabel">
+    <property name="geometry">
+     <rect>
+      <x>326</x>
+      <y>8</y>
+      <width>500</width>
+      <height>48</height>
+     </rect>
+    </property>
+    <property name="sizePolicy">
+     <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
+      <horstretch>0</horstretch>
+      <verstretch>0</verstretch>
+     </sizepolicy>
+    </property>
+    <property name="font">
+     <font>
+      <pointsize>15</pointsize>
+     </font>
+    </property>
+    <property name="styleSheet">
+     <string notr="true">background-image: url(:/textures/Scroll.png);</string>
+    </property>
+    <property name="text">
+     <string>CurrentSubZone</string>
+    </property>
+    <property name="alignment">
+     <set>Qt::AlignmentFlag::AlignCenter</set>
+    </property>
+    <property name="margin">
+     <number>0</number>
+    </property>
+   </widget>
+  </widget>
+  <widget class="QMenuBar" name="menubar">
+   <property name="geometry">
+    <rect>
+     <x>0</x>
+     <y>0</y>
+     <width>1152</width>
+     <height>21</height>
+    </rect>
+   </property>
+  </widget>
+ </widget>
+ <customwidgets>
+  <customwidget>
+   <class>MapView</class>
+   <extends>QGraphicsView</extends>
+   <header>ui/map_view.h</header>
+  </customwidget>
+ </customwidgets>
+ <resources/>
+ <connections/>
+</ui>

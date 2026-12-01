@@ -31,12 +31,9 @@ ActionResultGame World::validate_farm_tile(const ZoneType& zone,
 
     auto& static_zone = static_map.get_zone(zone);
 
-    // si la posición no está en el rango o el suelo no es trabajable
-    // esto debido a que si era una posición invalida del tile, no es de tipo SOIL y por lo tanto
-    // no puede haber una planta ahí mismo.
-    if (!static_zone.is_in_range(position.get_x(), position.get_y()) ||
-        static_zone.get_tile(0, LayerType::GROUND, position.get_x(), position.get_y()).get_type() !=
-                TileType::SOIL) {
+    if (!static_zone.is_in_range(0, position.get_x(), position.get_y()) ||
+        !static_zone.get_tile(0, LayerType::LAND, position.get_x(), position.get_y())
+                 .is_farm_land()) {
         return ActionResultGame::INVALID_TARGET;
     }
 
@@ -157,7 +154,7 @@ ActionResultGame World::place_decoration(const ZoneType& zone, const TilePositio
 
     // verificación estática
     auto& static_zone = static_map.get_zone(zone);
-    if (!static_zone.is_in_range(position.get_x(), position.get_y())) {
+    if (!static_zone.is_in_range(0, position.get_x(), position.get_y())) {
         return ActionResultGame::INVALID_TARGET;
     }
 
@@ -188,7 +185,7 @@ ActionResultGame World::place_chest(const ZoneType& zone, const TilePosition& po
 
     // verificación estática
     auto& static_zone = static_map.get_zone(zone);
-    if (!static_zone.is_in_range(position.get_x(), position.get_y())) {
+    if (!static_zone.is_in_range(0, position.get_x(), position.get_y())) {
         return ActionResultGame::INVALID_TARGET;
     }
 

@@ -4,8 +4,6 @@
 #include <cstdint>
 
 #include "content_type.h"
-#include "tile_type.h"
-
 // información dinamica del tile del mapa que sí se modifica (el map no es constante)
 struct TileRuntimeInfo {
     uint16_t x_tile_position;
@@ -19,7 +17,7 @@ struct TileRuntimeInfo {
 
 // información estática del tile mapa que no se modifica (el map es constante)
 struct TileMapInfo {
-    TileType type;
+    uint32_t id;
 };
 
 #endif  // __TILE_INFO_H__

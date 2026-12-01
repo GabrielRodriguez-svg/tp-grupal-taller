@@ -45,9 +45,12 @@ private:
     std::optional<ServerOp::WorldMapDTO> world;
     std::vector<PlayerOnMap> players_on_map_list;
 
-    // Mensajes que el cliente todavía no usa: se ignoran hasta que haya algo que mostrar.
-    template <typename T>
-    void handle(const T&) {}
+    // Estos mensajes no modifican el estado del mundo: los atiende Game directamente
+    // (chat, resultado de acciones y fin de partida).
+    void handle(const ChatMessageDTO&) {}
+    void handle(const ActionResultDTO&) {}
+    void handle(const GameCompletedDTO&) {}
+
     void handle(const WelcomeDTO& welcome);
     void handle(const ZoneInfoDTO& info);
     void handle(const ZoneStateDTO& state);

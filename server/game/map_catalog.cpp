@@ -47,7 +47,7 @@ RuntimeZone MapCatalog::assemble_runtime_zone(const Zone& zone) const {
     std::map<SubzoneID, RuntimeSubzone> all_subzones{};
 
     for (const auto& subzone: zone.get_all_subzones()) {
-        auto dimensions = zone.get_dimensions();
+        const auto& dimensions = subzone->get_dimensions();
         all_subzones.insert_or_assign(subzone->get_id(),
                                       assemble_runtime_subzone(*subzone, dimensions.get_width(),
                                                                dimensions.get_height()));
@@ -58,16 +58,22 @@ RuntimeZone MapCatalog::assemble_runtime_zone(const Zone& zone) const {
 
 RuntimeSubzone MapCatalog::assemble_runtime_subzone(const SubZone& subzone, uint16_t width,
                                                     uint16_t height) const {
-    auto& layer = subzone.get_layer(LayerType::GROUND);
+    auto& layer = subzone.get_layer(LayerType::LAND);
 
     std::map<TilePosition, RuntimeTile> all_tiles{};
 
     for (uint16_t y = 0; y < height; y++) {
         for (uint16_t x = 0; x < width; x++) {
             auto& tile = layer.get_tile(x, y, width);
-            auto tile_prop = properties.get_tile_property(tile.get_type());
+            const auto tile_type = tile.get_type();
 
-            if (tile.get_type() == TileType::SOIL || tile_prop.is_placeable) {
+            if (!tile_type) {
+                all_tiles.insert_or_assign(TilePosition(x, y), RuntimeTile{});
+                continue;
+            }
+
+            const auto tile_prop = properties.get_tile_property(*tile_type);
+            if (*tile_type == TileType::SOIL || tile_prop.is_placeable) {
                 all_tiles.insert_or_assign(TilePosition(x, y), RuntimeTile{});
             }
         }

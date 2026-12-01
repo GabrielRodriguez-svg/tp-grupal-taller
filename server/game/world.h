@@ -226,6 +226,8 @@ public:
 
     const Dimension& get_zone_dimensions(const ZoneType& zone) const;
 
+    const Dimension& get_zone_dimensions(const ZoneType& zone, const SubzoneID& subzone) const;
+
     bool is_bed_tile(const ZoneLocation& location, const TilePosition& position) const;
 
     std::vector<TilePosition> get_bed_tiles() const;
@@ -260,6 +262,9 @@ public:
                                             const uint16_t y_tile_pos) const;
 
     bool is_in_range(const ZoneType& type, const uint16_t x_tile_post,
+                     const uint16_t y_tile_pos) const;
+
+    bool is_in_range(const ZoneType& type, const SubzoneID& subzone, const uint16_t x_tile_pos,
                      const uint16_t y_tile_pos) const;
 };
 

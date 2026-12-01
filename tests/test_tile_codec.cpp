@@ -12,7 +12,7 @@
 
 void test_known_ids(const TileCodec& codec) {
     // 1. EMPTY
-    assert(codec.encode("") == 0);
+    assert(codec.encode("EMPTY") == 0);
     assert(codec.decode_string(0) == "");
     assert(codec.decode(0).tileset == nullptr);
 
@@ -69,6 +69,8 @@ void test_error_handling(const TileCodec& codec) {
     expect_throw([&] { codec.encode("dirt_path:0,8"); });     // Y fuera de rango (max 7)
     expect_throw([&] { codec.encode("fake_tileset:0,0"); });  // Inexistent tileset
     expect_throw([&] { codec.encode("bad_format"); });        // No ':' nor ','
+    expect_throw([&] { codec.encode(""); });                  // Empty references are invalid
+    expect_throw([&] { codec.encode("ground:1,2junk"); });    // Trailing data is invalid
     expect_throw([&] { codec.decode(999999); });              // ID out of range
 }
 

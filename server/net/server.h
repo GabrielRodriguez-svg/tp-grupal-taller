@@ -9,6 +9,7 @@
 #include "../../common/loader/toml_loader.h"
 #include "../../common/printer.h"
 #include "../../common/queue.h"
+#include "../../common/tile_codec.h"
 #include "../game/games_monitor.h"
 #include "../game/map/load_maps.h"
 #include "../game/map_catalog.h"
@@ -22,6 +23,7 @@ private:
     Input input;
     Printer printer;
     JsonManager json_manager;
+    TileCodec tile_codec;
     MapLoader map_loader;
     MapsLoader maps_loader;
     MapCatalog catalog;

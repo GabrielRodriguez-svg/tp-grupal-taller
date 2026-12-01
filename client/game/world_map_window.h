@@ -12,6 +12,7 @@
 
 #include "common/protocol/game/server_to_client/players_on_map.h"
 #include "common/protocol/game/server_to_client/world_map.h"
+#include "game/tileset_catalog.h"
 #include "game/ui/text_renderer.h"
 
 /*
@@ -33,6 +34,7 @@ private:
     };
 
     SDL2pp::Renderer& renderer;
+    const TilesetCatalog& catalog;
     TextRenderer title_font;
     TextRenderer body_font;
     SDL2pp::Texture background;
@@ -45,7 +47,7 @@ private:
     static std::vector<Page> pages_of(const ServerOp::WorldMapDTO& world);
     static std::string title_of(const Page& page);
     static const char* zone_name(ZoneType type);
-    static MapView view_of(const ServerOp::ZoneMap& zone, const SDL2pp::Rect& area);
+    static MapView view_of(const ServerOp::SubzoneMap& subzone, const SDL2pp::Rect& area);
     static SDL_Color color_of_player(EntityID id);
     static bool is_on_page(const PlayerOnMap& player, const Page& page);
 
@@ -64,7 +66,7 @@ private:
     void draw_controls(std::size_t page_count);
 
 public:
-    explicit WorldMapWindow(SDL2pp::Renderer& renderer);
+    WorldMapWindow(SDL2pp::Renderer& renderer, const TilesetCatalog& catalog);
 
     void open();
     void close();

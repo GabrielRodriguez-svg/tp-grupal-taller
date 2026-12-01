@@ -21,17 +21,17 @@ using SubzoneID = uint8_t;
 class Zone {
 private:
     ZoneType type;
-    Dimension dimensions;
     std::map<SubzoneID, SubZone> subzones;
 
 public:
-    Zone(const ZoneType type, std::map<SubzoneID, SubZone>&& sub_zones, const uint32_t width,
-         const uint32_t height);
+    Zone(const ZoneType type, std::map<SubzoneID, SubZone>&& sub_zones);
 
 
     ZoneType get_type() const;
 
     const Dimension& get_dimensions() const;
+
+    const Dimension& get_dimensions(const SubzoneID& subzone_id) const;
 
     const SubZone& get_subzone(const SubzoneID& subzone_id) const;
 
@@ -40,6 +40,8 @@ public:
     // retorna un booleano que indica si dado un x e y de la posición en tiles
     // el mismo está en el rango de las dimensiones
     bool is_in_range(const uint16_t x, const uint16_t y) const;
+
+    bool is_in_range(const SubzoneID& subzone_id, const uint16_t x, const uint16_t y) const;
 
     // retorna todos los tiles de una subzona;
     // interamente llama a get_all_tiles con subzona = 0

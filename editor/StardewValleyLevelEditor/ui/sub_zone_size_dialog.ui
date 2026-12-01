@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>SubZoneSizeDialog</class>
+ <widget class="QDialog" name="SubZoneSizeDialog">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>640</width>
+    <height>400</height>
+   </rect>
+  </property>
+  <property name="windowTitle">
+   <string>Dimensiones de la subzona</string>
+  </property>
+  <property name="styleSheet">
+   <string notr="true">QFrame#backdrop {
+	background-color: rgba(0, 0, 0, 140);
+}
+
+QFrame#card {
+	border-image: url(:/textures/HomesteadTexture.png) 32 32 32 32 stretch stretch;
+	border: 16px transparent;
+}
+
+/* (copied so Designer shows them too) */
+QPushButton[class=&quot;MedievalButton&quot;] {
+	background: transparent;
+	border-image: url(:/textures/MedievalButtonNormal.png);
+	border: 16px transparent;
+	padding: 0px;
+}
+QPushButton[class=&quot;MedievalButton&quot;]:hover {
+	border-image: url(:/textures/MedievalButtonHover.png);
+}
+QPushButton[class=&quot;MedievalButton&quot;]:pressed {
+	border-image: url(:/textures/MedievalButtonPressed.png);
+}</string>
+  </property>
+  <layout class="QVBoxLayout" name="dialogLayout">
+   <property name="leftMargin">
+    <number>0</number>
+   </property>
+   <property name="topMargin">
+    <number>0</number>
+   </property>
+   <property name="rightMargin">
+    <number>0</number>
+   </property>
+   <property name="bottomMargin">
+    <number>0</number>
+   </property>
+   <item>
+    <widget class="QFrame" name="backdrop">
+     <layout class="QVBoxLayout" name="backdropLayout">
+      <item>
+       <widget class="QFrame" name="card">
+        <layout class="QVBoxLayout" name="cardLayout">
+         <property name="spacing">
+          <number>12</number>
+         </property>
+         <item>
+          <widget class="QLabel" name="titleLabel">
+           <property name="text">
+            <string>Dimensiones de la subzona</string>
+           </property>
+           <property name="alignment">
+            <set>Qt::AlignmentFlag::AlignCenter</set>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <layout class="QGridLayout" name="sizeLayout">
+           <property name="horizontalSpacing">
+            <number>12</number>
+           </property>
+           <property name="verticalSpacing">
+            <number>8</number>
+           </property>
+           <item row="0" column="0">
+            <widget class="QLabel" name="widthLabel">
+             <property name="text">
+              <string>Ancho</string>
+             </property>
+             <property name="buddy">
+              <cstring>widthSpinBox</cstring>
+             </property>
+            </widget>
+           </item>
+           <item row="0" column="1">
+            <widget class="QSpinBox" name="widthSpinBox">
+             <property name="suffix">
+              <string> tiles</string>
+             </property>
+            </widget>
+           </item>
+           <item row="1" column="0">
+            <widget class="QLabel" name="heightLabel">
+             <property name="text">
+              <string>Alto</string>
+             </property>
+             <property name="buddy">
+              <cstring>heightSpinBox</cstring>
+             </property>
+            </widget>
+           </item>
+           <item row="1" column="1">
+            <widget class="QSpinBox" name="heightSpinBox">
+             <property name="suffix">
+              <string> tiles</string>
+             </property>
+            </widget>
+           </item>
+          </layout>
+         </item>
+         <item>
+          <layout class="QHBoxLayout" name="buttonsLayout">
+           <property name="spacing">
+            <number>8</number>
+           </property>
+           <item>
+            <widget class="QPushButton" name="cancelButton">
+             <property name="text">
+              <string>Cancelar</string>
+             </property>
+             <property name="class" stdset="0">
+              <string>MedievalButton</string>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QPushButton" name="acceptButton">
+             <property name="text">
+              <string>Aceptar</string>
+             </property>
+             <property name="default">
+              <bool>true</bool>
+             </property>
+             <property name="class" stdset="0">
+              <string>MedievalButton</string>
+             </property>
+            </widget>
+           </item>
+          </layout>
+         </item>
+        </layout>
+       </widget>
+      </item>
+     </layout>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <tabstops>
+  <tabstop>widthSpinBox</tabstop>
+  <tabstop>heightSpinBox</tabstop>
+  <tabstop>acceptButton</tabstop>
+  <tabstop>cancelButton</tabstop>
+ </tabstops>
+ <resources/>
+ <connections/>
+</ui>

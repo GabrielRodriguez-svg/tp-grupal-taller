@@ -1,5 +1,7 @@
 #include <algorithm>
 #include <array>
+#include <cctype>
+#include <charconv>
 #include <cmath>
 #include <cstdint>
 #include <functional>
@@ -7,9 +9,12 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <sstream>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <utility>
+#include <vector>
 
 #include "common/constants.h"
 #include "common/entity/entity_kind.h"
@@ -27,15 +32,24 @@
 #include "common/protocol/game/server_to_client/inventory_dto.h"
 #include "common/protocol/game/server_to_client/multiplayer_code.h"
 #include "common/protocol/game/server_to_client/server_msg.h"
+#include "common/protocol/inventory/crop_type.h"
+#include "common/protocol/inventory/decoration_type.h"
 #include "common/protocol/inventory/item_info.h"
 #include "common/protocol/inventory/item_type.h"
+#include "common/protocol/inventory/ore_type.h"
+#include "common/protocol/inventory/product_type.h"
 #include "common/protocol/inventory/quality.h"
+#include "common/protocol/inventory/seed_type.h"
+#include "common/protocol/inventory/tool_type.h"
 #include "common/queue.h"
 #include "server/game/client_message_handler.h"
 #include "server/game/code_generator.h"
 #include "server/game/entity/collision_checker.h"
 #include "server/game/entity/npc/npc.h"
 #include "server/game/entity/player/player.h"
+#include "server/game/entity/player/vitals.h"
+#include "server/game/inventory/inventory_status.h"
+#include "server/game/inventory/item/item_factory.h"
 #include "server/game/inventory/item/product/product.h"
 #include "server/game/inventory/item/seed/seed.h"
 #include "server/game/map/zone_location.h"
@@ -46,6 +60,245 @@
 #include "game.h"
 
 namespace {
+
+enum class CheatKind {
+    HELP,
+    RESTORE_LIFE,
+    RESTORE_ENERGY,
+    SET_LIFE,
+    SET_ENERGY,
+    ADD_LIFE,
+    ADD_ENERGY,
+    COINS,
+    ITEM,
+    PLANT
+};
+
+struct CheatCommand {
+    CheatKind kind;
+    uint32_t amount = 0;
+    ItemInfo item{};
+    SeedType seed = SeedType::STRAWBERRY;
+    uint16_t x = 0;
+    uint16_t y = 0;
+};
+
+std::optional<uint32_t> parse_positive_amount(std::string_view text) {
+    uint32_t value = 0;
+    const auto result = std::from_chars(text.data(), text.data() + text.size(), value);
+    if (result.ec != std::errc{} || result.ptr != text.data() + text.size() || value == 0) {
+        return std::nullopt;
+    }
+    return value;
+}
+
+std::optional<uint16_t> parse_coordinate(std::string_view text) {
+    uint16_t value = 0;
+    const auto result = std::from_chars(text.data(), text.data() + text.size(), value);
+    if (result.ec != std::errc{} || result.ptr != text.data() + text.size()) {
+        return std::nullopt;
+    }
+    return value;
+}
+
+std::optional<uint16_t> parse_stat_value(std::string_view text) {
+    uint16_t value = 0;
+    const auto result = std::from_chars(text.data(), text.data() + text.size(), value);
+    if (result.ec != std::errc{} || result.ptr != text.data() + text.size()) {
+        return std::nullopt;
+    }
+    return value;
+}
+
+std::optional<SeedType> parse_seed(std::string_view name) {
+    if (name == "strawberry" || name == "fresa")
+        return SeedType::STRAWBERRY;
+    if (name == "green_onion" || name == "green-onion" || name == "cebolla") {
+        return SeedType::GREEN_ONION;
+    }
+    if (name == "potato" || name == "papa")
+        return SeedType::POTATO;
+    if (name == "pumpkin" || name == "calabaza")
+        return SeedType::PUMPKIN;
+    return std::nullopt;
+}
+
+std::optional<ItemInfo> parse_cheat_item(const std::string& category, const std::string& name) {
+    if (category == "seed" || category == "semilla") {
+        const auto seed = parse_seed(name);
+        if (seed) {
+            return ItemInfo{static_cast<uint8_t>(ItemType::SEED), static_cast<uint8_t>(*seed),
+                            static_cast<uint8_t>(Quality::Base)};
+        }
+    } else if (category == "crop" || category == "cultivo" || category == "cosecha") {
+        const auto seed = parse_seed(name);
+        if (seed) {
+            return ItemInfo{static_cast<uint8_t>(ItemType::CROP), static_cast<uint8_t>(*seed),
+                            static_cast<uint8_t>(Quality::Base)};
+        }
+    } else if (category == "ore" || category == "mineral") {
+        if (name == "coal" || name == "carbon") {
+            return ItemInfo{static_cast<uint8_t>(ItemType::ORE),
+                            static_cast<uint8_t>(OreType::COAL),
+                            static_cast<uint8_t>(Quality::Base)};
+        }
+        if (name == "lapis_lazuli" || name == "lapis") {
+            return ItemInfo{static_cast<uint8_t>(ItemType::ORE),
+                            static_cast<uint8_t>(OreType::LAPIS_LAZULI),
+                            static_cast<uint8_t>(Quality::Base)};
+        }
+        if (name == "silver" || name == "plata") {
+            return ItemInfo{static_cast<uint8_t>(ItemType::ORE),
+                            static_cast<uint8_t>(OreType::SILVER),
+                            static_cast<uint8_t>(Quality::Base)};
+        }
+        if (name == "gold" || name == "oro") {
+            return ItemInfo{static_cast<uint8_t>(ItemType::ORE),
+                            static_cast<uint8_t>(OreType::GOLD),
+                            static_cast<uint8_t>(Quality::Base)};
+        }
+    } else if (category == "product" || category == "producto") {
+        if (name == "milk" || name == "leche") {
+            return ItemInfo{static_cast<uint8_t>(ItemType::ANIMAL_PRODUCT),
+                            static_cast<uint8_t>(ProductType::MILK),
+                            static_cast<uint8_t>(Quality::Base)};
+        }
+        if (name == "egg" || name == "huevo") {
+            return ItemInfo{static_cast<uint8_t>(ItemType::ANIMAL_PRODUCT),
+                            static_cast<uint8_t>(ProductType::EGG),
+                            static_cast<uint8_t>(Quality::Base)};
+        }
+    } else if (category == "decoration" || category == "decoracion") {
+        static const std::map<std::string, ItemDecorationType> decorations{
+                {"chair", ItemDecorationType::CHAIR},
+                {"silla", ItemDecorationType::CHAIR},
+                {"small_table", ItemDecorationType::SMALL_TABLE},
+                {"table", ItemDecorationType::TABLE},
+                {"mesa", ItemDecorationType::TABLE},
+                {"armchair", ItemDecorationType::ARMCHAIR},
+                {"library", ItemDecorationType::LIBRARY},
+                {"bookshelf", ItemDecorationType::LIBRARY},
+                {"dresser", ItemDecorationType::DRESSER},
+                {"pot", ItemDecorationType::POT},
+                {"lamp", ItemDecorationType::LAMP},
+                {"small_rug", ItemDecorationType::SMALL_RUG},
+                {"large_rug", ItemDecorationType::LARGE_RUG},
+                {"fire_place", ItemDecorationType::FIRE_PLACE},
+                {"piano", ItemDecorationType::PIANO},
+                {"tv", ItemDecorationType::TV},
+                {"picture_ledge", ItemDecorationType::PICTURE_LEDGE}};
+        const auto decoration = decorations.find(name);
+        if (decoration != decorations.end()) {
+            return ItemInfo{static_cast<uint8_t>(ItemType::DECORATION),
+                            static_cast<uint8_t>(decoration->second),
+                            static_cast<uint8_t>(Quality::Base)};
+        }
+    } else if (category == "tool" || category == "herramienta") {
+        static const std::map<std::string, ToolType> tools{{"pickaxe", ToolType::PICKAXE},
+                                                           {"pico", ToolType::PICKAXE},
+                                                           {"shovel", ToolType::SHOVEL},
+                                                           {"pala", ToolType::SHOVEL},
+                                                           {"sword", ToolType::SWORD},
+                                                           {"espada", ToolType::SWORD},
+                                                           {"watering_can", ToolType::WATERING_CAN},
+                                                           {"watering-can", ToolType::WATERING_CAN},
+                                                           {"regadera", ToolType::WATERING_CAN}};
+        const auto tool = tools.find(name);
+        if (tool != tools.end()) {
+            return ItemInfo{static_cast<uint8_t>(ItemType::TOOL),
+                            static_cast<uint8_t>(tool->second),
+                            static_cast<uint8_t>(Quality::Base)};
+        }
+    } else if (category == "chest" || category == "cofre") {
+        if (name == "chest" || name == "cofre") {
+            return ItemInfo{static_cast<uint8_t>(ItemType::CHEST), 0,
+                            static_cast<uint8_t>(Quality::Base)};
+        }
+    }
+    return std::nullopt;
+}
+
+std::optional<CheatCommand> parse_cheat_command(const std::string& text) {
+    std::istringstream input(text);
+    std::vector<std::string> tokens;
+    for (std::string token; input >> token;) {
+        std::transform(token.begin(), token.end(), token.begin(), [](unsigned char character) {
+            return static_cast<char>(std::tolower(character));
+        });
+        tokens.push_back(std::move(token));
+    }
+    if (tokens.empty())
+        return std::nullopt;
+
+    auto& command = tokens.front();
+    if (!command.empty() && command.front() == '/') {
+        command.erase(command.begin());
+    }
+    if (command == "help" || command == "ayuda") {
+        return tokens.size() == 1 ? std::optional(CheatCommand{CheatKind::HELP}) : std::nullopt;
+    }
+    if (command == "vida" || command == "curar" || command == "energia" ||
+        command == "recuperar_energia") {
+        if (tokens.size() > 2 ||
+            (command != "vida" && command != "energia" && tokens.size() != 1)) {
+            return std::nullopt;
+        }
+        if (tokens.size() == 2) {
+            const auto value = parse_stat_value(tokens[1]);
+            if (!value)
+                return std::nullopt;
+            return CheatCommand{command == "energia" ? CheatKind::SET_ENERGY : CheatKind::SET_LIFE,
+                                *value};
+        }
+        return CheatCommand{command == "energia" || command == "recuperar_energia" ?
+                                    CheatKind::RESTORE_ENERGY :
+                                    CheatKind::RESTORE_LIFE};
+    }
+    if (command == "mas_vida" || command == "mas_energia" || command == "monedas") {
+        if (tokens.size() > 2)
+            return std::nullopt;
+        const auto amount = tokens.size() == 2 ?
+                                    parse_positive_amount(tokens[1]) :
+                                    std::optional<uint32_t>(command == "monedas" ? 0 : 10);
+        if (!amount)
+            return std::nullopt;
+        if (command == "monedas" && tokens.size() != 2)
+            return std::nullopt;
+        return CheatCommand{command == "mas_vida"    ? CheatKind::ADD_LIFE :
+                            command == "mas_energia" ? CheatKind::ADD_ENERGY :
+                                                       CheatKind::COINS,
+                            *amount};
+    }
+    if (command == "item" || command == "objeto") {
+        if (tokens.size() < 3 || tokens.size() > 4)
+            return std::nullopt;
+        const auto item = parse_cheat_item(tokens[1], tokens[2]);
+        const auto amount =
+                tokens.size() == 4 ? parse_positive_amount(tokens[3]) : std::optional<uint32_t>(1);
+        if (!item || !amount || *amount > 450 ||
+            (static_cast<ItemType>(item->item_type) == ItemType::TOOL && *amount != 1)) {
+            return std::nullopt;
+        }
+        auto result = CheatCommand{CheatKind::ITEM, *amount};
+        result.item = *item;
+        return result;
+    }
+    if (command == "plantar" || command == "plant") {
+        if (tokens.size() != 4)
+            return std::nullopt;
+        const auto seed = parse_seed(tokens[1]);
+        const auto x = parse_coordinate(tokens[2]);
+        const auto y = parse_coordinate(tokens[3]);
+        if (!seed || !x || !y)
+            return std::nullopt;
+        auto result = CheatCommand{CheatKind::PLANT};
+        result.seed = *seed;
+        result.x = *x;
+        result.y = *y;
+        return result;
+    }
+    return std::nullopt;
+}
 
 bool inventories_equal(const std::vector<SlotInfo>& left, const std::vector<SlotInfo>& right) {
     return left.size() == right.size() &&
@@ -62,6 +315,11 @@ bool inventories_equal(const std::vector<SlotInfo>& left, const std::vector<Slot
 
 void Game::send_chat(const std::string& player_name, const std::string& text,
                      const KindMessage& kind, const std::optional<std::string>& recipient) {
+    if (kind == KindMessage::CHEAT) {
+        send_cheat(player_name, text);
+        return;
+    }
+
     if (kind == KindMessage::NPC_COMMAND) {
         send_npc_command(player_name, text, recipient);
         return;
@@ -72,10 +330,6 @@ void Game::send_chat(const std::string& player_name, const std::string& text,
     if (recipient.has_value()) {
         // si hay destinatario, le mandamos el mensaje solo a él
         send_to(recipient.value(), std::move(chat_message));
-    } else if (kind == KindMessage::CHEAT) {
-        // si es de tipo cheat, debemos procesarlo y devolver el resultado
-        // to do; procesar el cheat y devolver el resultado
-
     } else if (kind == KindMessage::SYSTEM) {
         // éste caso nunca debería llegar al server, ya que system solo manda el server
         // en éste caso por más que llegue no hacemos nada.
@@ -84,6 +338,125 @@ void Game::send_chat(const std::string& player_name, const std::string& text,
         // si no hay destinatario, le mandamos el mensaje a todos los jugadores
         broadcast(chat_message, [](const Player&) { return true; });
     }
+}
+
+void Game::send_cheat(const std::string& player_name, const std::string& text) {
+    const auto player_it = players.find(player_name);
+    if (player_it == players.end() || !player_it->second.second.connected()) {
+        return;
+    }
+
+    auto& player = player_it->second.second;
+    const auto previous_inventory = player.inventory_slots();
+    const auto previous_coins = player.get_actual_coins();
+    const auto previous_life = player.get_vitals().get_life();
+    const auto previous_energy = player.get_vitals().get_energy();
+    auto answer = std::string{};
+    const auto command = parse_cheat_command(text);
+
+    if (!command) {
+        answer = "Comando inválido. Escribí /ayuda para ver los cheats disponibles.";
+    } else {
+        switch (command->kind) {
+            case CheatKind::HELP:
+                answer = "Cheats: /vida [cantidad], /curar, /energia [cantidad], "
+                         "/mas_vida [cantidad], "
+                         "/mas_energia [cantidad], /monedas <cantidad>, "
+                         "/item <semilla|crop|mineral|producto|decoracion|herramienta|cofre> "
+                         "<nombre> [cantidad], /plantar <cultivo> <x> <y>.";
+                break;
+
+            case CheatKind::RESTORE_LIFE:
+                player.get_vitals().set_life(player.get_vitals().get_max_life());
+                answer = "Vida recuperada.";
+                break;
+
+            case CheatKind::RESTORE_ENERGY:
+                player.get_vitals().set_energy(player.get_vitals().get_max_energy());
+                answer = "Energía recuperada.";
+                break;
+
+            case CheatKind::SET_LIFE:
+                player.get_vitals().set_life(static_cast<uint16_t>(command->amount));
+                answer = "Vida actualizada.";
+                break;
+
+            case CheatKind::SET_ENERGY:
+                player.get_vitals().set_energy(static_cast<uint16_t>(command->amount));
+                answer = "Energía actualizada.";
+                break;
+
+            case CheatKind::ADD_LIFE: {
+                player.get_vitals().increase_max_life(command->amount);
+                answer = "Vida máxima aumentada.";
+                break;
+            }
+
+            case CheatKind::ADD_ENERGY: {
+                player.get_vitals().increase_max_energy(command->amount);
+                answer = "Energía máxima aumentada.";
+                break;
+            }
+
+            case CheatKind::COINS:
+                if (command->amount >
+                    std::numeric_limits<uint32_t>::max() - player.get_actual_coins()) {
+                    answer = "La cantidad de monedas excede el máximo permitido.";
+                } else {
+                    player.get_wallet().add_amount(command->amount);
+                    answer = "Monedas agregadas.";
+                }
+                break;
+
+            case CheatKind::ITEM: {
+                auto item = make_item(command->item);
+                if (item == nullptr) {
+                    answer = "Ese objeto no está disponible.";
+                    break;
+                }
+                const auto result = player.add_item(std::move(item), command->amount);
+                if (result == InventoryResponse::OK) {
+                    answer = "Objeto agregado al inventario.";
+                } else if (result == InventoryResponse::REPEATED_TOOL) {
+                    answer = "Ya tenés esa herramienta.";
+                } else {
+                    answer = "No se pudo agregar el objeto; revisá el espacio del inventario.";
+                }
+                break;
+            }
+
+            case CheatKind::PLANT: {
+                const TilePosition position(command->x, command->y);
+                if (!world.is_walkable(ZoneType::FARM, 0, position)) {
+                    answer = "No se puede plantar en esa posición de la granja.";
+                    break;
+                }
+                const auto till_result = world.till(ZoneType::FARM, position);
+                if (till_result != ActionResultGame::OK &&
+                    till_result != ActionResultGame::NOT_READY) {
+                    answer = "La posición no es tierra cultivable.";
+                    break;
+                }
+                const auto plant_result = world.plant(ZoneType::FARM, position,
+                                                      std::make_unique<Seed>(command->seed));
+                answer = plant_result == ActionResultGame::OK ?
+                                 "Planta agregada a la granja." :
+                                 "No se pudo plantar en esa posición.";
+                break;
+            }
+        }
+    }
+
+    auto current_inventory = player.inventory_slots();
+    if (!inventories_equal(previous_inventory, current_inventory)) {
+        send_to(player_name, ServerMessage(InventoryDTO(std::move(current_inventory))));
+    }
+    if (previous_coins != player.get_actual_coins() ||
+        previous_life != player.get_vitals().get_life() ||
+        previous_energy != player.get_vitals().get_energy()) {
+        send_self_stats(player_name);
+    }
+    send_to(player_name, ServerMessage(ChatMessageDTO(KindMessage::SYSTEM, "CHEAT", answer)));
 }
 
 void Game::send_npc_command(const std::string& player_name, const std::string& text,
