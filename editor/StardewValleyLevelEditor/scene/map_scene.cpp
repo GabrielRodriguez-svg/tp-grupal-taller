@@ -1,6 +1,7 @@
 #include "scene/map_scene.h"
 
 #include <QColor>
+#include <QGraphicsView>
 #include <QKeyEvent>
 #include <QPainter>
 #include <QPen>
@@ -62,7 +63,10 @@ int MapScene::currentLayer() const { return m_currentLayer; }
 
 void MapScene::setCollisionsVisible(bool visible) {
     m_collisionsVisible = visible;
-    update();
+    // The tint is not an item, so the views must repaint it themselves
+    for (QGraphicsView* view: views()) {
+        view->viewport()->update();
+    }
 }
 
 void MapScene::setCurrentLayer(int layer) {
