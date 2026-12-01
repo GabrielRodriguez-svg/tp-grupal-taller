@@ -30,6 +30,7 @@
 #include "map/subzone.h"
 #include "map/tile_position.h"
 #include "map/zone.h"
+#include "map/zone_location.h"
 #include "plant/plant.h"
 #include "server/game/dungeon_rules.h"
 #include "server/game/entity/animal/animal.h"
@@ -215,6 +216,10 @@ public:
                                                   const SubzoneID& subzone) const;
 
     const Dimension& get_zone_dimensions(const ZoneType& zone) const;
+
+    bool is_bed_tile(const ZoneLocation& location, const TilePosition& position) const;
+
+    std::vector<TilePosition> get_bed_tiles() const;
 
     /*
         CONSULTAS PARA MOVIMIENTO Y COLISIONES (las usa el CollisionChecker)

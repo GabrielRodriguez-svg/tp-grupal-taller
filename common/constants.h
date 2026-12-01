@@ -150,9 +150,9 @@ constexpr float DEFAULT_HITBOX_WIDTH = 1.0f;
 constexpr float DEFAULT_HITBOX_HEIGHT = 1.0f;
 
 /* PLAYER HITBOX */
-constexpr float PLAYER_OFFSET_X = 0.3f;
-constexpr float PLAYER_OFFSET_Y = 0.6f;
-constexpr float PLAYER_WIDTH = 0.4f;
+constexpr float PLAYER_OFFSET_X = 0.2f;
+constexpr float PLAYER_OFFSET_Y = 0.7f;
+constexpr float PLAYER_WIDTH = 0.6f;
 constexpr float PLAYER_HEIGHT = 0.3f;
 
 /* NPC HITBOX */
@@ -205,13 +205,13 @@ constexpr uint32_t SKULL_ATTACK_DURATION = ticks_from_seconds(0.5);
 constexpr uint32_t SKULL_ATTACK_COOLDOWN = ticks_from_seconds(2.0);
 constexpr float SKULL_STOP_DISTANCE = 2.5f;
 constexpr float SKULL_ATTACK_RANGE = 4.0f;
-constexpr float SKULL_BASE_SPEED = 1.5f;
-constexpr float FLAME_BASE_SPEED = 5.0f;
+constexpr float SKULL_BASE_SPEED = 1.2f;
+constexpr float FLAME_BASE_SPEED = 4.5f;
 constexpr float FLAME_GREEN_SPEED_FACTOR = 0.5f;
 constexpr uint16_t FLAME_GREEN_DAMAGE_FACTOR = 2;
 
 /* ESQUELETO */
-constexpr float SKELETON_SPEED = 1.5f;
+constexpr float SKELETON_SPEED = 1.2f;
 constexpr float SKELETON_STOP_DISTANCE = 0.8f;
 constexpr float SKELETON_ATTACK_RANGE = 1.0f;
 constexpr uint32_t SKELETON_ATTACK_DURATION = ticks_from_seconds(0.4);
@@ -219,18 +219,18 @@ constexpr uint32_t SKELETON_ATTACK_COOLDOWN = ticks_from_seconds(1.0);
 constexpr uint32_t SKELETON_REVIVE_DELAY = ticks_from_seconds(10.0);
 
 /* ORCO */
-constexpr float ORC_SPEED = 1.8f;
+constexpr float ORC_SPEED = 1.35f;
 constexpr float ORC_STOP_DISTANCE = 0.8f;
 constexpr float ORC_ATTACK_RANGE = 1.0f;
 constexpr uint32_t ORC_ATTACK_DURATION = ticks_from_seconds(0.4);
 constexpr uint32_t ORC_ATTACK_COOLDOWN = ticks_from_seconds(1.2);
 constexpr float ORC_SILVER_DROP_CHANCE = 0.20f;
-constexpr uint8_t ORC_GROUP_MIN = 3;
-constexpr uint8_t ORC_GROUP_MAX = 6;
+constexpr uint8_t ORC_GROUP_MIN = 1;
+constexpr uint8_t ORC_GROUP_MAX = 2;
 
 /* VAMPIRO */
-constexpr float VAMPIRE_FEMALE_SPEED = 2.2f;  // la vampira es más rápida
-constexpr float VAMPIRE_MALE_SPEED = 1.8f;    // el daño mayor sale del .toml
+constexpr float VAMPIRE_FEMALE_SPEED = 1.2f;  // la vampira es más rápida
+constexpr float VAMPIRE_MALE_SPEED = 1.1f;    // el daño mayor sale del .toml
 constexpr float VAMPIRE_STOP_DISTANCE = 0.8f;
 constexpr float VAMPIRE_ATTACK_RANGE = 1.0f;
 constexpr uint32_t VAMPIRE_ATTACK_DURATION = ticks_from_seconds(0.4);

@@ -47,6 +47,8 @@ public:
 
     Rectangle hitbox_at(const Position& position) const override;
 
+    EntityCollisionPolicy collision_policy() const override;
+
     void update(const CollisionChecker& checker) override;
 
     bool has_product() const;

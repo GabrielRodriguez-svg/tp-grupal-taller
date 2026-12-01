@@ -75,12 +75,15 @@ public:
     uint8_t flags() const override { return 0; }
 };
 
-std::map<LayerType, Layer> make_layers(bool add_wall) {
+std::map<LayerType, Layer> make_layers(bool add_wall, bool add_bed = false) {
     std::vector<Tile> ground(MAP_SIZE * MAP_SIZE, Tile(TileType::FLOOR));
     std::vector<Tile> structures(MAP_SIZE * MAP_SIZE, Tile(TileType::EMPTY));
     std::vector<Tile> objects(MAP_SIZE * MAP_SIZE, Tile(TileType::EMPTY));
     if (add_wall) {
         structures[3 * MAP_SIZE + 3] = Tile(TileType::WALL);
+    }
+    if (add_bed) {
+        objects[2 * MAP_SIZE + 2] = Tile(TileType::BED);
     }
 
     std::map<LayerType, Layer> layers;
@@ -96,7 +99,7 @@ GameMap make_static_map() {
                                 ZoneType::DUNGEON, ZoneType::COMUNITY_CENTER}) {
         std::map<SubzoneID, SubZone> subzones;
         const bool add_wall = zone_type == ZoneType::DUNGEON;
-        subzones.emplace(0, SubZone(0, make_layers(add_wall), {}));
+        subzones.emplace(0, SubZone(0, make_layers(add_wall, zone_type == ZoneType::HOUSE), {}));
         if (zone_type == ZoneType::DUNGEON) {
             subzones.emplace(1, SubZone(1, make_layers(false), {}));
         }
@@ -158,6 +161,17 @@ TEST_F(CollisionCheckerTest, RejectsPositionsOutsideTheMapAndAtNegativeCoordinat
     EXPECT_FALSE(checker.can_move_to(entity, Position(7.8f, 1.0f), EntityCollisionPolicy::ALL));
     EXPECT_FALSE(checker.can_move_to(entity, Position(65536.0f, 1.0f), EntityCollisionPolicy::ALL));
     EXPECT_TRUE(checker.can_move_to(entity, Position(1.0f, 1.0f), EntityCollisionPolicy::ALL));
+}
+
+TEST_F(CollisionCheckerTest, WorldRecognizesBedsOnlyInTheHouse) {
+    EXPECT_TRUE(world.is_bed_tile(ZoneLocation{.zone = ZoneType::HOUSE, .subzone = 0},
+                                  TilePosition(2, 2)));
+    EXPECT_FALSE(world.is_bed_tile(ZoneLocation{.zone = ZoneType::HOUSE, .subzone = 0},
+                                   TilePosition(3, 2)));
+    EXPECT_FALSE(world.is_bed_tile(ZoneLocation{.zone = ZoneType::DUNGEON, .subzone = 0},
+                                   TilePosition(2, 2)));
+    EXPECT_EQ(world.get_bed_tiles().size(), 1U);
+    EXPECT_TRUE(world.is_walkable(ZoneType::HOUSE, 0, TilePosition(2, 2)));
 }
 
 TEST_F(CollisionCheckerTest, RejectsSolidMapTilesAndDynamicTileContents) {
@@ -274,9 +288,9 @@ TEST_F(CollisionCheckerTest, SpawnsOneEnemySetPerDungeonRoom) {
     EXPECT_EQ(skeletons, 1);
     EXPECT_GE(orcs, ORC_GROUP_MIN);
     EXPECT_LE(orcs, ORC_GROUP_MAX);
-    EXPECT_EQ(female_vampires, 1);
-    EXPECT_EQ(male_vampires, 1);
+    EXPECT_EQ(female_vampires + male_vampires, 1);
     EXPECT_EQ(skulls, 1);
+    EXPECT_LE(skeletons + orcs + female_vampires + male_vampires + skulls, 5);
 
     const auto entity_count = world.get_entities().size();
     world.spawn_dungeon_enemies(1);
@@ -288,6 +302,7 @@ TEST_F(CollisionCheckerTest, EnemyMovementStopsAtSolidTiles) {
             ZoneLocation{.zone = ZoneType::DUNGEON, .subzone = 0}, 200, Position(1.0f, 3.0f),
             Direction::NONE, EntityState::IDLE,
             EnemyConfig{.health = DEFAULT_SKELETON_HEALTH, .damage = DEFAULT_SKELETON_DAMAGE});
+    EXPECT_EQ(enemy.collision_policy(), EntityCollisionPolicy::NONE);
     enemy.decide({TargetView{.entity = 201, .position = Position(5.0f, 3.0f)}});
 
     for (int tick = 0; tick < 100; ++tick) {

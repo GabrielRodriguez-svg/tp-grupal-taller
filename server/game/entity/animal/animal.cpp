@@ -71,6 +71,8 @@ uint8_t Animal::flags() const {
     return static_cast<uint8_t>(EntityFlags::ENTITY_FLAG_NONE);
 }
 
+EntityCollisionPolicy Animal::collision_policy() const { return EntityCollisionPolicy::NONE; }
+
 Rectangle Animal::local_hitbox() const {
     return Rectangle{.width = ANIMAL_WIDTH,
                      .height = ANIMAL_HEIGHT,

@@ -271,8 +271,6 @@ void Enemy::mark_blooded() {
     }
 }
 
-EntityCollisionPolicy Enemy::collision_policy() const {
-    return EntityCollisionPolicy::IGNORE_ENEMIES;
-}
+EntityCollisionPolicy Enemy::collision_policy() const { return EntityCollisionPolicy::NONE; }
 
 bool Enemy::is_blooded() const { return blooded; }

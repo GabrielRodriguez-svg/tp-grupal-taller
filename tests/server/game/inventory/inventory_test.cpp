@@ -93,14 +93,7 @@ bool is_empty(const Inventory& inv, size_t idx) {
 
 struct InventoryUseContext {
     GameMap game_map{0, "test", {}};
-    RuntimeMap runtime_map{[] {
-        std::map<SubzoneID, RuntimeSubzone> subzones;
-        subzones.emplace(0, RuntimeSubzone(0, {}));
-
-        std::map<ZoneType, RuntimeZone> zones;
-        zones.emplace(ZoneType::VILLAGE, RuntimeZone(ZoneType::VILLAGE, std::move(subzones)));
-        return RuntimeMap(std::move(zones));
-    }()};
+    RuntimeMap runtime_map{std::map<ZoneType, RuntimeZone>{}};
     GameClock clock{1};
     RandomGenerator random_generator;
     EntityIDGenerator id_generator;

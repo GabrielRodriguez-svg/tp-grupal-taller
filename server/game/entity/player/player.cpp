@@ -97,11 +97,11 @@ void Player::update_movement_state(const CollisionChecker& collision_checker) {
 
     auto speed = BASE_SPEED * vitals.speed_multiplier();
     auto next = movement.calculate_next_position(position, direction, speed * delta_time);
-    if (collision_checker.can_move_to(*this, next, EntityCollisionPolicy::ALL)) {
+    if (collision_checker.can_move_to(*this, next, EntityCollisionPolicy::NONE)) {
         position = next;
     } else {
         position = collision_checker.get_closest_valid_position(*this, next,
-                                                                EntityCollisionPolicy::ALL);
+                                                                EntityCollisionPolicy::NONE);
     }
 
     if (state != EntityState::ATTACKING && state != EntityState::HURT &&
@@ -168,6 +168,15 @@ void Player::change_zone(const TriggerTarget& target) {
 }
 
 bool Player::is_sleeping() const { return state == EntityState::SLEEPING; }
+
+void Player::start_sleeping() {
+    if (vitals.is_unconscious()) {
+        return;
+    }
+    direction = Direction::NONE;
+    actual_state_duration = 0;
+    set_new_state(EntityState::SLEEPING);
+}
 
 
 void Player::recover_from_unconscious() {

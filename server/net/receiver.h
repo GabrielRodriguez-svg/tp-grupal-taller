@@ -22,8 +22,8 @@ using ClientQueue = std::shared_ptr<Queue<ServerMessage>>;
 class Receiver: public Thread {
 private:
     ServerProtocol& protocol;  // por referencia
-    GamesMonitor& monitor;
     MapCatalog& catalog;
+    GamesMonitor& monitor;
 
 
     GameQueue game_queue;  // esta queue se conecta/crea una vez se haya unido a una partida

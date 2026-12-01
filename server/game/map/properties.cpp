@@ -144,6 +144,10 @@ void Properties::load_tile_properties() {
                                                          .is_trigger = false,
                                                          .is_tillable = false,
                                                          .is_placeable = false}});
+    tile_properties.insert({TileType::BED, TileProperty{.is_solid = false,
+                                                        .is_trigger = false,
+                                                        .is_tillable = false,
+                                                        .is_placeable = false}});
 }
 
 void Properties::load_decoration_properties() {

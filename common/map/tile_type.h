@@ -43,6 +43,7 @@ enum class TileType : uint8_t {
     STUMP,
     SIGN,
     LAMP,
+    BED,
 
     COUNT  // para recorrer el enum en tests
 };
