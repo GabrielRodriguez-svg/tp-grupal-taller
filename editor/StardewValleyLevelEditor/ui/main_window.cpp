@@ -101,7 +101,7 @@ void MainWindow::configureSubZoneDrawer() {
             });
     connect(m_subZoneDrawer, &SubZoneDrawer::deleteRequested, this,
             [this](ZoneType zone, int subZoneId) {
-                deleteSubZone(zoneIndexOf(zone), subZoneId);
+                askAndDeleteSubZone(zoneIndexOf(zone), subZoneId);
                 m_subZoneDrawer->hide();
             });
 }
@@ -448,7 +448,7 @@ void MainWindow::askAndResizeSubZone(int zoneIndex, int subZoneId) {
     }
 }
 
-void MainWindow::deleteSubZone(int zoneIndex, int subZoneId) {
+void MainWindow::askAndDeleteSubZone(int zoneIndex, int subZoneId) {
     MapScene* scene = sceneFor(zoneIndex, subZoneId);
     if (!scene || !ensureTriggerPlacementInactive()) {
         return;
