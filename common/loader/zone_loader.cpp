@@ -81,7 +81,7 @@ std::vector<Tile> ZoneLoader::obtain_tiles(const json& tiles_json, uint32_t widt
 
         for (size_t x = 0; x < row.size(); ++x) {
             const auto& tile = row.at(x);
-            if (format_version == 5) {
+            if (format_version >= 5) {
                 if (!tile.is_string()) {
                     throw std::runtime_error("subzona " + std::to_string(subzone) + ", capa " +
                                              std::to_string(layer) + ", tile (" +
@@ -331,7 +331,7 @@ std::optional<SubZone> ZoneLoader::obtain_subzone(const json& j, const ZoneType&
             read_nonnegative_integer(required_field(j, subzone_json_key, "subzona"), "subzone",
                                      std::numeric_limits<SubzoneID>::max());
     const auto subzone = static_cast<SubzoneID>(subzone_value);
-    if (format_version == 5) {
+    if (format_version >= 5) {
         width = read_nonnegative_integer(
                 required_field(j, width_json_key, "subzona " + std::to_string(subzone)), "width",
                 std::numeric_limits<uint16_t>::max());
@@ -354,7 +354,7 @@ std::optional<SubZone> ZoneLoader::obtain_subzone(const json& j, const ZoneType&
 
     std::vector<uint8_t> collision;
     std::vector<PrefabPlacement> prefab_placements;
-    if (format_version == 5) {
+    if (format_version >= 5) {
         collision = obtain_collision(j, width, height, subzone);
         prefab_placements =
                 obtain_prefab_placements(j, width, height, subzone, j.at(layers_json_key).size());
@@ -377,7 +377,8 @@ std::optional<Zone> ZoneLoader::load_zone_from_path(const filesystem::path& zone
         const auto format_version = read_nonnegative_integer(
                 required_field(json_zone, format_version_json_key, "zona " + zone_path.string()),
                 "format_version", std::numeric_limits<uint32_t>::max());
-        if (format_version != 1 && format_version != 2 && format_version != 5) {
+        if (format_version != 1 && format_version != 2 && format_version != 5 &&
+            format_version != 6) {
             throw std::runtime_error("version de formato no soportada: " +
                                      std::to_string(format_version));
         }
@@ -388,7 +389,7 @@ std::optional<Zone> ZoneLoader::load_zone_from_path(const filesystem::path& zone
         const auto type_zone = static_cast<ZoneType>(type_value);
         uint32_t width = 0;
         uint32_t height = 0;
-        if (format_version != 5) {
+        if (format_version < 5) {
             width = read_nonnegative_integer(
                     required_field(json_zone, width_json_key, "zona " + zone_path.string()),
                     "width", std::numeric_limits<uint16_t>::max());
