@@ -7,6 +7,7 @@
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <system_error>
 #include <thread>
 #include <utility>
 #include <iostream>
@@ -155,6 +156,8 @@ bool Game::no_players_connected() {
 
 GameQueue Game::get_game_queue() const { return receiver; }
 
+bool Game::has_failed() const { return failed.load(); }
+
 void Game::tick() {
 
     std::lock_guard<std::mutex> lock(mutex);
@@ -174,23 +177,34 @@ void Game::run() {
     // inicializado con el valor del instante actual
     std::chrono::steady_clock::time_point next = std::chrono::steady_clock::now();
 
-    while (should_keep_running()) {
-        if (no_players_connected()) {
-            // sin jugadores conectados el juego no avanza, pero tampoco se cierra: así
-            // un jugador que se desconectó puede reanudar la partida más tarde
-            std::this_thread::sleep_for(TICK_PERIOD);
-            next = std::chrono::steady_clock::now();
-            continue;
-        }
+    const auto close_receiver = [this] {
+        try {
+            receiver->close();
+        } catch (const std::runtime_error&) {}
+    };
 
-        tick();
-        next += TICK_PERIOD;
-
-        std::this_thread::sleep_until(next);
-    }
     try {
-        receiver->close();
-    } catch (const std::runtime_error&) {}
+        while (should_keep_running()) {
+            if (no_players_connected()) {
+                // sin jugadores conectados el juego no avanza, pero tampoco se cierra: así
+                // un jugador que se desconectó puede reanudar la partida más tarde
+                std::this_thread::sleep_for(TICK_PERIOD);
+                next = std::chrono::steady_clock::now();
+                continue;
+            }
+
+            tick();
+            next += TICK_PERIOD;
+
+            std::this_thread::sleep_until(next);
+        }
+    } catch (...) {
+        close_receiver();
+        failed.store(true);
+        throw;
+    }
+
+    close_receiver();
 }
 
 void Game::update_unconscious_players() {
@@ -382,4 +396,7 @@ Game::~Game() {
     try {
         receiver->close();
     } catch (const std::runtime_error&) {}
+    try {
+        join();
+    } catch (const std::system_error&) {}
 }

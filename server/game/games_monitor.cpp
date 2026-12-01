@@ -37,6 +37,36 @@ GamesMonitor::GamesMonitor(const MapCatalog& catalog, TomlLoader& toml_loader):
     load_saved_games();
 }
 
+void GamesMonitor::reap_failed_games() const {
+    for (auto game = games.begin(); game != games.end();) {
+        if (game->second->has_failed()) {
+            // Game destruction joins its worker before releasing the game state.
+            game = games.erase(game);
+        } else {
+            ++game;
+        }
+    }
+}
+
+
+// GamesMonitor::GamesMonitor(
+//     const MapCatalog& catalog,
+//     Games&& games_,
+//     CodeGenerator&& code_generator
+// ):  code_generator(std::move(code_generator)), catalog(catalog), games(std::move(games_)) {
+
+//     result_add_player_translation[AddPlayerResult::OK] = LobbyStatus::SUCCESS;
+//     result_add_player_translation[AddPlayerResult::NAME_TAKEN] = LobbyStatus::NAME_TAKEN;
+//     result_add_player_translation[AddPlayerResult::GAME_FULL] = LobbyStatus::GAME_FULL;
+
+//     result_reconnect_player_translation[ReconnectPlayerResult::OK] = LobbyStatus::SUCCESS;
+//     result_reconnect_player_translation[ReconnectPlayerResult::PLAYER_NOT_FOUND] =
+//             LobbyStatus::PLAYER_NOT_FOUND;
+//     result_reconnect_player_translation[ReconnectPlayerResult::ALREADY_CONNECTED] =
+//             LobbyStatus::PLAYER_ALREADY_CONNECTED;
+
+// }
+
 
 bool GamesMonitor::is_valid_appearance(const Appearance& appear) const {
     if (appear.get_pants() == PantsID::None || appear.get_shirt() == ShirtID::None) {
@@ -69,6 +99,8 @@ LobbyStatus GamesMonitor::is_valid_data_join(const JoinRequirements& req) const 
 
 GameResult GamesMonitor::create_and_join(ClientQueue client_queue, CreateRequirements& req) {
     std::lock_guard<std::mutex> lock(mutex);
+    reap_failed_games();
+
     auto status = is_valid_data_create(req);
     if (status == LobbyStatus::SUCCESS) {
 
@@ -95,6 +127,7 @@ GameResult GamesMonitor::create_and_join(ClientQueue client_queue, CreateRequire
 
 GameResult GamesMonitor::join(ClientQueue client_queue, JoinRequirements& req) {
     std::lock_guard<std::mutex> lock(mutex);
+    reap_failed_games();
 
     auto status = is_valid_data_join(req);
 
@@ -124,6 +157,7 @@ GameResult GamesMonitor::join(ClientQueue client_queue, JoinRequirements& req) {
 
 GameResult GamesMonitor::resume(ClientQueue client_queue, const ResumeRequirements& req) {
     std::lock_guard<std::mutex> lock(mutex);
+    reap_failed_games();
 
     const auto& iter = games.find(req.game_id);
     if (iter != games.end()) {
@@ -141,6 +175,7 @@ GameResult GamesMonitor::resume(ClientQueue client_queue, const ResumeRequiremen
 
 InfoGames GamesMonitor::list() const {
     std::lock_guard<std::mutex> lock(mutex);
+    reap_failed_games();
     InfoGames games_info{};
 
     for (const auto& [id, game]: games) {
@@ -154,6 +189,7 @@ InfoGames GamesMonitor::list() const {
 
 bool GamesMonitor::check_code(const std::string& code) {
     std::lock_guard<std::mutex> lock(mutex);
+    reap_failed_games();
 
     if (!code_generator.is_valid(code)) {
         return false;

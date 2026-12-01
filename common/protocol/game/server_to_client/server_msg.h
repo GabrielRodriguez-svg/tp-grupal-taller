@@ -14,6 +14,7 @@
 #include "common/protocol/game/server_to_client/day_started.h"
 #include "common/protocol/game/server_to_client/entity_added.h"
 #include "common/protocol/game/server_to_client/entity_removed.h"
+#include "common/protocol/game/server_to_client/game_completed.h"
 #include "common/protocol/game/server_to_client/gift_offer.h"
 #include "common/protocol/game/server_to_client/gift_result.h"
 #include "common/protocol/game/server_to_client/inventory_dto.h"
@@ -24,7 +25,6 @@
 #include "common/protocol/game/server_to_client/tiles_changed.h"
 #include "common/protocol/game/server_to_client/welcome.h"
 #include "common/protocol/game/server_to_client/world_map.h"
-#include "common/protocol/game/server_to_client/game_completed.h"
 
 #include "welcome.h"
 #include "zone_info.h"

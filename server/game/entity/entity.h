@@ -66,6 +66,8 @@ public:
 
     virtual uint8_t flags() const = 0;
 
+    virtual EntityCollisionPolicy collision_policy() const { return EntityCollisionPolicy::ALL; }
+
     virtual ~Entity() = default;
 };
 

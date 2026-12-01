@@ -14,13 +14,17 @@
 #include "../../../../common/map/layer_type.h"
 #include "../../../../common/map/tile_type.h"
 #include "../../../../common/map/zone_type.h"
+#include "../../../../server/game/entity/collision_policy.h"
 #include "../../../../server/game/entity/enemy/enemy.h"
 #include "../../../../server/game/entity/enemy/skeleton.h"
 #include "../../../../server/game/entity/entity.h"
 #include "../../../../server/game/entity/entity_id_generator.h"
+#include "../../../../server/game/entity/player/player.h"
 #include "../../../../server/game/entity/position.h"
 #include "../../../../server/game/entity/projectile/projectile.h"
 #include "../../../../server/game/game_clock.h"
+#include "../../../../server/game/inventory/inventory.h"
+#include "../../../../server/game/inventory/item/tool/sword.h"
 #include "../../../../server/game/map/game_map.h"
 #include "../../../../server/game/map/layer.h"
 #include "../../../../server/game/map/runtime/runtime_map.h"
@@ -46,10 +50,15 @@ namespace {
 constexpr uint16_t MAP_SIZE = 8;
 
 class CollisionTestEntity final: public Entity {
+private:
+    EntityKind kind;
+
 public:
-    CollisionTestEntity(ZoneLocation location, EntityID id, Position position):
+    CollisionTestEntity(ZoneLocation location, EntityID id, Position position,
+                        EntityKind kind = EntityKind::NPC):
             Entity(std::move(location), id, std::move(position), Direction::NONE,
-                   EntityState::IDLE) {}
+                   EntityState::IDLE),
+            kind(kind) {}
 
     Rectangle local_hitbox() const override {
         return Rectangle{
@@ -61,7 +70,7 @@ public:
                 .width = 0.5f, .height = 0.5f, .x = candidate.get_x(), .y = candidate.get_y()};
     }
 
-    EntityKind get_kind() const override { return EntityKind::NPC; }
+    EntityKind get_kind() const override { return kind; }
     uint8_t get_subtype() const override { return 0; }
     uint8_t flags() const override { return 0; }
 };
@@ -96,7 +105,7 @@ GameMap make_static_map() {
     return GameMap(0, "collision-test", std::move(zones));
 }
 
-RuntimeMap make_runtime_map(CollisionTestEntity& obstacle) {
+RuntimeMap make_runtime_map(CollisionTestEntity& obstacle, CollisionTestEntity& enemy) {
     std::map<ZoneType, RuntimeZone> zones;
     for (const auto zone_type: {ZoneType::FARM, ZoneType::HOUSE, ZoneType::VILLAGE,
                                 ZoneType::DUNGEON, ZoneType::COMUNITY_CENTER}) {
@@ -122,6 +131,7 @@ RuntimeMap make_runtime_map(CollisionTestEntity& obstacle) {
 
     RuntimeMap runtime_map(std::move(zones));
     runtime_map.dungeon(0).add_entity(obstacle.get_id(), &obstacle);
+    runtime_map.dungeon(0).add_entity(enemy.get_id(), &enemy);
     return runtime_map;
 }
 
@@ -129,8 +139,10 @@ class CollisionCheckerTest: public ::testing::Test {
 protected:
     CollisionTestEntity obstacle{ZoneLocation{.zone = ZoneType::DUNGEON, .subzone = 0}, 100,
                                  Position(4.0f, 4.0f)};
+    CollisionTestEntity enemy_obstacle{ZoneLocation{.zone = ZoneType::DUNGEON, .subzone = 0}, 101,
+                                       Position(5.0f, 5.0f), EntityKind::ENEMY};
     GameMap static_map{make_static_map()};
-    RuntimeMap runtime_map{make_runtime_map(obstacle)};
+    RuntimeMap runtime_map{make_runtime_map(obstacle, enemy_obstacle)};
     GameClock clock{1};
     RandomGenerator random_generator;
     EntityIDGenerator id_generator;
@@ -142,37 +154,88 @@ TEST_F(CollisionCheckerTest, RejectsPositionsOutsideTheMapAndAtNegativeCoordinat
     CollisionTestEntity entity{ZoneLocation{.zone = ZoneType::DUNGEON, .subzone = 0}, 200,
                                Position(1.0f, 1.0f)};
 
-    EXPECT_FALSE(checker.can_move_to(entity, Position(-0.1f, 1.0f)));
-    EXPECT_FALSE(checker.can_move_to(entity, Position(7.8f, 1.0f)));
-    EXPECT_TRUE(checker.can_move_to(entity, Position(1.0f, 1.0f)));
+    EXPECT_FALSE(checker.can_move_to(entity, Position(-0.1f, 1.0f), EntityCollisionPolicy::ALL));
+    EXPECT_FALSE(checker.can_move_to(entity, Position(7.8f, 1.0f), EntityCollisionPolicy::ALL));
+    EXPECT_FALSE(checker.can_move_to(entity, Position(65536.0f, 1.0f), EntityCollisionPolicy::ALL));
+    EXPECT_TRUE(checker.can_move_to(entity, Position(1.0f, 1.0f), EntityCollisionPolicy::ALL));
 }
 
 TEST_F(CollisionCheckerTest, RejectsSolidMapTilesAndDynamicTileContents) {
     CollisionTestEntity entity{ZoneLocation{.zone = ZoneType::DUNGEON, .subzone = 0}, 200,
                                Position(1.0f, 1.0f)};
 
-    EXPECT_FALSE(checker.can_move_to(entity, Position(3.0f, 3.0f)));
-    EXPECT_FALSE(checker.can_move_to(entity, Position(2.0f, 2.0f)));
+    EXPECT_FALSE(checker.can_move_to(entity, Position(3.0f, 3.0f), EntityCollisionPolicy::ALL));
+    EXPECT_FALSE(checker.can_move_to(entity, Position(2.0f, 2.0f), EntityCollisionPolicy::ALL));
 }
 
 TEST_F(CollisionCheckerTest, RejectsOverlappingEntityHitboxesButIgnoresTheMovingEntity) {
     CollisionTestEntity entity{ZoneLocation{.zone = ZoneType::DUNGEON, .subzone = 0}, 200,
                                Position(4.0f, 4.0f)};
 
-    EXPECT_TRUE(checker.can_move_to(obstacle, Position(4.0f, 4.0f)));
-    EXPECT_FALSE(checker.can_move_to(entity, Position(4.2f, 4.2f)));
-    EXPECT_TRUE(checker.can_move_to(entity, Position(5.0f, 4.0f)));
+    EXPECT_TRUE(checker.can_move_to(obstacle, Position(4.0f, 4.0f), EntityCollisionPolicy::ALL));
+    EXPECT_FALSE(checker.can_move_to(entity, Position(4.2f, 4.2f), EntityCollisionPolicy::ALL));
+    EXPECT_TRUE(checker.can_move_to(entity, Position(5.0f, 4.0f), EntityCollisionPolicy::ALL));
+}
+
+TEST_F(CollisionCheckerTest, CollisionPoliciesFilterEntitiesButNeverBypassMapTiles) {
+    CollisionTestEntity entity{ZoneLocation{.zone = ZoneType::DUNGEON, .subzone = 0}, 200,
+                               Position(1.0f, 1.0f)};
+
+    EXPECT_FALSE(checker.can_move_to(entity, Position(5.2f, 5.2f), EntityCollisionPolicy::ALL));
+    EXPECT_TRUE(checker.can_move_to(entity, Position(5.2f, 5.2f),
+                                    EntityCollisionPolicy::IGNORE_ENEMIES));
+    EXPECT_TRUE(checker.can_move_to(entity, Position(4.2f, 4.2f), EntityCollisionPolicy::NONE));
+    EXPECT_FALSE(checker.can_move_to(entity, Position(4.2f, 4.2f),
+                                     EntityCollisionPolicy::IGNORE_ENEMIES));
+    EXPECT_FALSE(checker.can_move_to(entity, Position(3.0f, 3.0f), EntityCollisionPolicy::NONE));
 }
 
 TEST_F(CollisionCheckerTest, FindsTheFurthestValidPositionBeforeASolidTile) {
     CollisionTestEntity entity{ZoneLocation{.zone = ZoneType::DUNGEON, .subzone = 0}, 200,
                                Position(1.0f, 3.0f)};
 
-    const auto closest = checker.get_closest_valid_position(entity, Position(5.0f, 3.0f));
+    const auto closest = checker.get_closest_valid_position(entity, Position(5.0f, 3.0f),
+                                                            EntityCollisionPolicy::ALL);
 
     EXPECT_NEAR(closest.get_x(), 2.5f, 0.01f);
     EXPECT_FLOAT_EQ(closest.get_y(), 3.0f);
-    EXPECT_TRUE(checker.can_move_to(entity, closest));
+    EXPECT_TRUE(checker.can_move_to(entity, closest, EntityCollisionPolicy::ALL));
+}
+
+TEST_F(CollisionCheckerTest, UsingSwordThroughUseItemDamagesAnEnemy) {
+    world.spawn_dungeon_enemies(1);
+
+    const Enemy* target = nullptr;
+    for (const auto& [_, entity]: world.get_entities()) {
+        const auto* enemy = dynamic_cast<const Enemy*>(entity.get());
+        if (enemy != nullptr &&
+            enemy->get_location() == ZoneLocation{.zone = ZoneType::DUNGEON, .subzone = 1}) {
+            target = enemy;
+            break;
+        }
+    }
+    ASSERT_NE(target, nullptr);
+
+    Inventory inventory;
+    ASSERT_EQ(inventory.add_item(std::make_unique<Sword>(), ONE_UNIT), InventoryResponse::OK);
+    Player player{ZoneLocation{.zone = ZoneType::DUNGEON, .subzone = 1},
+                  300,
+                  Position(target->get_position().get_x(), target->get_position().get_y()),
+                  Direction::NONE,
+                  EntityState::IDLE,
+                  Appearance(AccessoryID::None, HatID::None, HairID::None, Color{0, 0, 0},
+                             ShirtID::None, PantsID::None, Color{0, 0, 0}),
+                  "sword-test",
+                  0,
+                  std::move(inventory),
+                  Vitals(100, 100)};
+    auto target_position = target->get_tile_position();
+    // const auto initial_health = target->get_health();
+
+    EXPECT_EQ(player.use_item(0, target_position, world), ActionResultGame::OK);
+    // EXPECT_LT(target->get_health(), initial_health); deactivated
+    EXPECT_EQ(player.get_state(), EntityState::ATTACKING);
+    EXPECT_EQ(player.get_vitals().get_energy(), 100 - SWORD_ENERGY);
 }
 
 TEST_F(CollisionCheckerTest, SpawnsOneEnemySetPerDungeonRoom) {

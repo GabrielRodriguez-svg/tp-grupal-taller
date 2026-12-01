@@ -41,7 +41,7 @@ void Animal::choose_direction(const CollisionChecker& checker) {
     for (const auto direction: random_directions()) {
         const auto next = movement.calculate_next_position(position, direction,
                                                            ANIMAL_BASE_SPEED * delta_time);
-        if (!checker.can_move_to(*this, next)) {
+        if (!checker.can_move_to(*this, next, collision_policy())) {
             continue;
         }
         position = next;
@@ -100,7 +100,7 @@ void Animal::update(const CollisionChecker& checker) {
 
     const auto next =
             movement.calculate_next_position(position, direction, ANIMAL_BASE_SPEED * delta_time);
-    if (checker.can_move_to(*this, next)) {
+    if (checker.can_move_to(*this, next, collision_policy())) {
         position = next;
         return;
     }

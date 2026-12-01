@@ -6,15 +6,6 @@
 #include <variant>
 #include <vector>
 
-// AJUSTAR: rutas de include segun tu proyecto.
-// Tipos que se asumen existentes (los que ya usas en Game):
-//   ZoneLocation          { zone, subzone }
-//   EntityID
-//   EntityRemovedReason   (LEFT_ZONE, DIED, DISCONNECTED, COLLECTED, SOLD)
-//   AllEntityInfo         (el mismo que recibe EntityAddedDTO)
-//   TileInfo              (tile_x, tile_y, content_type, sub_type, grow_state, flags)
-//   Rectangle             (hitbox / area)
-
 #include "common/constants.h"
 #include "common/entity/enemy_type.h"
 #include "common/entity/entity_info.h"

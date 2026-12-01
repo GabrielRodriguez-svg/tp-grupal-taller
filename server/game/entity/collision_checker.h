@@ -3,6 +3,7 @@
 
 #include "server/game/entity/position.h"
 
+#include "collision_policy.h"
 
 class Entity;
 class World;
@@ -15,10 +16,10 @@ public:
     explicit CollisionChecker(const World& world): world(world) {}
 
     bool can_move_to(const Entity& entity, const Position& position,
-                     bool check_entity_obstacles = true) const;
+                     EntityCollisionPolicy policy) const;
 
-    Position get_closest_valid_position(const Entity& entity,
-                                        const Position& target_position) const;
+    Position get_closest_valid_position(const Entity& entity, const Position& target_position,
+                                        EntityCollisionPolicy policy) const;
 
     bool is_in_range(const Entity& entity, const Position& position) const;
 };

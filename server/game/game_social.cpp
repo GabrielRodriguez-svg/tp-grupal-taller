@@ -21,6 +21,7 @@
 #include "common/protocol/game/server_to_client/center_state.h"
 #include "common/protocol/game/server_to_client/chat_message.h"
 #include "common/protocol/game/server_to_client/entity_removed.h"
+#include "common/protocol/game/server_to_client/game_completed.h"
 #include "common/protocol/game/server_to_client/gift_offer.h"
 #include "common/protocol/game/server_to_client/gift_result.h"
 #include "common/protocol/game/server_to_client/inventory_dto.h"
@@ -40,7 +41,6 @@
 #include "server/game/map/zone_location.h"
 #include "server/game/market/market_chat.h"
 #include "server/game/market/merchant_names.h"
-#include "common/protocol/game/server_to_client/game_completed.h"
 
 #include "game.h"
 
@@ -358,7 +358,6 @@ void Game::complete_center_set(SetType set) {
     if (community_center.all_sets_completed()) {
         broadcast(ServerMessage(GameCompletedDTO()), [](const Player&) { return true; });
     }
-
 }
 
 void Game::retry_pending_seed_rewards() {
@@ -554,17 +553,8 @@ void Game::disconnect(const std::string& name) {
                 return entry.first != name && entry.second.second.connected() &&
                        entry.second.second.get_actual_location() == location;
             })) {
+            remove_dungeon_entities_from_snapshot(location);
             world.reset_dungeon_room(location.subzone);
-            for (auto entity = all_entities.begin(); entity != all_entities.end();) {
-                const auto entity_location = entity->second->get_location();
-                if (entity_location == location &&
-                    (entity->second->get_kind() == EntityKind::ENEMY ||
-                     entity->second->get_kind() == EntityKind::PROJECTILE)) {
-                    entity = all_entities.erase(entity);
-                } else {
-                    ++entity;
-                }
-            }
         }
 
         broadcast(ServerMessage(ChatMessageDTO(KindMessage::SYSTEM, "SERVER",
