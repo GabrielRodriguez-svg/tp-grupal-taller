@@ -705,7 +705,8 @@
       "prefabs": [
         {"id": "fountain", "name": "Fountain", "sourceTile": {"x": 0, "y": 0}, "sizeTiles": {"width": 5, "height": 6}, "collision": ["00000", "11111", "11111", "11111", "11111", "11111"]},
         {"id": "old_truck", "name": "Old truck", "sourceTile": {"x": 5, "y": 0}, "sizeTiles": {"width": 4, "height": 7}, "collision": ["0000", "1111", "1111", "1111", "1111", "1111", "1111"]},
-        {"id": "chairs_double", "name": "Chairs double", "sourceTile": {"x": 9, "y": 0}, "sizeTiles": {"width": 2, "height": 3}, "collision": ["00", "11", "11"]},
+        {"id": "bench_side_right", "name": "Bench side right", "sourceTile": {"x": 9, "y": 0}, "sizeTiles": {"width": 1, "height": 3}, "collision": ["0", "1", "1"]},
+        {"id": "bench_side_left", "name": "Bench side left", "sourceTile": {"x": 10, "y": 0}, "sizeTiles": {"width": 1, "height": 3}, "collision": ["0", "1", "1"]},
         {"id": "bench_wood", "name": "Bench wood", "sourceTile": {"x": 11, "y": 0}, "sizeTiles": {"width": 2, "height": 2}, "collision": ["00", "11"]},
         {"id": "flower_box_orange", "name": "Flower box orange", "sourceTile": {"x": 9, "y": 3}, "sizeTiles": {"width": 1, "height": 2}, "collision": ["0", "1"]},
         {"id": "flower_pot_pink", "name": "Flower pot pink", "sourceTile": {"x": 10, "y": 3}, "sizeTiles": {"width": 1, "height": 2}, "collision": ["0", "1"]},
