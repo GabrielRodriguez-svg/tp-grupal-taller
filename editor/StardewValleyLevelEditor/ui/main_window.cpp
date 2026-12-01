@@ -88,14 +88,22 @@ void MainWindow::configureSubZoneDrawer() {
             [this](ZoneType zone, int subZoneId) {
                 startTriggerPlacement(zoneIndexOf(zone), subZoneId);
             });
-    connect(m_subZoneDrawer, &SubZoneDrawer::addSubZoneRequested, this,
-            [this](ZoneType zone) { askAndCreateSubZone(zoneIndexOf(zone)); });
+    // These open a dialog over the window, so the drawer doesn't notice the mouse leaving it: it
+    // stays visible while the user decides and is closed after the answer
+    connect(m_subZoneDrawer, &SubZoneDrawer::addSubZoneRequested, this, [this](ZoneType zone) {
+        askAndCreateSubZone(zoneIndexOf(zone));
+        m_subZoneDrawer->hide();
+    });
     connect(m_subZoneDrawer, &SubZoneDrawer::dimensionsRequested, this,
             [this](ZoneType zone, int subZoneId) {
                 askAndResizeSubZone(zoneIndexOf(zone), subZoneId);
+                m_subZoneDrawer->hide();
             });
     connect(m_subZoneDrawer, &SubZoneDrawer::deleteRequested, this,
-            [this](ZoneType zone, int subZoneId) { deleteSubZone(zoneIndexOf(zone), subZoneId); });
+            [this](ZoneType zone, int subZoneId) {
+                askAndDeleteSubZone(zoneIndexOf(zone), subZoneId);
+                m_subZoneDrawer->hide();
+            });
 }
 
 void MainWindow::configureAssetBrowser() {
@@ -115,7 +123,8 @@ void MainWindow::configureAssetBrowser() {
              {ui->btnCategoryTerrainDecoration, "TerrainDecoration"},
              {ui->btnCategoryInterior, "Interior"},
              {ui->btnCategoryDungeon, "Dungeon"},
-             {ui->btnCategoryStructures, "Structures"}},
+             {ui->btnCategoryStructures, "Structures"},
+             {ui->btnCategoryTown, "Town"}},
     };
     m_assetBrowser = new AssetBrowserPanel(m_assets, *m_brushState, widgets, this);
 }
@@ -194,14 +203,16 @@ void MainWindow::updateUIElementsGeometry() {
                                         ui->mapView->horizontalScrollBar()->height() :
                                         0;
 
-    ui->topBarWidget->setGeometry(0, 0, width() - rightScrollBarWidth, ui->topBarWidget->height());
+    int topBarHeight = ui->topBarWidget->height();
+    ui->topBarWidget->setGeometry(0, 0, ui->topBarWidget->sizeHint().width(), topBarHeight);
 
-    int stripY = ui->topBarWidget->height();
+    int stripY = topBarHeight;
     int drawerHeight = height() - stripY - bottomScrollBarHeight;
 
     m_assetBrowser->placeDrawer(stripY, drawerHeight);
 
-    ui->layersWidget->setGeometry(width() - ui->layersWidget->width() - rightScrollBarWidth, stripY,
+    // Same row as the top bar buttons
+    ui->layersWidget->setGeometry(width() - ui->layersWidget->width() - rightScrollBarWidth, 0,
                                   ui->layersWidget->width(), ui->layersWidget->height());
 
     int allZoneButtonsLength = ui->zoneFarmButton->width() + ui->zoneHouseButton->width() +
@@ -215,9 +226,10 @@ void MainWindow::updateUIElementsGeometry() {
 
     m_subZoneDrawer->updateGeometry();
 
-    ui->currentSubZoneLabel->setGeometry(
-            width() / 2 - ui->currentSubZoneLabel->width() / 2, ui->topBarWidget->height() - 10,
-            ui->currentSubZoneLabel->width(), ui->currentSubZoneLabel->height());
+    ui->currentSubZoneLabel->setGeometry(width() / 2 - ui->currentSubZoneLabel->width() / 2,
+                                         (topBarHeight - ui->currentSubZoneLabel->height()) / 2,
+                                         ui->currentSubZoneLabel->width(),
+                                         ui->currentSubZoneLabel->height());
 
     ui->mapViewZoomWidget->setGeometry(
             width() - ui->mapViewZoomWidget->width() - rightScrollBarWidth,
@@ -439,7 +451,7 @@ void MainWindow::askAndResizeSubZone(int zoneIndex, int subZoneId) {
     }
 }
 
-void MainWindow::deleteSubZone(int zoneIndex, int subZoneId) {
+void MainWindow::askAndDeleteSubZone(int zoneIndex, int subZoneId) {
     MapScene* scene = sceneFor(zoneIndex, subZoneId);
     if (!scene || !ensureTriggerPlacementInactive()) {
         return;
