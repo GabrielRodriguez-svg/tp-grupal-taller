@@ -31,6 +31,18 @@ const std::unordered_map<std::string, SDL_Color> TilesetColors::COLORS = {
         {"house_interior_doors", {150, 100, 60, 255}},
         {"house_interior_small_props", {190, 150, 100, 255}},
         {"house_interior_big_props", {190, 150, 100, 255}},
+        {"town_terrain", {90, 160, 60, 255}},
+        {"town_grass_borders", {90, 160, 60, 255}},
+        {"town_grass_corners", {90, 160, 60, 255}},
+        {"town_bridges", {150, 110, 70, 255}},
+        {"town_props", {170, 130, 80, 255}},
+        {"town_buildings", {170, 100, 70, 255}},
+        {"town_interior_terrain", {200, 170, 120, 255}},
+        {"town_interior_walls", {170, 100, 70, 255}},
+        {"town_interior_props", {190, 150, 100, 255}},
+        {"dungeon_terrain_borders", {70, 65, 75, 255}},
+        {"dungeon_terrain_corners", {70, 65, 75, 255}},
+        {"map_borders", {20, 20, 25, 255}},
 };
 
 SDL_Color TilesetColors::of(const std::string& tileset_id) {
