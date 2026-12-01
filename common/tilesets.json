@@ -264,18 +264,6 @@
       ]
     },
     {
-      "id": "dungeon_palette",
-      "type": "terrain",
-      "displayName": "DungeonPalette",
-      "editorCategory": "Dungeon",
-      "editorDisplayRow": 0,
-      "image": "assets/Dungeon/Environment/DungeonPalette.png",
-      "tileSize": 16,
-      "columns": 1,
-      "rows": 3,
-      "prefabs": []
-    },
-    {
       "id": "dungeon_terrain",
       "type": "terrain",
       "displayName": "DungeonTerrain",
