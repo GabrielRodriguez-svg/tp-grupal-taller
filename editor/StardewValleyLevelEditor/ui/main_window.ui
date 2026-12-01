@@ -385,7 +385,7 @@ QScrollBar::sub-page:horizontal {
       <widget class="QWidget" name="categoryButtonsWidget" native="true">
        <property name="maximumSize">
         <size>
-         <width>150</width>
+         <width>175</width>
          <height>16777215</height>
         </size>
        </property>
@@ -403,7 +403,7 @@ QScrollBar::sub-page:horizontal {
          <number>0</number>
         </property>
         <property name="bottomMargin">
-         <number>100</number>
+         <number>50</number>
         </property>
         <item>
          <widget class="QPushButton" name="btnCategoryTerrain">
@@ -420,6 +420,11 @@ QScrollBar::sub-page:horizontal {
         </item>
         <item>
          <widget class="QPushButton" name="btnCategoryTerrainDecoration">
+          <property name="font">
+           <font>
+            <pointsize>8</pointsize>
+           </font>
+          </property>
           <property name="text">
            <string>Decoración de Terreno</string>
           </property>
@@ -455,6 +460,16 @@ QScrollBar::sub-page:horizontal {
          <widget class="QPushButton" name="btnCategoryStructures">
           <property name="text">
            <string>Estructuras</string>
+          </property>
+          <property name="class" stdset="0">
+           <string>HalfHomesteadButton</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QPushButton" name="btnCategoryTown">
+          <property name="text">
+           <string>Pueblo</string>
           </property>
           <property name="class" stdset="0">
            <string>HalfHomesteadButton</string>

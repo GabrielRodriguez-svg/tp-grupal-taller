@@ -115,7 +115,8 @@ void MainWindow::configureAssetBrowser() {
              {ui->btnCategoryTerrainDecoration, "TerrainDecoration"},
              {ui->btnCategoryInterior, "Interior"},
              {ui->btnCategoryDungeon, "Dungeon"},
-             {ui->btnCategoryStructures, "Structures"}},
+             {ui->btnCategoryStructures, "Structures"},
+             {ui->btnCategoryTown, "Town"}},
     };
     m_assetBrowser = new AssetBrowserPanel(m_assets, *m_brushState, widgets, this);
 }
