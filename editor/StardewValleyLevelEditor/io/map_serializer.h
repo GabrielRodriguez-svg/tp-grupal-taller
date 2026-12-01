@@ -19,8 +19,7 @@ bool saveMap(const QString& outputDirectory, const MapDocument& document,
              const AssetLibrary& assets, QString& errorMessage);
 
 // Prefabs are looked up in `assets`. Every trigger has to be valid for MapDocument::addTrigger
-// (a trigger to a zone that is not in the map is accepted though, mostly because of the house
-// zone). Only if the whole map is valid `outData` is changed
+// (both ends in existing subzones). Only if the whole map is valid `outData` is changed
 bool loadMap(const QString& mapFilePath, const AssetLibrary& assets, LoadedMapData& outData,
              QString& errorMessage);
 }  // namespace MapSerializer

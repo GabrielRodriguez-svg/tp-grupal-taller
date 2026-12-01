@@ -34,20 +34,17 @@ public:
     const QVector<Trigger>& triggers() const;
     // Trigger that starts at `location` (nullptr if none)
     const Trigger* triggerFrom(const MapLocation& location) const;
-    // Adds the trigger if `from` is a tile of an existing subzone that is not the start of another
-    // trigger and `to` is a valid target (Returns false otherwise)
+    // Adds the trigger if both ends are tiles of existing subzones and `from` is not the start of
+    // another trigger (Returns false otherwise)
     bool addTrigger(const Trigger& trigger);
     // Removes the trigger that starts at `location`, or else one that arrives there
     // Returns the removed trigger (nullopt if no trigger starts nor ends there)
     std::optional<Trigger> removeTriggerAt(const MapLocation& location);
 
-    // `location` is a valid place for a trigger to lead to:
-    // - If its zone is part of the map: that subzone exists and the tile is inside it
-    // - If its zone is not part of the map (e.g. the House, provided by the game) it can't be
-    //   checked here, so only the subzone id and the tile are checked to not be negative
-    bool isValidTarget(const MapLocation& location) const;
-
 private:
+    // `location` is a tile inside an existing subzone
+    bool isExistingTile(const MapLocation& location) const;
+
     QString m_name;
     std::vector<Zone> m_zones;  // Same order as ALL_ZONES (from editor_config)
     QVector<Trigger> m_triggers;

@@ -76,9 +76,7 @@ const Trigger* MapDocument::triggerFrom(const MapLocation& location) const {
 }
 
 bool MapDocument::addTrigger(const Trigger& trigger) {
-    const SubZone* source = zone(trigger.from.zone).findSubZone(trigger.from.subZoneId);
-    if (!source || !source->contains(trigger.from.tile) || triggerFrom(trigger.from) ||
-        !isValidTarget(trigger.to)) {
+    if (!isExistingTile(trigger.from) || !isExistingTile(trigger.to) || triggerFrom(trigger.from)) {
         return false;
     }
     m_triggers.append(trigger);
@@ -106,11 +104,7 @@ std::optional<Trigger> MapDocument::removeTriggerAt(const MapLocation& location)
     return std::nullopt;
 }
 
-bool MapDocument::isValidTarget(const MapLocation& location) const {
-    const Zone& targetZone = zone(location.zone);
-    if (targetZone.subZones().empty()) {
-        return location.subZoneId >= 1 && location.tile.x() >= 0 && location.tile.y() >= 0;
-    }
-    const SubZone* target = targetZone.findSubZone(location.subZoneId);
-    return target && target->contains(location.tile);
+bool MapDocument::isExistingTile(const MapLocation& location) const {
+    const SubZone* subZone = zone(location.zone).findSubZone(location.subZoneId);
+    return subZone && subZone->contains(location.tile);
 }
