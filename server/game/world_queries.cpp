@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <iterator>
+#include <stdexcept>
 #include <vector>
 
 #include "common/constants.h"
@@ -94,6 +95,53 @@ std::vector<TileRuntimeInfo> World::get_runtime_zone(const ZoneType& zone,
 
 const Dimension& World::get_zone_dimensions(const ZoneType& zone) const {
     return static_map.get_zone(zone).get_dimensions();
+}
+
+bool World::is_bed_tile(const ZoneLocation& location, const TilePosition& position) const {
+    if (location.zone != ZoneType::HOUSE) {
+        return false;
+    }
+
+    const auto zones = static_map.get_all_zones();
+    const auto house = std::find_if(zones.begin(), zones.end(), [](const Zone* zone) {
+        return zone->get_type() == ZoneType::HOUSE;
+    });
+    if (house == zones.end() || !(*house)->is_in_range(position.get_x(), position.get_y())) {
+        return false;
+    }
+
+    try {
+        return (*house)->get_tile(location.subzone, LayerType::OBJECTS, position.get_x(),
+                                  position.get_y())
+                       .get_type() == TileType::BED;
+    } catch (const std::out_of_range&) {
+        return false;
+    }
+}
+
+std::vector<TilePosition> World::get_bed_tiles() const {
+    std::vector<TilePosition> beds;
+    const auto zones = static_map.get_all_zones();
+    const auto house = std::find_if(zones.begin(), zones.end(), [](const Zone* zone) {
+        return zone->get_type() == ZoneType::HOUSE;
+    });
+    if (house == zones.end()) {
+        return beds;
+    }
+
+    const auto& dimensions = (*house)->get_dimensions();
+    for (uint16_t y = 0; y < dimensions.get_height(); ++y) {
+        for (uint16_t x = 0; x < dimensions.get_width(); ++x) {
+            try {
+                if ((*house)->get_tile(0, LayerType::OBJECTS, x, y).get_type() == TileType::BED) {
+                    beds.emplace_back(x, y);
+                }
+            } catch (const std::out_of_range&) {
+                return beds;
+            }
+        }
+    }
+    return beds;
 }
 
 

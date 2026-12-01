@@ -122,6 +122,8 @@ public:
     // un booleano que indica si el jugador está en su cama
     bool is_sleeping() const;
 
+    void start_sleeping();
+
     // recupera energía y vida luego de quedar inconsciente
     void recover_from_unconscious();
 
@@ -133,6 +135,7 @@ public:
     bool can_put_in(const ItemType type, const uint8_t subtype, const Quality quality);
 
     InventoryResponse add_item(std::unique_ptr<Item>&& item, uint32_t amount_to_stack);
+
     InventoryResponse add_item_at_index(std::unique_ptr<Item>&& item, uint8_t slot_idx,
                                         uint32_t amount_to_stack);
     std::pair<std::unique_ptr<Item>, uint16_t> take_out_item(uint8_t slot_idx, uint16_t amount);

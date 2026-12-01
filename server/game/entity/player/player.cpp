@@ -169,6 +169,15 @@ void Player::change_zone(const TriggerTarget& target) {
 
 bool Player::is_sleeping() const { return state == EntityState::SLEEPING; }
 
+void Player::start_sleeping() {
+    if (vitals.is_unconscious()) {
+        return;
+    }
+    direction = Direction::NONE;
+    actual_state_duration = 0;
+    set_new_state(EntityState::SLEEPING);
+}
+
 
 void Player::recover_from_unconscious() {
     vitals.set_life(vitals.get_max_life() / 2);

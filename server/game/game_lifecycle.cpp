@@ -14,7 +14,9 @@
 #include <utility>
 
 #include "common/constants.h"
+#include "common/entity/entity_removed_reason.h"
 #include "common/entity/entity_state.h"
+#include "common/loader/trigger_target.h"
 #include "common/protocol/game/client_to_server/kind.h"
 #include "common/protocol/game/direction.h"
 #include "common/protocol/game/server_to_client/chat_message.h"
@@ -22,6 +24,7 @@
 #include "common/protocol/game/server_to_client/day_ended.h"
 #include "common/protocol/game/server_to_client/day_started.h"
 #include "common/protocol/game/server_to_client/entity_added.h"
+#include "common/protocol/game/server_to_client/entity_removed.h"
 #include "common/protocol/game/server_to_client/server_msg.h"
 #include "common/protocol/inventory/item_type.h"
 #include "common/protocol/lobby/color.h"
@@ -224,6 +227,21 @@ void Game::check_day_end() {
         return;
     }
 
+    if (clock_ended) {
+        for (auto& [player_name, client]: players) {
+            auto& player = client.second;
+            if (!player.connected()) {
+                continue;
+            }
+            const auto in_bed =
+                    world.is_bed_tile(player.get_actual_location(), player.get_tile_position());
+            day_cycle.set_in_bed(player_name, in_bed);
+            if (in_bed) {
+                player.start_sleeping();
+            }
+        }
+    }
+
     day_end_notified = true;
     clock.end_day();
     const auto reason =
@@ -232,16 +250,57 @@ void Game::check_day_end() {
 }
 
 void Game::start_next_day() {
+    const auto beds = world.get_bed_tiles();
+    size_t bed_index = 0;
     for (auto& [player_name, client]: players) {
         auto& player = client.second;
         if (!player.connected()) {
             continue;
         }
+        const auto previous_location = player.get_actual_location();
         // antes de start_new_day, que es el que borra quién durmió en cama
         player.wake_up(day_cycle.slept_in_bed(player_name));
-        send_self_stats(player_name);
+        if (!beds.empty()) {
+            const auto& bed = beds[bed_index % beds.size()];
+            const TriggerTarget bed_location(ZoneType::HOUSE, 0,
+                                             TilePosition(bed.get_x(), bed.get_y()));
+            const ZoneLocation house_location{.zone = ZoneType::HOUSE, .subzone = 0};
+            const bool changing_zone = previous_location != house_location;
+            if (changing_zone) {
+                broadcast(ServerMessage(EntityRemovedDTO(player.get_id(),
+                                                         EntityRemovedReason::LEFT_ZONE)),
+                          [&previous_location](const Player& other_player) {
+                              return other_player.get_actual_location() == previous_location;
+                          });
+            }
+            player.change_zone(bed_location);
 
-        // to do: reposicionar en la cama si durmió ahí, o en la granja si se desmayó
+            if (changing_zone) {
+                const auto& queue = players.at(player_name).first;
+                send_zone_info(house_location, queue);
+                send_zone_state(house_location, queue);
+                send_entities_added(house_location, queue);
+                broadcast_player_added(player);
+
+                if (previous_location.zone == ZoneType::DUNGEON &&
+                    std::none_of(players.begin(), players.end(),
+                                 [&player_name, &previous_location](const auto& entry) {
+                                     return entry.first != player_name &&
+                                            entry.second.second.connected() &&
+                                            entry.second.second.get_actual_location() ==
+                                                    previous_location;
+                                 })) {
+                    remove_dungeon_entities_from_snapshot(previous_location);
+                    world.reset_dungeon_room(previous_location.subzone);
+                }
+            }
+            if (previous_location.zone == ZoneType::DUNGEON) {
+                active_skull_encounters.erase(player.get_id());
+                damaged_during_skull_encounter.erase(player.get_id());
+            }
+            ++bed_index;
+        }
+        send_self_stats(player_name);
     }
 
     world.advance_day();
