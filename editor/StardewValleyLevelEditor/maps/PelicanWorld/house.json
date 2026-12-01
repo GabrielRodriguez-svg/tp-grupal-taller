@@ -1,5 +1,5 @@
 {
-    "format_version": 5,
+    "format_version": 6,
     "subzones": [
         {
             "collision": [
@@ -3739,11 +3739,11 @@
                     "y": 14
                 }
             ],
-            "subzone": 1,
+            "subzone": 0,
             "triggers": [
                 {
                     "to": {
-                        "subzone": 1,
+                        "subzone": 0,
                         "type": 0,
                         "x": 14,
                         "y": 9
@@ -3753,7 +3753,7 @@
                 },
                 {
                     "to": {
-                        "subzone": 2,
+                        "subzone": 1,
                         "type": 1,
                         "x": 11,
                         "y": 17
@@ -6631,11 +6631,11 @@
                     "y": 14
                 }
             ],
-            "subzone": 2,
+            "subzone": 1,
             "triggers": [
                 {
                     "to": {
-                        "subzone": 1,
+                        "subzone": 0,
                         "type": 1,
                         "x": 14,
                         "y": 9
