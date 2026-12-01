@@ -76,6 +76,7 @@ private:
     GameState state;
     EntitySmoother smoother;
     Camera camera;
+    std::optional<std::string> current_merchant;
 
     bool running;
 
@@ -110,6 +111,8 @@ private:
     void handle_chest_event(const SDL_Event& event);
     void open_world_map();
     void handle_world_map_event(const SDL_Event& event);
+    void remember_merchant(EntityID entity_id);
+    SendChatDTO address_to_merchant(const SendChatDTO& message) const;
 
 public:
     Game(const CharacterRenderer& character_renderer, const Appearance& appearance,

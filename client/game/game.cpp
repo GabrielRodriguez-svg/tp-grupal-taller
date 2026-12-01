@@ -1,6 +1,8 @@
 #include "game/game.h"
 
+#include <array>
 #include <limits>
+#include <string_view>
 #include <variant>
 
 #include "game/dynamic_tile_renderer.h"
@@ -15,6 +17,9 @@ static constexpr int HALF_TILE = ZoneRenderer::TILE_SIZE / 2;
 constexpr const char* NAME_FONT_PATH = ASSETS_DIR "/fonts/PixelifySans-Bold.ttf";
 constexpr int NAME_FONT_SIZE = 18;
 constexpr int CHARACTER_SCALE = 2;
+
+static constexpr std::array<std::string_view, 4> MERCHANT_NAMES = {"Marnie", "Clint", "Pierre",
+                                                                   "Robin"};
 }  // namespace
 
 Game::Game(const CharacterRenderer& character_renderer, const Appearance& appearance,
@@ -195,7 +200,7 @@ void Game::handle_menu_action(SettingsMenu::Action action) {
 
 void Game::handle_chat_event(const SDL_Event& event) {
     if (const auto message = chat.handle_event(event)) {
-        connection.send_request(*message);
+        connection.send_request(address_to_merchant(*message));
     }
 }
 
@@ -354,6 +359,7 @@ void Game::on_mouse_click(const SDL_MouseButtonEvent& click) {
         if (const auto player = state.player_at(world_x, world_y)) {
             give_gift_to(*player);
         } else if (const auto entity = state.entity_at(world_x, world_y)) {
+            remember_merchant(*entity);
             connection.send_request(InteractEntityDTO(*entity));
         } else {
             connection.send_request(InteractTileDTO(tile_x, tile_y));
@@ -524,4 +530,23 @@ void Game::handle_world_map_event(const SDL_Event& event) {
     if (!world_map_window.is_open()) {
         connection.send_request(ClientOp::WorldMapDTO(false));
     }
+}
+
+void Game::remember_merchant(const EntityID entity_id) {
+    const auto& entities = state.all_entities();
+    const auto found = entities.find(entity_id);
+    if (found == entities.end() || found->second.kind != EntityKind::NPC) {
+        return;
+    }
+    const std::size_t merchant = found->second.sub_type;
+    if (merchant < MERCHANT_NAMES.size()) {
+        current_merchant = std::string(MERCHANT_NAMES[merchant]);
+    }
+}
+
+SendChatDTO Game::address_to_merchant(const SendChatDTO& message) const {
+    if (message.kind != KindMessage::NPC_COMMAND) {
+        return message;
+    }
+    return SendChatDTO(KindMessage::NPC_COMMAND, current_merchant.value_or(""), message.text);
 }
