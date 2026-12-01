@@ -1,0 +1,22 @@
+{
+    "format_version": 2,
+    "id": 0,
+    "name": "PelicanWorld",
+    "zones": [
+        {
+            "file": "farm.json"
+        },
+        {
+            "file": "house.json"
+        },
+        {
+            "file": "village.json"
+        },
+        {
+            "file": "dungeon.json"
+        },
+        {
+            "file": "community_center.json"
+        }
+    ]
+}
