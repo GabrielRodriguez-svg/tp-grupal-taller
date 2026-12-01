@@ -445,6 +445,18 @@
       "rows": 6,
       "prefabs": []
     },
+        {
+      "id": "dungeon_terrain_borders",
+      "type": "terrain",
+      "displayName": "DungeonTerrainBorders",
+      "editorCategory": "Dungeon",
+      "editorDisplayRow": 0,
+      "image": "assets/Dungeon/Environment/DungeonTerrainBorders.png",
+      "tileSize": 16,
+      "columns": 3,
+      "rows": 3,
+      "prefabs": []
+    },
     {
       "id": "dungeon_walls",
       "type": "structure",
@@ -466,7 +478,7 @@
       "editorDisplayRow": 2,
       "image": "assets/Dungeon/Environment/DungeonEntrances.png",
       "tileSize": 16,
-      "columns": 4,
+      "columns": 5,
       "rows": 3,
       "prefabs": []
     },
