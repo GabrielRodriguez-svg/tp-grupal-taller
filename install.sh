@@ -30,6 +30,12 @@ echo "== 3/4 Corriendo tests =="
 "./$BUILD_DIR/taller_tests"
 
 echo "== 4/4 Instalando =="
+# cmake --install copia encima pero nunca borra: se limpia lo que dejo una
+# instalacion anterior para que no queden mapas ni imagenes que ya no existen
+DATA_DIR="$PREFIX/share/taller"
+for carpeta in maps assets client common; do
+    rm -rf "${DATA_DIR:?}/$carpeta"
+done
 cmake --install "$BUILD_DIR" --component taller
 
 echo "Listo. Binarios en $PREFIX/bin (taller_client, taller_server)."
