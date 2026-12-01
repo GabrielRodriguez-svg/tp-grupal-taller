@@ -511,7 +511,7 @@
       "id": "dungeon_big_ores",
       "type": "terrain",
       "displayName": "DungeonBigOres",
-      "editorCategory": "Dungeon",
+      "editorCategory": "None",
       "editorDisplayRow": 4,
       "image": "assets/Dungeon/Environment/DungeonBigOres.png",
       "tileSize": 16,
@@ -523,6 +523,19 @@
         {"id": "lapislazuli_ore", "name": "Lapislazuli ore", "sourceTile": {"x": 2, "y": 0 }, "sizeTiles": {"width": 2, "height": 2}, "collision": ["11", "11"]},
         {"id": "gold_ore", "name": "Gold ore", "sourceTile": {"x": 2, "y": 2}, "sizeTiles": {"width": 2, "height": 2}, "collision": ["11", "11"]}
       ]
+    },
+        {
+      "id": "dungeon_small_ores",
+      "type": "terrain",
+      "displayName": "DungeonSmallOres",
+      "editorCategory": "None",
+      "editorDisplayRow": 4,
+      "image": "assets/Dungeon/Environment/DungeonSmallOres.png",
+      "tileSize": 16,
+      "columns": 4,
+      "rows": 4,
+      "solid": true,
+      "prefabs": []
     },
     {
       "id": "house_walls",
