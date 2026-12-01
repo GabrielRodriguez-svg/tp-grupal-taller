@@ -64,6 +64,8 @@ SDL_Color TileColors::of(TileType type) {
             return {180, 140, 90, 255};
         case TileType::LAMP:
             return {240, 220, 120, 255};
+        case TileType::BED:
+            return {200, 90, 100, 255};
         case TileType::EMPTY:
         case TileType::EXIT_TRIGGER:
         case TileType::COUNT:
