@@ -13,6 +13,8 @@
 #include "core/tile_ref.h"
 #include "model/prefab_placement.h"
 
+class AssetLibrary;
+
 // Data of one subzone: a grid of tiles per layer plus the prefabs placed on it
 // It holds the editing rules (painted, placed & erased) and knows nothing about how it is drawn
 // Positions are in tiles; layers go from 0 to EditorConfig::LAYER_COUNT - 1
@@ -34,6 +36,8 @@ public:
     int placementAt(int layer, QPoint tile) const;
     // True if the cell has a tile or belongs to a prefab
     bool isOccupied(int layer, QPoint tile) const;
+    // True if the tile of any layer of the cell blocks movement
+    bool isSolid(QPoint tile, const AssetLibrary& assets) const;
 
     // A single tile can be painted on any cell that is not part of a prefab
     bool canPaintTile(int layer, QPoint tile) const;

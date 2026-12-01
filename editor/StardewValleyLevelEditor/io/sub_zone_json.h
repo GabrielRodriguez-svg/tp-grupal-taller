@@ -8,11 +8,11 @@
 #include "catalog/asset_library.h"
 #include "model/sub_zone.h"
 
-// Conversion between a SubZone and its JSON object inside a zone file (v3):
-// {subzone, layers[{type, tiles[][]}], prefabPlacements[{tilesetId, prefabId, layer, x, y}]}
-// Triggers are not part of the subzone (yet), the serializer adds them
+// Conversion between a SubZone and its JSON object inside a zone file (v5):
+// {subzone, layers[{type, tiles[][]}], prefabPlacements[{tilesetId, prefabId, layer, x, y}],
+// collision[]}
 namespace SubZoneJson {
-QJsonObject toJson(const SubZone& subZone);
+QJsonObject toJson(const SubZone& subZone, const AssetLibrary& assets);
 
 // Reads the layers and prefab placements of `subZoneObject` into `outSubZone`.
 // `dataSize` is the width and height of the tile data (it has to fit inside the subzone).

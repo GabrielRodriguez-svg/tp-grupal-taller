@@ -2,6 +2,7 @@
 
 #include <algorithm>
 
+#include "catalog/asset_library.h"
 #include "core/grid.h"
 
 namespace {
@@ -51,6 +52,15 @@ const TileRef& SubZone::tileAt(int layer, QPoint tile) const {
 
 int SubZone::placementAt(int layer, QPoint tile) const {
     return isInside(layer, tile) ? cellAt(layer, tile).placementId : 0;
+}
+
+bool SubZone::isSolid(QPoint tile, const AssetLibrary& assets) const {
+    for (int layer = 0; layer < EditorConfig::LAYER_COUNT; ++layer) {
+        if (assets.isSolid(tileAt(layer, tile))) {
+            return true;
+        }
+    }
+    return false;
 }
 
 bool SubZone::isOccupied(int layer, QPoint tile) const {

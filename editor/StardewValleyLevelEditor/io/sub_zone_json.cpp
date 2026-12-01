@@ -4,6 +4,7 @@
 #include <QJsonValue>
 #include <QPoint>
 #include <QRect>
+#include <QString>
 #include <QVector>
 #include <optional>
 #include <utility>
@@ -12,7 +13,7 @@
 #include "core/tile_ref.h"
 #include "model/prefab_placement.h"
 
-QJsonObject SubZoneJson::toJson(const SubZone& subZone) {
+QJsonObject SubZoneJson::toJson(const SubZone& subZone, const AssetLibrary& assets) {
     QJsonObject subZoneObject;
     subZoneObject["subzone"] = subZone.id();
 
@@ -47,6 +48,16 @@ QJsonObject SubZoneJson::toJson(const SubZone& subZone) {
 
     subZoneObject["layers"] = layersArray;
     subZoneObject["prefabPlacements"] = prefabPlacementsArray;
+
+    QJsonArray collisionArray;
+    for (int y = 0; y < size.height(); ++y) {
+        QString row;
+        for (int x = 0; x < size.width(); ++x) {
+            row += subZone.isSolid(QPoint(x, y), assets) ? '1' : '0';
+        }
+        collisionArray.append(row);
+    }
+    subZoneObject["collision"] = collisionArray;
     return subZoneObject;
 }
 

@@ -25,7 +25,7 @@
 
 namespace {
 // Version of the zone files this editor writes and reads
-constexpr int ZONE_FORMAT_VERSION = 4;
+constexpr int ZONE_FORMAT_VERSION = 5;
 
 bool writeJsonFile(const QString& filePath, const QJsonDocument& document, QString& errorMessage) {
     QSaveFile file(filePath);
@@ -119,14 +119,14 @@ bool readSubZoneTriggers(const QJsonObject& subZoneObject, const MapLocation& su
     return true;
 }
 
-QJsonObject zoneToJson(const MapDocument& document, const Zone& zone) {
+QJsonObject zoneToJson(const MapDocument& document, const Zone& zone, const AssetLibrary& assets) {
     QJsonObject zoneObject;
     zoneObject["format_version"] = ZONE_FORMAT_VERSION;
     zoneObject["type"] = toInt(zone.type());
 
     QJsonArray subZonesArray;
     for (const std::unique_ptr<SubZone>& subZone: zone.subZones()) {
-        QJsonObject subZoneObject = SubZoneJson::toJson(*subZone);
+        QJsonObject subZoneObject = SubZoneJson::toJson(*subZone, assets);
         subZoneObject["width"] = subZone->size().width();
         subZoneObject["height"] = subZone->size().height();
         subZoneObject["triggers"] = triggersFromSubZone(document, zone.type(), subZone->id());
@@ -211,7 +211,7 @@ bool loadZone(const QString& zoneFilePath, const QString& zoneFileName, const As
 }  // namespace
 
 bool MapSerializer::saveMap(const QString& outputDirectory, const MapDocument& document,
-                            QString& errorMessage) {
+                            const AssetLibrary& assets, QString& errorMessage) {
     QDir directory(outputDirectory);
     if (!directory.exists() && !directory.mkpath(".")) {
         errorMessage = "No se pudo crear la carpeta de destino.";
@@ -226,7 +226,7 @@ bool MapSerializer::saveMap(const QString& outputDirectory, const MapDocument& d
             continue;
         }
 
-        const QJsonObject zoneObject = zoneToJson(document, zone);
+        const QJsonObject zoneObject = zoneToJson(document, zone, assets);
         if (!writeJsonFile(directory.filePath(info.fileName), QJsonDocument(zoneObject),
                            errorMessage)) {
             errorMessage =

@@ -271,7 +271,7 @@ void MainWindow::saveMap() {
     }
 
     QString errorMessage;
-    if (!MapSerializer::saveMap(outputDirectory, m_document, errorMessage)) {
+    if (!MapSerializer::saveMap(outputDirectory, m_document, m_assets, errorMessage)) {
         MessageDialog::inform(this, "Error",
                               QString("No se pudo guardar el mapa: %1").arg(errorMessage));
         return;

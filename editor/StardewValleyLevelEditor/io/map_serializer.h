@@ -12,10 +12,11 @@ struct LoadedMapData {
 };
 
 // Reads and writes a map folder: map.json (format_version 2) plus one file per zone
-// (format_version 4). Zones without subzones are not saved
+// (format_version 5). Zones without subzones are not saved
 namespace MapSerializer {
 
-bool saveMap(const QString& outputDirectory, const MapDocument& document, QString& errorMessage);
+bool saveMap(const QString& outputDirectory, const MapDocument& document,
+             const AssetLibrary& assets, QString& errorMessage);
 
 // Prefabs are looked up in `assets`. Every trigger has to be valid for MapDocument::addTrigger
 // (a trigger to a zone that is not in the map is accepted though, mostly because of the house
