@@ -21,7 +21,7 @@ sudo apt-get install -y \
 echo "== 2/4 Compilando =="
 cmake -S . -B "$BUILD_DIR" \
     -DCMAKE_BUILD_TYPE=Release \
-    -DTALLER_TESTS=ON -DTALLER_CLIENT=ON \
+    -DTALLER_TESTS=ON -DTALLER_CLIENT=ON -DTALLER_EDITOR=ON \
     -DTALLER_INSTALLED=ON \
     -DCMAKE_INSTALL_PREFIX="$PREFIX"
 cmake --build "$BUILD_DIR" -j"$(nproc)"
@@ -38,4 +38,4 @@ for carpeta in maps assets client common; do
 done
 cmake --install "$BUILD_DIR" --component taller
 
-echo "Listo. Binarios en $PREFIX/bin (taller_client, taller_server)."
+echo "Listo. Binarios en $PREFIX/bin (taller_client, taller_server, taller_editor)."
