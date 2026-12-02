@@ -1,6 +1,5 @@
 #include "io/tileset_manifest.h"
 
-#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -14,39 +13,9 @@
 #include <QVector>
 
 #include "core/editor_config.h"
+#include "core/editor_paths.h"
 
 namespace {
-bool hasProjectAssets(const QDir& dir) {
-    return dir.exists("assets") && dir.exists(EditorConfig::TILESETS_MANIFEST_PATH);
-}
-
-QDir resolveProjectRoot() {
-    const QStringList startPaths = {QCoreApplication::applicationDirPath(), QDir::currentPath()};
-    for (const QString& startPath: startPaths) {
-        if (startPath.isEmpty()) {
-            continue;
-        }
-        QDir dir(startPath);
-        while (true) {
-            if (hasProjectAssets(dir)) {
-                return dir;
-            }
-            if (!dir.cdUp()) {
-                break;
-            }
-        }
-    }
-
-#ifdef PROJECT_ROOT_DIR
-    const QDir compileTimeRoot(QString::fromUtf8(PROJECT_ROOT_DIR));
-    if (hasProjectAssets(compileTimeRoot)) {
-        return compileTimeRoot;
-    }
-#endif
-
-    return QDir();
-}
-
 bool readInteger(const QJsonObject& object, const QString& key, int& value) {
     const QJsonValue jsonValue = object.value(key);
     if (!jsonValue.isDouble()) {
@@ -115,7 +84,7 @@ bool readCollision(const QJsonObject& object, QSize size, QVector<QVector<bool>>
 }  // namespace
 
 bool TilesetManifest::load(CategoryMap& categories, QString& errorMessage) {
-    const QDir projectRoot = resolveProjectRoot();
+    const QDir projectRoot = EditorPaths::projectRoot();
     const QString manifestPath =
             projectRoot.exists(EditorConfig::TILESETS_MANIFEST_PATH) ?
                     projectRoot.filePath(EditorConfig::TILESETS_MANIFEST_PATH) :

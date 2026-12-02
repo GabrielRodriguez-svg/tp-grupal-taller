@@ -1,6 +1,5 @@
 #include "ui/main_window.h"
 
-#include <QDir>
 #include <QFileDialog>
 #include <QList>
 #include <QPair>
@@ -13,6 +12,7 @@
 #include <vector>
 
 #include "core/editor_config.h"
+#include "core/editor_paths.h"
 #include "model/map_validator.h"
 #include "scene/map_scene.h"
 #include "tools/brush_state.h"
@@ -288,8 +288,9 @@ void MainWindow::saveMap() {
         return;
     }
 
-    const QString initialDirectory =
-            m_lastMapSaveDirectory.isEmpty() ? QDir::currentPath() : m_lastMapSaveDirectory;
+    const QString initialDirectory = m_lastMapSaveDirectory.isEmpty() ?
+                                             EditorPaths::mapsDirectory() :
+                                             m_lastMapSaveDirectory;
     const QString outputDirectory = QFileDialog::getExistingDirectory(
             this, "Seleccionar carpeta para guardar el mapa", initialDirectory,
             QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);

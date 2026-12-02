@@ -1,10 +1,11 @@
-cmake_minimum_required(VERSION 3.19)
+cmake_minimum_required(VERSION 3.21)
 project(StardewValleyLevelEditor LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(Qt6 6.5 REQUIRED COMPONENTS Core Widgets)
+# Ubuntu 24.04 ships Qt 6.4.2?
+find_package(Qt6 6.4 REQUIRED COMPONENTS Core Widgets)
 
 qt_standard_project_setup()
 set(CMAKE_AUTORCC ON)
@@ -12,6 +13,7 @@ set(CMAKE_AUTORCC ON)
 # Sources grouped by module (one folder per module)
 set(EDITOR_CORE_SOURCES
     core/editor_config.h
+    core/editor_paths.h core/editor_paths.cpp
     core/grid.h
     core/tile_ref.h core/tile_ref.cpp
     core/zone_type.h
@@ -93,15 +95,18 @@ target_link_libraries(StardewValleyLevelEditor
         Qt::Widgets
 )
 
-install(TARGETS StardewValleyLevelEditor
-    BUNDLE  DESTINATION .
-    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
-)
+if(PROJECT_IS_TOP_LEVEL)
+    include(GNUInstallDirs)
+    install(TARGETS StardewValleyLevelEditor
+        BUNDLE  DESTINATION .
+        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+        LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    )
 
-qt_generate_deploy_app_script(
-    TARGET StardewValleyLevelEditor
-    OUTPUT_SCRIPT deploy_script
-    NO_UNSUPPORTED_PLATFORM_ERROR
-)
-install(SCRIPT ${deploy_script})
+    qt_generate_deploy_app_script(
+        TARGET StardewValleyLevelEditor
+        OUTPUT_SCRIPT deploy_script
+        NO_UNSUPPORTED_PLATFORM_ERROR
+    )
+    install(SCRIPT ${deploy_script})
+endif()
