@@ -334,14 +334,14 @@ servidor comunica cambios de estado mediante mensajes independientes.
 
     Valor Nombre          Notas
   ------- --------------- -----------------------------------------
-      `0` `IDLE`          
-      `1` `WALKING`       
-      `2` `USING_TOOL`    
+      `0` `IDLE`
+      `1` `WALKING`
+      `2` `USING_TOOL`
       `3` `ATTACKING`     En una trampa significa que está activa
-      `4` `HURT`          
-      `5` `SLEEPING`      
-      `6` `UNCONSCIOUS`   
-      `7` `DEAD`          
+      `4` `HURT`
+      `5` `SLEEPING`
+      `6` `UNCONSCIOUS`
+      `7` `DEAD`
 
 ### Entity flags
 

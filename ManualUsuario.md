@@ -1,7 +1,5 @@
 # Manual de usuario del juego
 
-2 dic 2026 · @gabi
-
 ## Introducción
 
 Es un juego cooperativo de granja y aventuras para varios jugadores que comparten un mismo mundo: una granja, un pueblo con comerciantes, un Centro Comunitario y una mazmorra con enemigos.
