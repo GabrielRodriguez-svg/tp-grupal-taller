@@ -51,7 +51,7 @@
 
 
 bool World::is_valid_dungeon_room(SubzoneID room) const {
-    return room != 0 && room <= dungeon_rules.level_count &&
+    return room >= 0 && room <= dungeon_rules.level_count &&
            dynamic_map.has_zone(ZoneType::DUNGEON);
 }
 

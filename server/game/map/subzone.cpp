@@ -84,11 +84,11 @@ bool SubZone::is_near_to_trigger(const TilePosition& position, uint16_t width,
                                  uint16_t height) const {
     std::vector<TilePosition> near_positions{};
 
-    auto x_min_tile_pos = std::min(position.get_x() - 2, 0);
+    auto x_min_tile_pos = std::max(position.get_x() - 2, 0);
     auto x_max_tile_pos = std::min(position.get_x() + 2,
                                    static_cast<int>(width));  // para que no se pase de rango
 
-    auto y_min_tile_pos = std::min(position.get_y() - 2, 0);
+    auto y_min_tile_pos = std::max(position.get_y() - 2, 0);
     auto y_max_tile_pos = std::min(position.get_y() + 2, static_cast<int>(height));
 
     // posiciones candidatas

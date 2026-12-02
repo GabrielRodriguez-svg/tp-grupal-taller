@@ -121,6 +121,7 @@ void Game::interact_tile(const std::string& name, const uint16_t x_tile_pos,
 
     auto& player = player_it->second.second;
     const TilePosition position(x_tile_pos, y_tile_pos);
+    player.interact_entity(0);
 
     if (!is_in_player_range(player, position)) {
         send_to(name, ServerMessage(ActionResultDTO(ClientOp::GameOperations::INTERACT_TILE,

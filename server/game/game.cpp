@@ -173,7 +173,7 @@ void Game::process_switched_zone(const std::string& player_name, Player& player)
               });
 
     if (location.zone != ZoneType::DUNGEON && target.get_zone() == ZoneType::DUNGEON) {
-        const TriggerTarget dungeon_entry(ZoneType::DUNGEON, 1,
+        const TriggerTarget dungeon_entry(ZoneType::DUNGEON, target.get_subzone(),
                                           TilePosition(target.get_x(), target.get_y()));
         player.change_zone(dungeon_entry);
     } else {

@@ -32,8 +32,9 @@ ActionResultGame World::validate_farm_tile(const ZoneType& zone,
     auto& static_zone = static_map.get_zone(zone);
 
     if (!static_zone.is_in_range(0, position.get_x(), position.get_y()) ||
-        !static_zone.get_tile(0, LayerType::LAND, position.get_x(), position.get_y())
-                 .is_farm_land()) {
+        !(static_zone.get_tile(0, LayerType::LAND, position.get_x(), position.get_y())
+                 .is_farm_land() || static_zone.get_tile(0, LayerType::DECORATION_LAND, position.get_x(), position.get_y())
+                        .is_farm_land())) {
         return ActionResultGame::INVALID_TARGET;
     }
 

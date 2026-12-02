@@ -236,9 +236,9 @@ constexpr float VAMPIRE_BLOOD_RADIUS = 3.0f;
 
 /* DUNGEON */
 
-constexpr uint8_t DUNGEON_LEVEL_COUNT = 10;
-constexpr uint8_t DUNGEON_FIRST_LEVEL = 1;
-constexpr uint8_t DUNGEON_FIRST_GOLD_LEVEL = 5;
+constexpr uint8_t DUNGEON_LEVEL_COUNT = 9;
+constexpr uint8_t DUNGEON_FIRST_LEVEL = 0;
+constexpr uint8_t DUNGEON_FIRST_GOLD_LEVEL = 4;
 constexpr uint8_t DUNGEON_ORE_NODES_PER_LEVEL = 4;
 constexpr uint8_t DUNGEON_ABANDONED_CHESTS_PER_LEVEL = 1;
 constexpr double DUNGEON_ENEMY_GOLD_DROP_CHANCE = 0.20;
