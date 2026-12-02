@@ -342,3 +342,7 @@ Estas funciones no están disponibles o todavía no se probaron en esta versión
 - Sets del centro comunitario sin probar con cliente. Solo probado por tests.
 - La vaca tiene sprite de gallina (punto a arreglar).
 - No se comprobó que realmente sea posible cosechar plantas. Sí es posible arar, plantar y regar.
+
+## Video promocional
+
+[Stardew Valley (Remake) - Taller de Programación I - FIUBA](https://www.youtube.com/watch?v=Ngf5vSOtQ6c)
