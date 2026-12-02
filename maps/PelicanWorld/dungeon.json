@@ -5217,7 +5217,7 @@
                         "subzone": 0,
                         "type": 0,
                         "x": 2,
-                        "y": 14
+                        "y": 15
                     },
                     "x": 7,
                     "y": 17
@@ -5226,8 +5226,8 @@
                     "to": {
                         "subzone": 1,
                         "type": 3,
-                        "x": 12,
-                        "y": 14
+                        "x": 14,
+                        "y": 13
                     },
                     "x": 10,
                     "y": 7
@@ -6036,11 +6036,11 @@
                             "dungeon_traps:0,0",
                             "dungeon_traps:0,0",
                             "dungeon_traps:0,0",
-                            "dungeon_traps:0,0",
-                            "dungeon_traps:0,0",
                             "EMPTY",
-                            "dungeon_traps:0,0",
-                            "dungeon_traps:0,0",
+                            "EMPTY",
+                            "EMPTY",
+                            "EMPTY",
+                            "EMPTY",
                             "dungeon_traps:0,0",
                             "dungeon_traps:0,0",
                             "dungeon_traps:0,0",
@@ -7667,8 +7667,8 @@
                     "to": {
                         "subzone": 0,
                         "type": 3,
-                        "x": 10,
-                        "y": 8
+                        "x": 12,
+                        "y": 7
                     },
                     "x": 12,
                     "y": 13
@@ -7677,7 +7677,7 @@
                     "to": {
                         "subzone": 2,
                         "type": 3,
-                        "x": 2,
+                        "x": 3,
                         "y": 10
                     },
                     "x": 12,
@@ -7704,9 +7704,9 @@
                 "111111111101111111111",
                 "111111111101111111111",
                 "111111111101111111111",
-                "111111111111111111111",
-                "111111111111111111111",
-                "111111111111111111111",
+                "111111111000111111111",
+                "111111111000111111111",
+                "111111111101111111111",
                 "111111111111111111111",
                 "111111111111111111111"
             ],
@@ -8092,9 +8092,32 @@
                             "dungeon_walls:4,3",
                             "dungeon_walls:4,3",
                             "dungeon_walls:4,3",
+                            "dungeon_terrain:3,2",
+                            "dungeon_terrain:2,2",
+                            "dungeon_terrain:4,3",
                             "dungeon_walls:4,3",
                             "dungeon_walls:4,3",
                             "dungeon_walls:4,3",
+                            "dungeon_walls:4,3",
+                            "dungeon_walls:4,3",
+                            "dungeon_walls:4,3",
+                            "dungeon_walls:4,3",
+                            "dungeon_walls:4,3",
+                            "dungeon_walls:4,3"
+                        ],
+                        [
+                            "dungeon_walls:4,3",
+                            "dungeon_walls:4,3",
+                            "dungeon_walls:4,3",
+                            "dungeon_walls:4,3",
+                            "dungeon_walls:4,3",
+                            "dungeon_walls:4,3",
+                            "dungeon_walls:4,3",
+                            "dungeon_walls:4,3",
+                            "dungeon_walls:4,3",
+                            "dungeon_terrain:4,3",
+                            "dungeon_terrain:2,2",
+                            "dungeon_terrain:3,2",
                             "dungeon_walls:4,3",
                             "dungeon_walls:4,3",
                             "dungeon_walls:4,3",
@@ -8116,30 +8139,7 @@
                             "dungeon_walls:4,3",
                             "dungeon_walls:4,3",
                             "dungeon_walls:4,3",
-                            "dungeon_walls:4,3",
-                            "dungeon_walls:4,3",
-                            "dungeon_walls:4,3",
-                            "dungeon_walls:4,3",
-                            "dungeon_walls:4,3",
-                            "dungeon_walls:4,3",
-                            "dungeon_walls:4,3",
-                            "dungeon_walls:4,3",
-                            "dungeon_walls:4,3",
-                            "dungeon_walls:4,3",
-                            "dungeon_walls:4,3"
-                        ],
-                        [
-                            "dungeon_walls:4,3",
-                            "dungeon_walls:4,3",
-                            "dungeon_walls:4,3",
-                            "dungeon_walls:4,3",
-                            "dungeon_walls:4,3",
-                            "dungeon_walls:4,3",
-                            "dungeon_walls:4,3",
-                            "dungeon_walls:4,3",
-                            "dungeon_walls:4,3",
-                            "dungeon_walls:4,3",
-                            "dungeon_walls:4,3",
+                            "dungeon_terrain:4,2",
                             "dungeon_walls:4,3",
                             "dungeon_walls:4,3",
                             "dungeon_walls:4,3",
@@ -8558,7 +8558,7 @@
                             "EMPTY",
                             "EMPTY",
                             "EMPTY",
-                            "dungeon_entrances:1,0",
+                            "EMPTY",
                             "EMPTY",
                             "EMPTY",
                             "EMPTY",
@@ -9044,80 +9044,80 @@
                             "EMPTY",
                             "EMPTY",
                             "EMPTY",
+                            "dungeon_walls:0,1",
+                            "dungeon_walls:6,0",
+                            "EMPTY",
+                            "dungeon_walls:3,0",
+                            "dungeon_walls:7,6",
+                            "EMPTY",
+                            "EMPTY",
+                            "EMPTY",
+                            "EMPTY",
+                            "EMPTY",
+                            "EMPTY",
+                            "EMPTY",
+                            "EMPTY"
+                        ],
+                        [
+                            "EMPTY",
+                            "EMPTY",
+                            "EMPTY",
+                            "EMPTY",
+                            "EMPTY",
+                            "EMPTY",
+                            "EMPTY",
+                            "EMPTY",
+                            "dungeon_walls:0,6",
+                            "EMPTY",
+                            "EMPTY",
+                            "EMPTY",
+                            "dungeon_walls:7,6",
+                            "EMPTY",
+                            "EMPTY",
+                            "EMPTY",
+                            "EMPTY",
+                            "EMPTY",
+                            "EMPTY",
+                            "EMPTY",
+                            "EMPTY"
+                        ],
+                        [
+                            "EMPTY",
+                            "EMPTY",
+                            "EMPTY",
+                            "EMPTY",
+                            "EMPTY",
+                            "EMPTY",
+                            "EMPTY",
+                            "EMPTY",
+                            "dungeon_walls:0,6",
+                            "EMPTY",
+                            "EMPTY",
+                            "EMPTY",
+                            "dungeon_walls:7,6",
+                            "EMPTY",
+                            "EMPTY",
+                            "EMPTY",
+                            "EMPTY",
+                            "EMPTY",
+                            "EMPTY",
+                            "EMPTY",
+                            "EMPTY"
+                        ],
+                        [
+                            "EMPTY",
+                            "EMPTY",
+                            "EMPTY",
+                            "EMPTY",
+                            "EMPTY",
+                            "EMPTY",
+                            "EMPTY",
                             "EMPTY",
                             "dungeon_walls:0,7",
-                            "EMPTY",
+                            "dungeon_walls:4,7",
+                            "dungeon_entrances:1,0",
+                            "dungeon_walls:2,7",
                             "dungeon_walls:7,7",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY"
-                        ],
-                        [
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY"
-                        ],
-                        [
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY"
-                        ],
-                        [
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
                             "EMPTY",
                             "EMPTY",
                             "EMPTY",
@@ -9673,8 +9673,8 @@
                     "to": {
                         "subzone": 1,
                         "type": 3,
-                        "x": 12,
-                        "y": 7
+                        "x": 10,
+                        "y": 6
                     },
                     "x": 1,
                     "y": 10
@@ -9684,17 +9684,17 @@
                         "subzone": 3,
                         "type": 3,
                         "x": 4,
-                        "y": 4
+                        "y": 5
                     },
                     "x": 10,
-                    "y": 15
+                    "y": 18
                 },
                 {
                     "to": {
                         "subzone": 4,
                         "type": 3,
                         "x": 15,
-                        "y": 16
+                        "y": 17
                     },
                     "x": 19,
                     "y": 10
@@ -11517,7 +11517,7 @@
                         "subzone": 2,
                         "type": 3,
                         "x": 10,
-                        "y": 14
+                        "y": 16
                     },
                     "x": 4,
                     "y": 3
@@ -12670,11 +12670,11 @@
                             "EMPTY",
                             "EMPTY",
                             "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
+                            "dungeon_props:2,3",
+                            "dungeon_props:3,3",
+                            "dungeon_props:4,3",
+                            "dungeon_props:5,3",
+                            "dungeon_props:4,3",
                             "EMPTY",
                             "EMPTY",
                             "EMPTY",
@@ -12702,14 +12702,14 @@
                             "ground_decorations:7,3",
                             "EMPTY",
                             "EMPTY",
+                            "dungeon_props:3,3",
+                            "EMPTY",
+                            "dungeon_props:3,3",
+                            "dungeon_props:4,3",
                             "EMPTY",
                             "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
+                            "dungeon_props:4,3",
+                            "dungeon_props:3,3",
                             "EMPTY",
                             "EMPTY",
                             "EMPTY",
@@ -12736,12 +12736,12 @@
                             "EMPTY",
                             "EMPTY",
                             "EMPTY",
+                            "dungeon_props:3,3",
+                            "dungeon_props:4,3",
+                            "dungeon_props:3,3",
                             "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
-                            "EMPTY",
+                            "dungeon_props:3,3",
+                            "dungeon_props:3,3",
                             "EMPTY",
                             "ground_decorations:7,3",
                             "EMPTY",
@@ -15682,11 +15682,21 @@
                     "to": {
                         "subzone": 2,
                         "type": 3,
-                        "x": 18,
+                        "x": 17,
                         "y": 10
                     },
                     "x": 15,
                     "y": 15
+                },
+                {
+                    "to": {
+                        "subzone": 5,
+                        "type": 3,
+                        "x": 6,
+                        "y": 6
+                    },
+                    "x": 15,
+                    "y": 3
                 }
             ],
             "width": 31
@@ -17503,19 +17513,19 @@
             "triggers": [
                 {
                     "to": {
-                        "subzone": 6,
+                        "subzone": 4,
                         "type": 3,
-                        "x": 14,
-                        "y": 9
+                        "x": 15,
+                        "y": 5
                     },
-                    "x": 2,
-                    "y": 7
+                    "x": 4,
+                    "y": 4
                 },
                 {
                     "to": {
                         "subzone": 6,
                         "type": 3,
-                        "x": 14,
+                        "x": 13,
                         "y": 10
                     },
                     "x": 2,
@@ -17523,30 +17533,40 @@
                 },
                 {
                     "to": {
-                        "subzone": 7,
+                        "subzone": 6,
                         "type": 3,
-                        "x": 2,
+                        "x": 13,
                         "y": 9
                     },
-                    "x": 17,
+                    "x": 2,
                     "y": 7
                 },
                 {
                     "to": {
                         "subzone": 7,
                         "type": 3,
-                        "x": 2,
+                        "x": 3,
                         "y": 10
                     },
                     "x": 17,
                     "y": 8
+                },
+                {
+                    "to": {
+                        "subzone": 7,
+                        "type": 3,
+                        "x": 3,
+                        "y": 9
+                    },
+                    "x": 17,
+                    "y": 7
                 },
                 {
                     "to": {
                         "subzone": 8,
                         "type": 3,
                         "x": 10,
-                        "y": 5
+                        "y": 6
                     },
                     "x": 10,
                     "y": 13
@@ -17556,7 +17576,7 @@
                         "subzone": 8,
                         "type": 3,
                         "x": 9,
-                        "y": 5
+                        "y": 6
                     },
                     "x": 9,
                     "y": 13
@@ -19378,7 +19398,7 @@
                     "to": {
                         "subzone": 5,
                         "type": 3,
-                        "x": 3,
+                        "x": 4,
                         "y": 8
                     },
                     "x": 15,
@@ -19388,7 +19408,7 @@
                     "to": {
                         "subzone": 5,
                         "type": 3,
-                        "x": 3,
+                        "x": 4,
                         "y": 7
                     },
                     "x": 15,
@@ -21211,21 +21231,21 @@
                     "to": {
                         "subzone": 5,
                         "type": 3,
-                        "x": 16,
-                        "y": 7
+                        "x": 15,
+                        "y": 8
                     },
                     "x": 1,
-                    "y": 9
+                    "y": 10
                 },
                 {
                     "to": {
                         "subzone": 5,
                         "type": 3,
-                        "x": 16,
-                        "y": 8
+                        "x": 15,
+                        "y": 7
                     },
                     "x": 1,
-                    "y": 10
+                    "y": 9
                 }
             ],
             "width": 20
@@ -23059,7 +23079,7 @@
                         "subzone": 5,
                         "type": 3,
                         "x": 10,
-                        "y": 12
+                        "y": 11
                     },
                     "x": 10,
                     "y": 4
@@ -23069,7 +23089,7 @@
                         "subzone": 5,
                         "type": 3,
                         "x": 9,
-                        "y": 12
+                        "y": 11
                     },
                     "x": 9,
                     "y": 4
@@ -23079,7 +23099,7 @@
                         "subzone": 9,
                         "type": 3,
                         "x": 20,
-                        "y": 3
+                        "y": 4
                     },
                     "x": 10,
                     "y": 18
@@ -23089,7 +23109,7 @@
                         "subzone": 9,
                         "type": 3,
                         "x": 19,
-                        "y": 3
+                        "y": 4
                     },
                     "x": 9,
                     "y": 18
@@ -29913,7 +29933,7 @@
                         "subzone": 8,
                         "type": 3,
                         "x": 10,
-                        "y": 17
+                        "y": 16
                     },
                     "x": 20,
                     "y": 2
@@ -29923,7 +29943,7 @@
                         "subzone": 8,
                         "type": 3,
                         "x": 9,
-                        "y": 17
+                        "y": 16
                     },
                     "x": 19,
                     "y": 2
