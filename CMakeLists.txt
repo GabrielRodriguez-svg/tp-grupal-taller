@@ -94,9 +94,9 @@ target_link_libraries(taller_server_lib PUBLIC taller_common)
 # sudo apt-get install libopus-dev libopusfile-dev libxmp-dev libfluidsynth-dev fluidsynth libwavpack1 libwavpack-dev libfreetype-dev wavpack
 #
 
-# Install libSDL2 and libSDL2pp (for client or editor)
+# Install libSDL2 and libSDL2pp (only cliente; editor uses Qt)
 # HEY!! TODO XXX: add more dependendies (either for client, server or editor)
-if(TALLER_CLIENT OR TALLER_EDITOR)
+if(TALLER_CLIENT)
     include(FetchContent)
     FetchContent_Declare(
         SDL2
@@ -193,23 +193,9 @@ if(TALLER_SERVER)
 endif()
 
 if(TALLER_EDITOR)
-    # HEY!! TODO XXX: Change the name of the executable to the one you like!
-    add_executable(taller_editor)
-
-    # Make them depend on taller_common lib
-    add_dependencies(taller_editor taller_common SDL2pp::SDL2pp)
-
-    # Add source files and enable warnings
-    # HEY!! TODO XXX: add more subfolders here
-    add_subdirectory(editor)
-
-    set_project_warnings(taller_editor ${TALLER_MAKE_WARNINGS_AS_ERRORS} FALSE)
-
-    # add libSDL2pp's headers
-    target_include_directories(taller_editor PRIVATE ${libSDL2pp_SOURCE_DIR})
-
-    # Link the taller_common lib target
-    target_link_libraries(taller_editor taller_common SDL2pp::SDL2pp)
+    # Editor's a QT proyect
+    add_subdirectory(editor/StardewValleyLevelEditor)
+    set_target_properties(StardewValleyLevelEditor PROPERTIES OUTPUT_NAME taller_editor)
 endif()
 
 # Instalación (la usa install.sh: binarios a bin/, recursos a share/NAME/)
@@ -222,6 +208,9 @@ if(TALLER_CLIENT)
     install(TARGETS SDL2pp SDL2_image SDL2_ttf SDL2_mixer
             LIBRARY DESTINATION lib/${TALLER_APP_NAME}
             NAMELINK_SKIP COMPONENT taller)
+endif()
+if(TALLER_EDITOR)
+    install(TARGETS StardewValleyLevelEditor RUNTIME DESTINATION bin COMPONENT taller)
 endif()
 
 install(DIRECTORY assets maps DESTINATION share/${TALLER_APP_NAME} COMPONENT taller

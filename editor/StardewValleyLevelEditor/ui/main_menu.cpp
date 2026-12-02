@@ -5,6 +5,7 @@
 #include <QLineEdit>
 #include <QPushButton>
 
+#include "core/editor_paths.h"
 #include "ui/main_window.h"
 #include "ui/message_dialog.h"
 
@@ -39,8 +40,9 @@ void MainMenu::onNewMapClicked() {
 }
 
 void MainMenu::onLoadMapClicked() {
-    const QString filePath = QFileDialog::getOpenFileName(
-            this, "Cargar mapa", QString(), "Archivo de mapa (map.json);;Archivos JSON (*.json)");
+    const QString filePath =
+            QFileDialog::getOpenFileName(this, "Cargar mapa", EditorPaths::mapsDirectory(),
+                                         "Archivo de mapa (map.json);;Archivos JSON (*.json)");
     if (filePath.isEmpty()) {
         return;
     }
